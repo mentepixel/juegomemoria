@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cinco de color</title>
+<style>
+  :root { --fondo:#dfe8e1; --tinta:#26233a; --circulo:#4b2e83;
+          --linea:0px; /* grosor de las líneas entre casillas: prueba 1px para verlas */ }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center;
+         gap:12px; padding:16px; background:var(--fondo); color:var(--tinta);
+         font-family: Georgia, "Times New Roman", serif; }
+  h1 { margin:0; font-size:1.6rem; }
+  .volver { color:var(--tinta); font-size:1rem; }
+  #info { display:flex; gap:22px; align-items:center; font-size:1.1rem; }
+  #previa { display:flex; gap:6px; min-width:80px; }
+  #aviso { min-height:1.5em; margin:0; text-align:center; }
+  #rejilla { position:relative; display:grid; grid-template-columns:repeat(9, 1fr);
+             gap:var(--linea); padding:var(--linea); width:min(94vw, 480px);
+             background:var(--tinta); border:1px solid #aebdd2; border-radius:8px; overflow:hidden; }
+  .celda { aspect-ratio:1; display:grid; place-items:center; padding:0; border:0;
+           background:#ffffff; cursor:pointer; }
+  /* Con 9 columnas, alternar por posición (par/impar) da el patrón de ajedrez */
+  .celda:nth-child(even) { background:#d9e4f2; }
+  .celda.sel, .celda.sel:nth-child(even) { background:#cbbcf0; }
+  .celda:focus-visible { outline:3px solid var(--circulo); outline-offset:-3px; }
+  .bola { width:78%; aspect-ratio:1; border-radius:50%;
+          background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.75), rgba(255,255,255,0) 40%), var(--c);
+          box-shadow: inset -3px -4px 7px rgba(0,0,0,.25); }
+  .bola.mini { width:22px; }
+  .sel .bola { animation: salto .45s ease-in-out infinite alternate; }
+  @keyframes salto { to { transform: translateY(-14%); } }
+  .bola.nueva { animation: aparece .55s cubic-bezier(.2,.8,.3,1.15); }
+  .bola.vuelo { position:absolute; left:0; top:0; z-index:2; pointer-events:none; }
+  /* Cartel de puntos: blanco, con contorno oscuro para que se lea sobre las casillas claras */
+  .puntos-flotantes { position:absolute; left:50%; top:50%; z-index:3; pointer-events:none;
+    font:700 clamp(2.6rem, 13vw, 4.4rem) Georgia, serif; color:#fff;
+    text-shadow: 0 0 8px rgba(38,35,58,.85), 2px 2px 0 #26233a, -2px 2px 0 #26233a,
+                 2px -2px 0 #26233a, -2px -2px 0 #26233a;
+    animation: flota 1s ease-out forwards; }
+  @keyframes flota {
+    0%   { opacity:0; transform: translate(-50%, -35%) scale(.6); }
+    20%  { opacity:1; transform: translate(-50%, -50%) scale(1.1); }
+    60%  { opacity:1; transform: translate(-50%, -55%) scale(1); }
+    100% { opacity:0; transform: translate(-50%, -75%) scale(1); }
+  }
+  /* Efecto al desaparecer una línea: la bola brilla, se hincha un poco y se encoge hasta desaparecer */
+  .bola.sale { animation: sale .45s ease-in forwards; animation-delay: var(--retardo, 0ms); }
+  @keyframes sale {
+    0%   { transform: scale(1);    opacity: 1; filter: brightness(1); }
+    35%  { transform: scale(1.25); opacity: 1; filter: brightness(1.35); }
+    100% { transform: scale(0);    opacity: 0; filter: brightness(1.35); }
+  }
+  @keyframes aparece { from { transform: scale(0); } to { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .sel .bola { animation:none; outline:3px solid var(--tinta); } .bola.nueva { animation:none; } .bola.sale { animation:none; opacity:.4; } .puntos-flotantes { animation:none; } }
+  #boton { padding:8px 20px; font:inherit; font-size:1rem; border:2px solid var(--tinta);
+           border-radius:8px; background:var(--tinta); color:#fff; cursor:pointer; }
+</style>
+</head>
+<body>
+  <a class="volver" href="../">← Volver a Juegos</a>
+  <h1>Cinco de color</h1>
+  <div id="info">
+    <span>Puntos: <b id="txt-puntos">0</b></span>
+    <span>Récord: <b id="txt-record">0</b></span>
+    <span>Próximas: <span id="previa"></span></span>
+  </div>
+  <p id="aviso" aria-live="polite">Elige una bola y luego una casilla libre.</p>
+  <div id="rejilla"></div>
+  <button id="boton">Nueva partida</button>
+
+<script>
+// ---- Constantes y variables ----
+const N = 9;                                     // el tablero es de 9×9
+const COLORES = ["#d62839", "#f77f00", "#fcbf49", "#2a9d8f", "#1d6fd8", "#7b2cbf", "#ff6fae"];
+const tablero = new Array(N * N).fill(-1);       // -1 = casilla vacía; 0..6 = índice de color
+let seleccionada = -1;                           // casilla elegida (-1 = ninguna)
+let siguientes = [];                             // colores de las próximas bolas
+let puntos = 0, record = 0, fin = false;
+let animando = false;                            // true mientras se mueven o aparecen bolas
+let recienLlegada = -1;                          // casilla donde acaba de aparecer una bola nueva
+const MS_POR_CASILLA = 110;                      // ms que tarda la bola en recorrer una casilla
+const PAUSA_NUEVAS = 650;                        // ms entre una bola nueva y la siguiente
+const PAUSA_ANTES_LINEA = 300;                   // ms que se ve la línea completa antes de deshacerse
+const RETARDO_LINEA = 70;                        // ms entre una bola de la línea y la siguiente
+const DURACION_SALIDA = 450;                     // ms de la animación de salida (igual que en el CSS)
+const DURACION_PUNTOS = 1000;                    // ms que dura el cartel de puntos (igual que en el CSS)
+const saliendo = new Map();                      // casilla -> retardo, para las bolas que están desapareciendo
+
+// ---- Elementos de la página ----
+const rejilla = document.getElementById("rejilla");
+const aviso = document.getElementById("aviso");
+const previa = document.getElementById("previa");
+const txtPuntos = document.getElementById("txt-puntos");
+const txtRecord = document.getElementById("txt-record");
+const boton = document.getElementById("boton");
+
+// Se crean las 81 casillas una sola vez
+const celdas = [];
+for (let i = 0; i < N * N; i++) {
+  const c = document.createElement("button");
+  c.className = "celda";
+  c.setAttribute("aria-label", "Fila " + (Math.floor(i / N) + 1) + ", columna " + (i % N + 1));
+  c.addEventListener("click", () => pulsar(i));
+  rejilla.appendChild(c);
+  celdas.push(c);
+}
+
+function entero(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function colorAlAzar() { return entero(0, COLORES.length - 1); }
+function vacias() { return tablero.map((v, i) => v === -1 ? i : -1).filter(i => i >= 0); }
+// Pausa: devuelve una promesa que se cumple pasados "ms" milisegundos
+function esperar(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+// ---- Dibujar el estado en pantalla ----
+function pintar() {
+  celdas.forEach((c, i) => {
+    const retardo = saliendo.get(i);               // undefined si esta bola no está desapareciendo
+    c.innerHTML = tablero[i] >= 0
+      ? '<span class="bola' + (i === recienLlegada ? ' nueva' : '') + (retardo !== undefined ? ' sale' : '') +
+        '" style="--c:' + COLORES[tablero[i]] + (retardo !== undefined ? ';--retardo:' + retardo + 'ms' : '') + '"></span>' : "";
+    c.classList.toggle("sel", i === seleccionada);
+  });
+  previa.innerHTML = siguientes
+    .map(k => '<span class="bola mini" style="--c:' + COLORES[k] + '"></span>').join("");
+  txtPuntos.textContent = puntos;
+  txtRecord.textContent = record;
+}
+
+// ---- Camino libre (en horizontal o vertical) entre dos casillas ----
+// Búsqueda en anchura (BFS). "padre" recuerda de qué casilla se llegó a cada una,
+// y así se puede reconstruir el recorrido. Devuelve [origen, ..., destino] o null.
+function buscarCamino(origen, destino) {
+  const padre = new Map([[origen, -1]]);
+  const cola = [origen];
+  while (cola.length) {
+    const x = cola.shift();
+    if (x === destino) {
+      const camino = [];
+      for (let y = x; y !== -1; y = padre.get(y)) camino.unshift(y);
+      return camino;
+    }
+    const f = Math.floor(x / N), c = x % N;
+    for (const [df, dc] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+      const r = f + df, q = c + dc;
+      if (r < 0 || r >= N || q < 0 || q >= N) continue;
+      const y = r * N + q;
+      if (!padre.has(y) && tablero[y] === -1) { padre.set(y, x); cola.push(y); }
+    }
+  }
+  return null;
+}
+
+// ---- Movimiento continuo de la bola ----
+// Una bola "voladora" recorre el camino con la Web Animations API (element.animate),
+// que el navegador dibuja de forma fluida. Al terminar, se elimina.
+async function moverBola(camino, color) {
+  if (!Element.prototype.animate) return;          // navegador muy antiguo: sin animación
+  const ancho = celdas[0].offsetWidth;
+  const tam = ancho * 0.78;
+  const holgura = (ancho - tam) / 2;               // para centrar la bola en la casilla
+  const volador = document.createElement("span");
+  volador.className = "bola vuelo";
+  volador.style.setProperty("--c", COLORES[color]);
+  volador.style.width = tam + "px";
+  rejilla.appendChild(volador);
+  const fotogramas = camino.map(i => ({
+    transform: "translate(" + (celdas[i].offsetLeft + holgura) + "px, " +
+                              (celdas[i].offsetTop + holgura) + "px)"
+  }));
+  const reducir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const animacion = volador.animate(fotogramas, {
+    duration: reducir ? 0 : (camino.length - 1) * MS_POR_CASILLA,
+    easing: "linear",                              // velocidad constante
+    fill: "forwards"
+  });
+  await animacion.finished;
+  volador.remove();
+}
+
+// ---- Líneas de 5 o más bolas iguales que pasan por la casilla i ----
+function lineasDe(i) {
+  const f = Math.floor(i / N), c = i % N, k = tablero[i];
+  const resultado = new Set();
+  for (const [df, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {   // 4 direcciones
+    const linea = [i];
+    for (const sentido of [1, -1]) {                             // hacia un lado y hacia el otro
+      let r = f + df * sentido, q = c + dc * sentido;
+      while (r >= 0 && r < N && q >= 0 && q < N && tablero[r * N + q] === k) {
+        linea.push(r * N + q);
+        r += df * sentido; q += dc * sentido;
+      }
+    }
+    if (linea.length >= 5) linea.forEach(x => resultado.add(x));
+  }
+  return resultado;
+}
+
+// Cartel "+10" en el centro del tablero; se desvanece antes de seguir jugando
+async function mostrarPuntos(valor) {
+  const cartel = document.createElement("div");
+  cartel.className = "puntos-flotantes";
+  cartel.textContent = "+" + valor;
+  rejilla.appendChild(cartel);
+  aviso.textContent = "+" + valor + " puntos";     // también como texto, para lectores de pantalla
+  await esperar(DURACION_PUNTOS);
+  cartel.remove();
+}
+
+// Elimina las líneas formadas por las casillas indicadas (con efecto) y suma puntos.
+// Devuelve cuántas bolas se han eliminado.
+async function eliminarLineas(casillas) {
+  const quitar = new Set();
+  casillas.forEach(i => { if (tablero[i] >= 0) lineasDe(i).forEach(x => quitar.add(x)); });
+  if (quitar.size === 0) return 0;
+
+  await esperar(PAUSA_ANTES_LINEA);                // se ve la línea completa un instante
+  // Cada bola empieza su salida un poco después de la anterior
+  Array.from(quitar).forEach((x, orden) => saliendo.set(x, orden * RETARDO_LINEA));
+  pintar();
+  await esperar((quitar.size - 1) * RETARDO_LINEA + DURACION_SALIDA + 50);
+
+  saliendo.clear();
+  quitar.forEach(x => { tablero[x] = -1; });
+  const ganados = quitar.size * (quitar.size - 3); // 5 bolas = 10, 6 = 18...
+  puntos += ganados;
+  pintar();
+  await mostrarPuntos(ganados);
+  return quitar.size;
+}
+
+// Coloca las bolas "próximas" en casillas libres al azar y prepara las siguientes.
+// Si despacio es true, van apareciendo una a una, con una pausa entre cada una.
+async function colocarNuevas(despacio) {
+  const nuevas = [];
+  for (const k of siguientes) {
+    const libres = vacias();
+    if (libres.length === 0) break;
+    const i = libres[entero(0, libres.length - 1)];
+    tablero[i] = k;
+    nuevas.push(i);
+    if (despacio) {
+      recienLlegada = i;
+      pintar();
+      await esperar(PAUSA_NUEVAS);
+    }
+  }
+  recienLlegada = -1;
+  siguientes = [colorAlAzar(), colorAlAzar(), colorAlAzar()];
+  return nuevas;
+}
+
+// ---- Qué pasa al pulsar una casilla ----
+async function pulsar(i) {
+  if (fin || animando) return;                 // durante las animaciones no se admiten pulsaciones
+  if (tablero[i] >= 0) {                       // casilla con bola: seleccionar / deseleccionar
+    seleccionada = (seleccionada === i) ? -1 : i;
+    aviso.textContent = "";
+    pintar();
+    return;
+  }
+  if (seleccionada < 0) { aviso.textContent = "Primero elige una bola."; return; }
+  const camino = buscarCamino(seleccionada, i);
+  if (!camino) { aviso.textContent = "No hay camino libre hasta ahí."; return; }
+
+  animando = true;
+  boton.disabled = true;
+  const color = tablero[seleccionada];
+  seleccionada = -1;
+  aviso.textContent = "";
+  try {
+    // La bola sale de su casilla, recorre el camino de forma continua y se coloca en el destino
+    tablero[camino[0]] = -1;
+    pintar();
+    await moverBola(camino, color);
+    tablero[i] = color;
+    pintar();
+    // Si el movimiento forma línea, no entran bolas nuevas ese turno (regla clásica)
+    if ((await eliminarLineas([i])) === 0) {
+      await eliminarLineas(await colocarNuevas(true));
+    }
+    record = Math.max(record, puntos);
+    if (vacias().length === 0) {
+      fin = true;
+      aviso.textContent = "Tablero lleno. Fin de la partida: " + puntos + " puntos.";
+    }
+  } finally {
+    animando = false;
+    boton.disabled = false;
+    pintar();
+  }
+}
+
+async function nuevaPartida() {
+  tablero.fill(-1);
+  puntos = 0; seleccionada = -1; fin = false;
+  siguientes = Array.from({ length: 5 }, colorAlAzar);   // se empieza con 5 bolas
+  await eliminarLineas(await colocarNuevas(false));
+  puntos = 0;
+  aviso.textContent = "Elige una bola y luego una casilla libre.";
+  pintar();
+}
+
+boton.addEventListener("click", nuevaPartida);
+nuevaPartida();
+</script>
+</body>
+</html>

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ecuaciones de primer grado</title>
+<style>
+  :root { --fondo:#dfe8e1; --tinta:#26233a; --morado:#4b2e83; --bien:#1f7a4d; --mal:#b3261e; }
+  * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; min-height:100vh; padding:16px; background:var(--fondo); color:var(--tinta);
+         font-family: Georgia, "Times New Roman", serif; }
+  main { max-width:760px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+  h1 { margin:0; font-size:1.6rem; }
+  h2 { margin:0 0 8px; font-size:1.2rem; }
+  .volver { color:var(--tinta); }
+  .panel { background:#fff; border:2px solid var(--tinta); border-radius:12px; padding:16px; }
+  #stats { display:flex; flex-wrap:wrap; gap:6px 22px; font-size:1.1rem; }
+  #ecuacion { font-size:clamp(2.2rem, 9vw, 4.4rem); font-weight:700; color:var(--morado);
+              text-align:center; margin:10px 0 16px; }
+  .frac { display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle;
+          line-height:1.1; margin:0 .1em; }
+  .frac > span:first-child { border-bottom:.07em solid currentColor; padding:0 .15em .05em; }
+  .frac > span:last-child { padding-top:.05em; }
+  .fila { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; }
+  label { font-size:1.4rem; font-weight:700; }
+  input[type=text] { width:9em; padding:10px; font:inherit; font-size:1.6rem; text-align:center;
+                     border:2px solid var(--tinta); border-radius:8px; }
+  button { padding:10px 20px; font:inherit; font-size:1.1rem; border:2px solid var(--tinta);
+           border-radius:8px; background:var(--tinta); color:#fff; cursor:pointer; }
+  button.suave { background:#fff; color:var(--tinta); }
+  button:disabled { opacity:.45; cursor:default; }
+  button:focus-visible, input:focus-visible, summary:focus-visible { outline:3px solid var(--morado); outline-offset:3px; }
+  #mensaje { min-height:2.8em; margin:12px 0; text-align:center; font-size:1.2rem; }
+  #mensaje.bien { color:var(--bien); }
+  #mensaje.mal { color:var(--mal); }
+  #pista { text-align:center; margin:10px 0 0; font-style:italic; }
+  #medallas { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; padding:0; list-style:none; }
+  #medallas li { padding:4px 10px; border-radius:999px; border:2px solid var(--tinta); background:#f3f0fa; }
+  #medallas li.off { opacity:.35; filter:grayscale(1); }
+  code { font-size:1.1rem; word-break:break-all; background:#f3f0fa; padding:4px 8px; border-radius:6px; }
+  summary { cursor:pointer; font-weight:700; }
+</style>
+</head>
+<body>
+<main>
+  <a class="volver" href="../">← Volver a Matemáticas</a>
+  <h1>Ecuaciones de primer grado</h1>
+
+  <section id="inicio" class="panel">
+    <p>Escribe un alias (no tu nombre real) para guardar tu progreso en este dispositivo.</p>
+    <div class="fila">
+      <label for="alias">Alias</label>
+      <input id="alias" type="text" maxlength="12" autocomplete="off">
+      <button id="btn-empezar">Empezar</button>
+    </div>
+    <p id="aviso-inicio" role="status"></p>
+  </section>
+
+  <section id="juego" class="panel" hidden>
+    <div id="stats"></div>
+    <div id="ecuacion" aria-live="polite"></div>
+    <div class="fila">
+      <label for="solucion">x =</label>
+      <input id="solucion" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="btn-comprobar">Comprobar</button>
+    </div>
+    <p id="mensaje" role="status"></p>
+    <div class="fila">
+      <button id="btn-pista" class="suave">Pista</button>
+      <button id="btn-siguiente" class="suave" hidden>Siguiente ecuación</button>
+    </div>
+    <p id="pista"></p>
+  </section>
+
+  <section id="logros" class="panel" hidden>
+    <h2>Medallas</h2>
+    <ul id="medallas"></ul>
+    <div class="fila">
+      <button id="btn-ficha" class="suave">Terminar y ver mi ficha</button>
+      <button id="btn-nueva" class="suave">Nueva sesión</button>
+    </div>
+  </section>
+
+  <section id="ficha" class="panel" hidden>
+    <h2>Mi ficha</h2>
+    <p id="ficha-texto"></p>
+    <p>Código de comprobación: <code id="codigo"></code></p>
+    <button id="btn-copiar" class="suave">Copiar código</button>
+    <p id="aviso-copia" role="status"></p>
+    <p>Envía a tu profesora este código o una captura de esta pantalla.</p>
+  </section>
+
+  <details class="panel">
+    <summary>Comprobar una ficha (docente)</summary>
+    <div class="fila" style="margin-top:12px">
+      <input id="cod-entrada" type="text" style="width:100%" placeholder="Pega aquí el código" autocomplete="off" aria-label="Código de la ficha">
+      <button id="btn-verificar">Comprobar</button>
+    </div>
+    <p id="cod-resultado" role="status"></p>
+  </details>
+</main>
+
+<script>
+// ==LOGICA==
+const SAL = "mates-aula-2026";   // cambia esta palabra por una tuya antes de usarla con el alumnado
+const NIVEL_MAX = 7;
+const MENOS = "\u2212";
+const r = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const fr = (num, den) => '<span class="frac"><span>' + num + '</span><span>' + den + '</span></span>';
+const coef = a => (a === 1 ? "" : a) + "x";
+const gcd = (a, b) => b === 0 ? Math.abs(a) : gcd(b, a % b);
+
+// Cada ecuación se construye "hacia atrás": se elige primero la solución x y se calcula el resto,
+// así la solución es siempre exacta y conocida. Devuelve { html, sol:[numerador, denominador], pista }.
+function generar(nivel) {
+  switch (nivel) {
+    case 1: {                                        // x + a = b   |   x - a = b
+      const a = r(1, 10);
+      if (r(0, 1)) { const x = r(1, 15);
+        return { html: "x + " + a + " = " + (x + a), sol: [x, 1], pista: "Resta " + a + " en los dos lados de la igualdad." }; }
+      const b = r(1, 12);
+      return { html: "x " + MENOS + " " + a + " = " + b, sol: [a + b, 1], pista: "Suma " + a + " en los dos lados de la igualdad." };
+    }
+    case 2: {                                        // a x = b
+      const a = r(2, 9), x = r(2, 12);
+      return { html: coef(a) + " = " + (a * x), sol: [x, 1], pista: "Divide los dos lados entre " + a + "." };
+    }
+    case 3: {                                        // a x + b = c   |   a x - b = c
+      const a = r(2, 6), x = r(1, 10);
+      if (r(0, 1)) { const b = r(1, 15);
+        return { html: coef(a) + " + " + b + " = " + (a * x + b), sol: [x, 1], pista: "Primero resta " + b + " en los dos lados; después divide entre " + a + "." }; }
+      const b = r(1, a * x - 1);
+      return { html: coef(a) + " " + MENOS + " " + b + " = " + (a * x - b), sol: [x, 1], pista: "Primero suma " + b + " en los dos lados; después divide entre " + a + "." };
+    }
+    case 4: {                                        // a x + b = c x + d
+      const c = r(1, 4), a = c + r(1, 5), x = r(1, 10), b = r(1, 10), d = (a - c) * x + b;
+      return { html: coef(a) + " + " + b + " = " + coef(c) + " + " + d, sol: [x, 1], pista: "Pasa las x a un lado y los números al otro, y después despeja." };
+    }
+    case 5: {                                        // a (x + b) = c   |   a (x - b) = c
+      const a = r(2, 5), b = r(1, 6);
+      if (r(0, 1)) { const x = r(1, 10);
+        return { html: a + "(x + " + b + ") = " + (a * (x + b)), sol: [x, 1], pista: "Divide primero entre " + a + " (o aplica la propiedad distributiva)." }; }
+      const x = r(b + 1, b + 10);
+      return { html: a + "(x " + MENOS + " " + b + ") = " + (a * (x - b)), sol: [x, 1], pista: "Divide primero entre " + a + " (o aplica la propiedad distributiva)." };
+    }
+    case 6: {                                        // con fracciones y solución entera
+      if (r(0, 1)) { const a = r(2, 6), b = r(1, 8), k = r(1, 8);
+        return { html: fr("x", a) + " + " + b + " = " + (k + b), sol: [a * k, 1], pista: "Resta " + b + " y después multiplica por " + a + "." }; }
+      const b = r(2, 6), c = r(2, 8), a = r(1, b * c - 1);
+      return { html: fr("x + " + a, b) + " = " + c, sol: [b * c - a, 1], pista: "Multiplica los dos lados por " + b + " y despeja." };
+    }
+    default: {                                       // nivel 7: la solución es una fracción
+      let a, num;
+      do { a = r(2, 7); num = r(1, 20); } while (num % a === 0);
+      const b = r(1, 9), g = gcd(num, a);
+      return { html: coef(a) + " + " + b + " = " + (b + num), sol: [num / g, a / g], pista: "La solución es una fracción: despeja la x y simplifica." };
+    }
+  }
+}
+
+// Lee lo que escribe el alumnado: 4, -3, 1,5 o 3/2. Devuelve [numerador, denominador] o null.
+function leer(texto) {
+  const t = String(texto).trim().replace(/\u2212/g, "-").replace(/\s+/g, "").replace(/^x=/i, "").replace(",", ".");
+  let m = t.match(/^(-?\d+)\/(-?\d+)$/);
+  if (m) { let p = +m[1], q = +m[2]; if (q === 0) return null; if (q < 0) { p = -p; q = -q; } return [p, q]; }
+  m = t.match(/^(-?)(\d+)(?:\.(\d+))?$/);
+  if (m) { const dec = m[3] || ""; let p = parseInt(m[2] + dec, 10); if (m[1]) p = -p; return [p, Math.pow(10, dec.length)]; }
+  return null;
+}
+const iguales = (a, b) => a[0] * b[1] === b[0] * a[1];     // comparación exacta de fracciones
+const mostrarSol = ([p, q]) => (q === 1 ? String(p) : p + "/" + q).replace("-", MENOS);
+
+function calcularPuntos(nivel, intento, conPista, racha) {
+  let base = 10 * nivel;
+  if (intento === 2) base = Math.floor(base / 2);
+  if (conPista) base = Math.floor(base / 2);
+  return Math.max(1, base) + Math.min(25, 5 * Math.max(0, racha - 2));
+}
+
+const MEDALLAS = [
+  { id: "bronce", icono: "\uD83E\uDD49", texto: "Bronce: 100 puntos", ok: s => s.puntos >= 100 },
+  { id: "plata", icono: "\uD83E\uDD48", texto: "Plata: 300 puntos", ok: s => s.puntos >= 300 },
+  { id: "oro", icono: "\uD83E\uDD47", texto: "Oro: 600 puntos", ok: s => s.puntos >= 600 },
+  { id: "racha", icono: "\uD83D\uDD25", texto: "Racha de 5 aciertos", ok: s => s.rachaMax >= 5 },
+  { id: "explorador", icono: "\uD83E\uDDED", texto: "Llegar al nivel 4", ok: s => s.nivelMax >= 4 },
+  { id: "maestro", icono: "\uD83C\uDFC6", texto: "Llegar al nivel 7", ok: s => s.nivelMax >= 7 }
+];
+
+// Código de comprobación: datos legibles + una firma. Es útil para el aula, pero no es a prueba
+// de alumnado muy decidido (el código del juego es visible en el navegador).
+function hash(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(36).toUpperCase().padStart(7, "0").slice(-6);
+}
+function limpiarAlias(t) {
+  return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) || "ANON";
+}
+function crearCodigo(d) {
+  const base = [limpiarAlias(d.alias), d.fecha, "N" + d.nivel, "A" + d.aciertos, "I" + d.intentos, "P" + d.puntos].join("-");
+  return base + "-" + hash(base + SAL);
+}
+function leerCodigo(c) {
+  const partes = String(c).trim().toUpperCase().split("-");
+  if (partes.length !== 7 || hash(partes.slice(0, 6).join("-") + SAL) !== partes[6]) return null;
+  const num = i => parseInt(partes[i].slice(1), 10);
+  return { alias: partes[0], fecha: partes[1], nivel: num(2), aciertos: num(3), intentos: num(4), puntos: num(5) };
+}
+// ==FIN LOGICA==
+
+// ---- Estado y elementos ----
+const CLAVE = "mates-ecuaciones-v1";
+const $ = id => document.getElementById(id);
+let s = null;                       // sesión actual
+let actual = null, intento = 0, pistaUsada = false, resuelta = false;
+const recientes = [];
+
+function sesionNueva(alias) {
+  return { alias, nivel: 1, nivelMax: 1, puntos: 0, aciertos: 0, intentos: 0, racha: 0, rachaMax: 0, seguidos: 0, fallos: 0, medallas: [] };
+}
+function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(s)); } catch (e) { /* sin almacenamiento */ } }
+function cargar() {
+  try {
+    const d = JSON.parse(localStorage.getItem(CLAVE));
+    return d && typeof d.alias === "string" && typeof d.puntos === "number" && typeof d.nivel === "number" ? d : null;
+  } catch (e) { return null; }
+}
+
+function pintar() {
+  $("stats").innerHTML = "";
+  [["Alias", s.alias], ["Nivel", s.nivel], ["Puntos", s.puntos], ["Racha", s.racha], ["Aciertos", s.aciertos + "/" + s.intentos]]
+    .forEach(([k, v]) => { const sp = document.createElement("span"); sp.textContent = k + ": " + v; $("stats").appendChild(sp); });
+  $("medallas").innerHTML = "";
+  MEDALLAS.forEach(m => {
+    const li = document.createElement("li");
+    li.textContent = m.icono + " " + m.texto;
+    if (!s.medallas.includes(m.id)) li.className = "off";
+    $("medallas").appendChild(li);
+  });
+}
+
+function avisar(texto, clase) { $("mensaje").textContent = texto; $("mensaje").className = clase || ""; }
+
+function nuevaEcuacion() {
+  let e, n = 0;
+  do { e = generar(s.nivel); n++; } while (recientes.includes(e.html) && n < 10);
+  recientes.push(e.html);
+  if (recientes.length > 6) recientes.shift();
+  actual = e; intento = 0; pistaUsada = false; resuelta = false;
+  $("ecuacion").innerHTML = e.html;                  // texto generado por el propio programa
+  $("solucion").value = ""; $("solucion").disabled = false;
+  $("btn-comprobar").disabled = false; $("btn-pista").disabled = false; $("btn-siguiente").hidden = true;
+  $("pista").textContent = ""; avisar("");
+  pintar();
+  $("solucion").focus();
+}
+
+function finalizar(texto, clase) {
+  resuelta = true;
+  avisar(texto, clase);
+  $("solucion").disabled = true; $("btn-comprobar").disabled = true; $("btn-pista").disabled = true;
+  $("btn-siguiente").hidden = false; $("btn-siguiente").focus();
+  guardar(); pintar();
+}
+
+function medallasNuevas() {
+  const nuevas = MEDALLAS.filter(m => !s.medallas.includes(m.id) && m.ok(s));
+  nuevas.forEach(m => s.medallas.push(m.id));
+  return nuevas;
+}
+
+function comprobar() {
+  if (resuelta) return;
+  const v = leer($("solucion").value);
+  if (!v) { avisar("Escribe un número (por ejemplo 4, -3, 3/2 o 1,5).", "mal"); return; }
+  intento++;
+  if (iguales(v, actual.sol)) {
+    s.aciertos++; s.intentos++; s.racha++; s.rachaMax = Math.max(s.rachaMax, s.racha);
+    s.seguidos++; s.fallos = 0;
+    const p = calcularPuntos(s.nivel, intento, pistaUsada, s.racha);
+    s.puntos += p;
+    let extra = "";
+    if (s.seguidos >= 4 && s.nivel < NIVEL_MAX) {
+      s.nivel++; s.seguidos = 0; s.nivelMax = Math.max(s.nivelMax, s.nivel);
+      extra += " ¡Subes al nivel " + s.nivel + "!";
+    }
+    const nuevas = medallasNuevas();
+    if (nuevas.length) extra += " Nueva medalla: " + nuevas.map(m => m.icono + " " + m.texto).join(", ") + ".";
+    finalizar("¡Correcto! +" + p + " puntos." + extra, "bien");
+  } else if (intento === 1) {
+    s.racha = 0;
+    avisar("No es correcta. Revisa los pasos y prueba otra vez.", "mal");
+    $("solucion").select();
+  } else {
+    s.intentos++; s.racha = 0; s.seguidos = 0; s.fallos++;
+    let extra = "";
+    if (s.fallos >= 2 && s.nivel > 1) { s.nivel--; s.fallos = 0; extra = " Bajas al nivel " + s.nivel + " para practicar."; }
+    finalizar("La solución era x = " + mostrarSol(actual.sol) + "." + extra, "mal");
+  }
+}
+
+function empezar(sesion) {
+  s = sesion;
+  $("inicio").hidden = true; $("juego").hidden = false; $("logros").hidden = false; $("ficha").hidden = true;
+  guardar(); nuevaEcuacion();
+}
+
+function mostrarFicha() {
+  const hoy = new Date();
+  const fecha = hoy.getFullYear() + String(hoy.getMonth() + 1).padStart(2, "0") + String(hoy.getDate()).padStart(2, "0");
+  const pct = s.intentos ? Math.round(100 * s.aciertos / s.intentos) : 0;
+  const medallas = s.medallas.length ? s.medallas.map(id => MEDALLAS.find(m => m.id === id).icono).join(" ") : "ninguna";
+  $("ficha-texto").textContent = "Alias: " + limpiarAlias(s.alias) + " · Fecha: " + hoy.toLocaleDateString("es-ES") +
+    " · Nivel máximo: " + s.nivelMax + " · Aciertos: " + s.aciertos + " de " + s.intentos + " (" + pct + " %) · Puntos: " + s.puntos +
+    " · Medallas: " + medallas;
+  $("codigo").textContent = crearCodigo({ alias: s.alias, fecha, nivel: s.nivelMax, aciertos: s.aciertos, intentos: s.intentos, puntos: s.puntos });
+  $("aviso-copia").textContent = "";
+  $("ficha").hidden = false;
+  $("ficha").scrollIntoView();
+}
+
+// ---- Eventos ----
+$("btn-empezar").addEventListener("click", () => {
+  const alias = $("alias").value.trim().slice(0, 12);
+  if (!alias) { $("aviso-inicio").textContent = "Escribe un alias para empezar."; return; }
+  empezar(sesionNueva(alias));
+});
+$("alias").addEventListener("keydown", e => { if (e.key === "Enter") $("btn-empezar").click(); });
+$("btn-comprobar").addEventListener("click", comprobar);
+$("solucion").addEventListener("keydown", e => { if (e.key === "Enter") comprobar(); });
+$("btn-pista").addEventListener("click", () => {
+  pistaUsada = true;
+  $("pista").textContent = "Pista: " + actual.pista + " (con pista ganas la mitad de puntos)";
+});
+$("btn-siguiente").addEventListener("click", nuevaEcuacion);
+$("btn-ficha").addEventListener("click", mostrarFicha);
+$("btn-nueva").addEventListener("click", () => {
+  if (!window.confirm("¿Empezar una sesión nueva? Se borrará tu progreso actual.")) return;
+  $("inicio").hidden = false; $("juego").hidden = true; $("logros").hidden = true; $("ficha").hidden = true;
+  $("alias").value = s.alias; $("alias").focus();
+});
+$("btn-copiar").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("codigo").textContent); $("aviso-copia").textContent = "Código copiado."; }
+  catch (e) { $("aviso-copia").textContent = "No se pudo copiar: selecciona el código y cópialo a mano."; }
+});
+$("btn-verificar").addEventListener("click", () => {
+  const d = leerCodigo($("cod-entrada").value);
+  if (!d) { $("cod-resultado").textContent = "Código NO válido: está mal copiado o ha sido modificado."; return; }
+  const f = d.fecha;
+  $("cod-resultado").textContent = "Código válido. Alias: " + d.alias + " · Fecha: " + f.slice(6, 8) + "/" + f.slice(4, 6) + "/" + f.slice(0, 4) +
+    " · Nivel máximo: " + d.nivel + " · Aciertos: " + d.aciertos + " de " + d.intentos + " · Puntos: " + d.puntos + ".";
+});
+$("cod-entrada").addEventListener("keydown", e => { if (e.key === "Enter") $("btn-verificar").click(); });
+
+// ---- Arranque: si hay una sesión guardada en este dispositivo, se continúa ----
+const guardada = cargar();
+if (guardada) empezar(guardada);
+</script>
+</body>
+</html>
