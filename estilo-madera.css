@@ -1,0 +1,51 @@
+/* Estilo "madera" compartido por los juegos de la web.
+   Todo está hecho con CSS y un dibujo vectorial incrustado: no hay imágenes externas. */
+:root {
+  --m-oscura:#4a2c14;
+  --m-media:#a06a36;
+  --m-clara:#dcb27a;
+  --m-crema:#f3e4c4;
+  --tinta:#2b190a;
+  --verde-madera:#5d8a34;
+  /* veta de la madera: ruido fractal alargado en horizontal, en marrón oscuro y translúcido */
+  --grano:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.16' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.26 0 0 0 0 0.14 0 0 0 0 0.05 0 0 0 1.1 -0.34'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23f)'/%3E%3C/svg%3E");
+}
+* { box-sizing: border-box; }
+[hidden] { display:none !important; }
+
+body.madera {
+  margin:0; min-height:100vh; padding:16px; color:var(--m-crema);
+  font-family: Georgia, "Times New Roman", serif;
+  background-color:#5a381b;
+  background-image: var(--grano), linear-gradient(#6b4323, #482a13);
+  background-size: 600px 600px, auto;
+}
+body.madera h1 { margin:0; font-size:1.7rem; text-shadow:0 2px 0 rgba(0,0,0,.5); }
+body.madera .volver { color:var(--m-crema); }
+body.madera .sub { margin:0; text-align:center; }
+
+/* Losa de madera clara: tableros y paneles */
+.losa {
+  background-color:#d8ac70;
+  background-image: var(--grano), linear-gradient(#e4bc86, #c99a5d);
+  background-size: 600px 600px, auto;
+  border:3px solid var(--m-oscura); border-radius:16px;
+  box-shadow:0 6px 0 #2e1a0a, 0 12px 20px rgba(0,0,0,.4);
+  color:var(--tinta);
+}
+
+/* Barra de datos */
+.datos { display:flex; flex-wrap:wrap; gap:6px 22px; justify-content:center; font-size:1.15rem; }
+.datos b { font-size:1.3rem; }
+
+/* Botones de madera */
+.boton-madera {
+  padding:10px 20px; font:inherit; font-size:1.05rem; font-weight:700; cursor:pointer;
+  color:var(--tinta); background:linear-gradient(#e8c590, #c4915a);
+  border:2px solid var(--m-oscura); border-radius:10px;
+  box-shadow:0 3px 0 var(--m-oscura), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.boton-madera:active { transform:translateY(2px); box-shadow:0 1px 0 var(--m-oscura); }
+.boton-madera:disabled { opacity:.5; cursor:default; }
+.boton-madera:focus-visible { outline:3px solid #fff3b0; outline-offset:3px; }
+.filabotones { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
