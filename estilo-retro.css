@@ -1,0 +1,68 @@
+/* Estilo retro de escritorio: portada y páginas de sección.
+   Todo con CSS y el fondo del escritorio (img/escritorio.webp); sin fuentes ni imágenes externas. */
+:root { --papel:#fbf1d6; --tinta:#2b190a; --pantalla:#0e1d19; --fosforo:#8dffbd; --amarillo:#f2b134; --rojo:#e4572e; --azul:#5aa9e6; }
+* { box-sizing: border-box; }
+body.retro { margin:0; min-height:100vh; padding:22px 14px 40px; color:var(--tinta);
+  font-family: Georgia, "Times New Roman", serif;
+  background-color:#9a6a3a; background-image:url(img/escritorio.webp); background-size:cover; background-position:center top; background-attachment:fixed; }
+body.retro::before { content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:radial-gradient(ellipse at 50% 35%, rgba(0,0,0,0) 0%, rgba(25,12,0,.5) 100%); }
+.escena { position:relative; z-index:1; max-width:940px; margin:0 auto; }
+.mono { font-family:"Courier New", Courier, monospace; }
+
+/* barra superior y enlace de vuelta */
+.barra { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+.volver, .boton-retro { display:inline-block; background:var(--papel); color:var(--tinta); text-decoration:none; font-weight:700;
+  border:3px solid var(--tinta); border-radius:6px; padding:5px 12px; box-shadow:3px 3px 0 var(--tinta); transition:transform .1s, box-shadow .1s; }
+.volver:hover, .boton-retro:hover { transform:translate(-2px,-2px); box-shadow:5px 5px 0 var(--tinta); }
+.volver:focus-visible, .boton-retro:focus-visible { outline:4px solid #fff; outline-offset:3px; }
+
+/* monitor con pantalla de fósforo */
+.monitor { position:relative; margin:4px auto 52px; max-width:720px; background:#3a3d45; border:4px solid #17191d; border-radius:18px;
+  padding:14px 14px 18px; box-shadow:0 6px 0 #17191d, 0 18px 30px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.14); }
+.monitor::after { content:""; position:absolute; left:50%; bottom:-30px; width:130px; height:30px; transform:translateX(-50%); z-index:-1;
+  background:#2c2f36; border:4px solid #17191d; border-top:0; border-radius:0 0 10px 10px; box-shadow:0 8px 0 #17191d; }
+.pantalla { position:relative; background:var(--pantalla); border-radius:8px; padding:20px 22px; overflow:hidden;
+  color:var(--fosforo); font-family:"Courier New", Courier, monospace; text-shadow:0 0 8px rgba(141,255,189,.55);
+  box-shadow:inset 0 0 44px rgba(0,0,0,.75); }
+.pantalla::before { content:""; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(0,0,0,.3) 0 2px, transparent 2px 4px); }
+.pantalla h1 { position:relative; margin:0 0 6px; font-size:clamp(1.7rem, 6.5vw, 2.8rem); letter-spacing:.12em; text-transform:uppercase; }
+.pantalla p { position:relative; margin:0; font-size:clamp(.95rem, 3vw, 1.1rem); }
+.cursor { animation:parpadeo 1s steps(2) infinite; }
+@keyframes parpadeo { 50% { opacity:0; } }
+
+/* títulos de sección: etiqueta oscura tipo rótulo */
+.rotulo { display:inline-block; margin:34px 0 16px; padding:6px 14px; background:var(--tinta); color:var(--papel); border-radius:4px;
+  font-family:"Courier New", Courier, monospace; letter-spacing:.12em; text-transform:uppercase; font-size:1rem; box-shadow:3px 3px 0 rgba(0,0,0,.35); }
+
+/* tarjetas */
+.rejilla { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:24px; }
+.tarjeta { position:relative; display:block; overflow:hidden; background:var(--papel); color:inherit; text-decoration:none;
+  border:4px solid var(--tinta); border-radius:6px; box-shadow:6px 6px 0 var(--tinta); transition:transform .12s, box-shadow .12s; }
+.tarjeta::before { content:""; display:block; height:12px; background:repeating-linear-gradient(135deg, var(--amarillo) 0 12px, var(--tinta) 12px 24px); }
+.tarjeta:hover, .tarjeta:focus-visible { transform:translate(-3px,-3px); box-shadow:9px 9px 0 var(--tinta); }
+.tarjeta:focus-visible { outline:4px solid #fff; outline-offset:3px; }
+.tarjeta svg, .tarjeta img { display:block; width:100%; height:auto; aspect-ratio:240 / 140; object-fit:cover; background:#efe9f8; border-bottom:4px solid var(--tinta); }
+.tarjeta div { padding:12px 14px 16px; }
+.tarjeta h2 { margin:0 0 4px; font-size:1.2rem; }
+.tarjeta p { margin:0; font-size:.95rem; line-height:1.35; }
+
+/* tarjetas grandes de la portada */
+.secciones { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:28px; }
+.seccion { display:flex; gap:18px; align-items:center; padding:20px 18px 22px; }
+.seccion .icono { flex:0 0 auto; display:flex; align-items:flex-end; justify-content:center; gap:2px; min-width:104px; min-height:104px; padding:8px;
+  background:#efe3bd; border:4px solid var(--tinta); border-radius:6px; }
+.seccion .icono svg { display:block; width:auto; height:88px; aspect-ratio:auto; background:none; border:0; }
+.sprite { display:block; width:40px; height:40px; background:url(img/torres-atlas.webp) no-repeat; background-size:200px 120px; }
+.seccion h2 { margin:0 0 6px; font-size:1.75rem; }
+.seccion p { font-size:1rem; }
+.nota { position:absolute; top:26px; right:12px; padding:4px 10px; transform:rotate(4deg); background:#ffe27a; color:var(--tinta);
+  font-family:"Courier New", Courier, monospace; font-weight:700; font-size:.85rem; box-shadow:2px 3px 0 rgba(0,0,0,.35); }
+.mini-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:20px; }
+
+/* pie */
+.cinta { height:16px; margin-top:34px; border:3px solid var(--tinta); border-radius:3px;
+  background:repeating-linear-gradient(135deg, var(--amarillo) 0 14px, var(--tinta) 14px 28px); }
+.pie { margin:14px 0 0; text-align:center; color:#fff7e0; font-family:"Courier New", Courier, monospace; font-size:.95rem; text-shadow:0 2px 0 rgba(0,0,0,.65); }
+@media (prefers-reduced-motion: reduce) { .cursor { animation:none; } .tarjeta, .volver, .boton-retro { transition:none; } }
+@media (max-width: 520px) { .seccion { flex-direction:column; text-align:center; } .nota { top:30px; } }

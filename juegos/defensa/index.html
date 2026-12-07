@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defensa del escritorio</title>
+<style>
+  :root { --pizarra:#1d3b34; --papel:#fbf7ec; --tinta:#1b2a49; --mostaza:#f2b134; --coral:#e4572e; }
+  * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; min-height:100vh; padding:12px; color:#f5f1e3; font-family: Georgia, "Times New Roman", serif;
+         background: radial-gradient(ellipse at 50% 0%, #2c5a4e 0%, var(--pizarra) 60%, #142b26 100%); }
+  main { max-width:1020px; margin:0 auto; display:flex; flex-direction:column; gap:8px; }
+  a.volver { color:#f5f1e3; }
+  h1 { margin:0; font-size:1.5rem; text-shadow:0 2px 0 rgba(0,0,0,.35); }
+  .hud { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:1.1rem; align-items:center; }
+  .hud b { font-size:1.25rem; }
+  #lienzo { width:100%; height:auto; background:var(--papel); border-radius:10px; touch-action:manipulation;
+            box-shadow:0 8px 20px rgba(0,0,0,.5); cursor:crosshair; display:block; }
+  #mensaje { min-height:1.6em; margin:0; font-style:italic; }
+  .fila { display:flex; flex-wrap:wrap; gap:8px; }
+  button { font:inherit; font-weight:700; cursor:pointer; color:var(--tinta); background:var(--mostaza); border:0;
+           border-radius:10px; padding:9px 12px; box-shadow:0 3px 0 #b9812a; }
+  button:active { transform:translateY(2px); box-shadow:0 1px 0 #b9812a; }
+  button:disabled { opacity:.5; cursor:default; }
+  button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  .torre-btn { display:flex; flex-direction:column; align-items:center; min-width:104px; font-size:.9rem; line-height:1.2; background:var(--papel); box-shadow:0 3px 0 #b8b19c; }
+  .torre-btn small { font-weight:400; }
+  .torre-btn.sel { outline:3px solid #fff; background:#fff0c4; }
+  .ico { display:block; width:40px; height:40px; background:url(../../img/torres-atlas.webp) no-repeat; background-size:200px 120px; }
+  #panel { background:rgba(251,247,236,.96); color:var(--tinta); border-radius:10px; padding:10px 12px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+  #panel p { margin:0; flex:1 1 220px; }
+  .suave { background:#e8e2d0; box-shadow:0 3px 0 #b8b19c; }
+  #fin { position:fixed; inset:0; display:grid; place-items:center; background:rgba(10,24,20,.82); padding:16px; z-index:5; }
+  #fin .caja { background:var(--papel); color:var(--tinta); border-radius:16px; padding:22px; max-width:420px; text-align:center; }
+  #fin h2 { margin:0 0 8px; }
+  label.opc { display:flex; align-items:center; gap:6px; font-size:.95rem; }
+  select { font:inherit; border-radius:8px; padding:4px 6px; }
+</style>
+</head>
+<body>
+<main>
+  <a class="volver" href="../">← Volver a Juegos</a>
+  <h1>Defensa del escritorio</h1>
+  <div class="hud">
+    <span>Oleada <b id="h-ola">0</b>/30</span><span>Oro <b id="h-oro">0</b></span>
+    <span>Vidas <b id="h-vidas">0</b></span><span>Puntos <b id="h-puntos">0</b></span><span>Récord: <b id="h-record">0</b></span>
+  </div>
+  <canvas id="lienzo" width="1000" height="562" aria-label="Tablero de juego"></canvas>
+  <p id="mensaje" role="status"></p>
+  <div class="fila" id="torres"></div>
+  <div id="panel" hidden></div>
+  <div class="fila">
+    <button id="b-lanzar">Lanzar oleada 1</button>
+    <button id="b-vel" class="suave">Velocidad ×1</button>
+    <button id="b-pausa" class="suave">Pausa</button>
+    <label class="opc"><input type="checkbox" id="c-camino"> Mostrar camino</label>
+    <label class="opc">Dificultad <select id="dif"><option value="facil">Fácil</option><option value="normal" selected>Normal</option></select></label>
+  </div>
+  <p style="font-size:.9rem;margin:0">Construye torres sobre la mesa para formar un laberinto: los enemigos entran por la flecha de la izquierda, salen por la de la derecha y siempre siguen el camino más corto, pero nunca puedes cerrarlo del todo. Los voladores ignoran el laberinto.</p>
+</main>
+<div id="fin" hidden><div class="caja" role="dialog" aria-labelledby="f-t"><h2 id="f-t"></h2><p id="f-p"></p><button id="b-nueva">Nueva partida</button></div></div>
+
+<script>
+// ==LOGICA==
+const COLS = 25, FILAS = 14, T = 38, OX = 23, OY = 21;   // 25×14 casillas de 38 px, alineadas con las flechas del escritorio
+const px = c => OX + c * T + T / 2, py = f => OY + f * T + T / 2;   // centro de una casilla en píxeles
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+// Un solo carril: entran por la flecha de la izquierda y salen por la de la derecha.
+const CARRILES = [{ sc: 0, sf: 6, ec: 24, ef: 6 }];
+const OLEADAS_TOTALES = 30;
+let HPX = 1;                                     // multiplicador de vida según la dificultad elegida
+const enCampo = (c, f) => c >= 1 && c <= 23 && f >= 3 && f <= 11;   // superficie de madera por donde caminan los enemigos
+// Objetos del escritorio donde no se construye (x1, y1, x2, y2 en píxeles del lienzo de 1000×562)
+const ADORNOS = [[0, 100, 225, 172], [915, 100, 1000, 182], [0, 400, 128, 562], [124, 436, 208, 500], [920, 428, 1000, 562]];
+const adorno = new Uint8Array(COLS * FILAS);
+for (let f = 0; f < FILAS; f++) for (let c = 0; c < COLS; c++) {
+  const x1 = OX + c * T, y1 = OY + f * T;
+  if (ADORNOS.some(([a, b, d, e]) => x1 < d && x1 + T > a && y1 < e && y1 + T > b)) adorno[f * COLS + c] = 1;
+}
+const construible = (c, f) => enCampo(c, f) && !adorno[f * COLS + c];
+const esPortal = (c, f) => CARRILES.some(L => (c === L.sc && f === L.sf) || (c === L.ec && f === L.ef));
+let rejilla = new Uint8Array(COLS * FILAS);      // 1 = hay una torre en la casilla
+const andable = (c, f) => (enCampo(c, f) && !rejilla[f * COLS + c]) || esPortal(c, f);
+
+// Distancia (en casillas) desde cada casilla hasta la salida de un carril, rodeando las torres (búsqueda en anchura).
+function campoDist(L) {
+  const d = new Int16Array(COLS * FILAS).fill(-1);
+  const cola = [L.ec + L.ef * COLS];
+  d[cola[0]] = 0;
+  for (let i = 0; i < cola.length; i++) {
+    const k = cola[i], c = k % COLS, f = (k / COLS) | 0;
+    for (const [dc, df] of DIRS) {
+      const nc = c + dc, nf = f + df;
+      if (nc < 0 || nf < 0 || nc >= COLS || nf >= FILAS || !andable(nc, nf)) continue;
+      const nk = nf * COLS + nc;
+      if (d[nk] < 0) { d[nk] = d[k] + 1; cola.push(nk); }
+    }
+  }
+  return d;
+}
+let dist = CARRILES.map(campoDist);
+
+// Siguiente casilla de un enemigo de suelo: la vecina con menor distancia a la salida
+function siguienteCelda(e) {
+  const d = dist[e.carril];
+  let mejor = null, md = Infinity;
+  for (const [dc, df] of DIRS) {
+    const nc = e.c + dc, nf = e.f + df;
+    if (nc < 0 || nf < 0 || nc >= COLS || nf >= FILAS || !andable(nc, nf)) continue;
+    const v = d[nf * COLS + nc];
+    if (v >= 0 && v < md) { md = v; mejor = [nc, nf]; }
+  }
+  return mejor;
+}
+
+// Cinco torres. ico = posición del sprite en el atlas (columna, fila).
+const TORRES = {
+  canon:    { n: "Cañón",        precio: 15,  dano: 7,  alcance: 2.8, cd: 0.45, aire: true,  ico: [0, 0], info: "Tiro directo" },
+  gatling:  { n: "Gatling",      precio: 30,  dano: 3,  alcance: 2.5, cd: 0.14, aire: true,  ico: [1, 0], info: "Tiro muy rápido, poco daño" },
+  bomba:    { n: "Bomba",        precio: 60,  dano: 9,  alcance: 2.6, cd: 0.9,  aire: false, area: 1.3, ico: [0, 1], info: "Daño en área (solo suelo)" },
+  gel:      { n: "Gel",          precio: 40,  dano: 1,  alcance: 2.7, cd: 0.6,  aire: true,  lento: 1.6, ico: [1, 1], info: "Congela: ralentiza (no a las gomas)" },
+  franco:   { n: "Francotirador", precio: 100, dano: 55, alcance: 6.0, cd: 1.5,  aire: true,  ico: [4, 0], info: "Gran daño a larga distancia" }
+};
+const COLOR_TRAZO = { canon: "#ffe08a", gatling: "#ffffff", bomba: "#ff8a50", gel: "#8fd3ff", franco: "#ff5d5d" };
+const MULT = { dano: [1, 1.8, 3.2], cd: [1, 0.9, 0.8], alcance: [1, 1.08, 1.16], lento: [1, 1.4, 1.9] };
+const precioMejora = t => Math.round(TORRES[t.tipo].precio * (t.nivel === 1 ? 0.9 : 1.5));
+const valorVenta = t => Math.round(t.invertido * 0.7);
+const statsTorre = t => { const b = TORRES[t.tipo], n = t.nivel - 1;
+  return { dano: b.dano * MULT.dano[n], cd: b.cd * MULT.cd[n], alcance: b.alcance * MULT.alcance[n], lento: (b.lento || 0) * MULT.lento[n] }; };
+
+// Tipos de enemigo: multiplicadores sobre la vida base de la oleada
+const ENEMIGOS = {
+  mancha: { n: "Mancha",  hpx: 1,    vel: 1.4,  cant: 12, gap: 0.65 },
+  rapida: { n: "Rápida",  hpx: 0.6,  vel: 2.4,  cant: 12, gap: 0.5 },
+  grupo:  { n: "Enjambre", hpx: 0.35, vel: 1.4, cant: 30, gap: 0.22 },
+  goma:   { n: "Goma",    hpx: 1.35, vel: 1.25, cant: 12, gap: 0.65, inmune: true },
+  polilla:{ n: "Polilla", hpx: 0.8,  vel: 1.8,  cant: 12, gap: 0.55, vuela: true },
+  jefe:   { n: "Jefe",    hpx: 14,   vel: 1.0,  cant: 2,  gap: 3.0 }
+};
+const CICLO = ["mancha", "mancha", "rapida", "grupo", "goma", "polilla", "mancha", "rapida", "grupo", "jefe"];
+function definirOleada(n) {
+  const tipo = n % 10 === 0 ? "jefe" : CICLO[(n - 1) % 10];
+  const E = ENEMIGOS[tipo];
+  const hp = Math.round(18 * Math.pow(1.22, n - 1) * E.hpx * HPX);   // la vida crece un 22 % por oleada
+  const cant = Math.min(E.cant, 6 + 2 * n);                  // las primeras oleadas son más cortas
+  const oroTotal = 50 + 14 * n;                              // lo que se gana en total al acabar con la oleada
+  return { tipo, cant, hp, vel: E.vel, gap: E.gap, valor: Math.max(1, Math.round(oroTotal / cant)),
+           inmune: !!E.inmune, vuela: !!E.vuela };
+}
+// ==FIN LOGICA==
+
+const CLAVE = "defensa-escritorio-v1";
+const $ = id => document.getElementById(id);
+const cv = $("lienzo"), ctx = cv.getContext("2d");
+let torres, enemigos, trazos, textos, cola, oro, vidas, ola, puntos, vel, pausa, fin, seleccionTipo, torreSel, hover, hoverError, record = 0;
+try { record = parseInt(localStorage.getItem(CLAVE), 10) || 0; } catch (e) { /* sin almacenamiento */ }
+
+function reiniciar() {
+  rejilla = new Uint8Array(COLS * FILAS); dist = CARRILES.map(campoDist);
+  torres = []; enemigos = []; trazos = []; textos = []; cola = [];
+  const D = { facil: { oro: 150, vidas: 30, hp: 0.75 }, normal: { oro: 100, vidas: 20, hp: 1 } }[$("dif").value];
+  HPX = D.hp; oro = D.oro; vidas = D.vidas; ola = 0; puntos = 0; vel = 1; pausa = false; fin = false;
+  seleccionTipo = null; torreSel = null; hover = null; hoverError = null;
+  $("fin").hidden = true; mensaje(""); pintarUI();
+}
+function mensaje(t) { $("mensaje").textContent = t; }
+
+// ¿Se puede construir en (c, f)? Devuelve un texto de error, o null si se puede (y las distancias nuevas)
+function comprobar(c, f) {
+  if (!construible(c, f)) return { error: "Ahí no se puede construir (fuera de la mesa o sobre un objeto)." };
+  if (rejilla[f * COLS + c]) return { error: "Ya hay una torre." };
+  if (enemigos.some(e => !e.vuela && ((e.c === c && e.f === f) || (e.nc === c && e.nf === f)))) return { error: "Hay un enemigo en esa casilla." };
+  rejilla[f * COLS + c] = 1;
+  const nuevo = CARRILES.map(campoDist);
+  const ok = CARRILES.every((L, i) => nuevo[i][L.sf * COLS + L.sc] >= 0) &&
+    enemigos.every(e => e.vuela || (nuevo[e.carril][e.f * COLS + e.c] >= 0 && nuevo[e.carril][e.nf * COLS + e.nc] >= 0));
+  rejilla[f * COLS + c] = 0;
+  return ok ? { nuevo } : { error: "No puedes cerrar del todo el camino de los enemigos." };
+}
+function construir(tipo, c, f) {
+  const r = comprobar(c, f);
+  if (r.error) return r.error;
+  if (oro < TORRES[tipo].precio) return "No tienes oro suficiente.";
+  rejilla[f * COLS + c] = 1; dist = r.nuevo; oro -= TORRES[tipo].precio;
+  torres.push({ tipo, c, f, x: px(c), y: py(f), nivel: 1, cd: 0, invertido: TORRES[tipo].precio });
+  return null;
+}
+function mejorar(t) {
+  if (t.nivel >= 3) return;
+  const p = precioMejora(t);
+  if (oro < p) { mensaje("No tienes oro suficiente para mejorar."); return; }
+  oro -= p; t.invertido += p; t.nivel++; mensaje(""); pintarUI();
+}
+function vender(t) {
+  oro += valorVenta(t); rejilla[t.f * COLS + t.c] = 0; dist = CARRILES.map(campoDist);
+  torres = torres.filter(x => x !== t); torreSel = null; mensaje(""); pintarUI();
+}
+
+function lanzarOleada() {
+  if (fin || ola >= OLEADAS_TOTALES) return;
+  ola++;
+  const d = definirOleada(ola);
+  for (let i = 0; i < d.cant; i++) cola.push({ en: i * d.gap, d, carril: 0 });
+  pintarUI();
+}
+function crearEnemigo(item) {
+  const d = item.d, L = CARRILES[item.carril];
+  const e = { tipo: d.tipo, carril: item.carril, x: px(L.sc), y: py(L.sf), c: L.sc, f: L.sf, nc: L.sc, nf: L.sf,
+              hp: d.hp, hpMax: d.hp, vel: d.vel, lento: 0, inmune: d.inmune, vuela: d.vuela, valor: d.valor, forma: Math.random() * 6 };
+  if (!e.vuela) { const n = siguienteCelda(e); if (n) { e.nc = n[0]; e.nf = n[1]; } }
+  enemigos.push(e);
+}
+// Mueve un enemigo. Devuelve true si llega a la salida.
+function mover(e, dt) {
+  const L = CARRILES[e.carril];
+  let resto = e.vel * (e.lento > 0 && !e.inmune ? 0.5 : 1) * T * dt;
+  if (e.vuela) {                                 // los voladores van en línea recta
+    const tx = px(L.ec), ty = py(L.ef), dd = Math.hypot(tx - e.x, ty - e.y);
+    if (dd <= resto + 2) return true;
+    e.x += (tx - e.x) / dd * resto; e.y += (ty - e.y) / dd * resto; return false;
+  }
+  let seguridad = 8;
+  while (resto > 0 && seguridad-- > 0) {
+    const tx = px(e.nc), ty = py(e.nf), dd = Math.hypot(tx - e.x, ty - e.y);
+    if (dd <= resto) {
+      e.x = tx; e.y = ty; resto -= dd; e.c = e.nc; e.f = e.nf;
+      if (e.c === L.ec && e.f === L.ef) return true;
+      const n = siguienteCelda(e);
+      if (!n) return false;
+      e.nc = n[0]; e.nf = n[1];
+    } else { e.x += (tx - e.x) / dd * resto; e.y += (ty - e.y) / dd * resto; resto = 0; }
+  }
+  return false;
+}
+const restante = e => e.vuela ? Math.hypot(px(CARRILES[e.carril].ec) - e.x, py(CARRILES[e.carril].ef) - e.y)
+                              : dist[e.carril][e.f * COLS + e.c] * T + Math.hypot(px(e.nc) - e.x, py(e.nf) - e.y);
+
+function disparar(t, dt) {
+  t.cd -= dt;
+  if (t.cd > 0) return;
+  const b = TORRES[t.tipo], s = statsTorre(t), alc = s.alcance * T;
+  let objetivo = null, rest = Infinity;
+  for (const e of enemigos) {
+    if (e.hp <= 0 || (e.vuela && !b.aire)) continue;
+    if (Math.hypot(e.x - t.x, e.y - t.y) > alc) continue;
+    const r = restante(e);
+    if (r < rest) { rest = r; objetivo = e; }
+  }
+  if (!objetivo) return;
+  t.cd = s.cd;
+  const golpear = e => {
+    e.hp -= s.dano;
+    if (s.lento && !e.inmune) e.lento = Math.max(e.lento, s.lento);
+  };
+  if (b.area) enemigos.forEach(e => { if (!e.vuela && Math.hypot(e.x - objetivo.x, e.y - objetivo.y) <= b.area * T) golpear(e); });
+  else golpear(objetivo);
+  trazos.push({ x1: t.x, y1: t.y, x2: objetivo.x, y2: objetivo.y, t: 0.09, color: COLOR_TRAZO[t.tipo], area: b.area ? b.area * T : 0 });
+}
+
+function paso(dt) {
+  for (const it of cola) it.en -= dt;
+  while (cola.length && cola[0].en <= 0) crearEnemigo(cola.shift());
+  for (const e of enemigos) { if (e.lento > 0) e.lento -= dt; }
+  torres.forEach(t => disparar(t, dt));
+  const vivos = [];
+  for (const e of enemigos) {
+    if (e.hp <= 0) { oro += e.valor; puntos += e.valor; textos.push({ x: e.x, y: e.y, t: 0.8, s: "+" + e.valor }); continue; }
+    if (mover(e, dt)) { vidas -= e.tipo === "jefe" ? 3 : 1; continue; }
+    vivos.push(e);
+  }
+  enemigos = vivos;
+  trazos.forEach(z => { z.t -= dt; }); trazos = trazos.filter(z => z.t > 0);
+  textos.forEach(z => { z.t -= dt; z.y -= 24 * dt; }); textos = textos.filter(z => z.t > 0);
+  if (vidas <= 0) terminar(false);
+  else if (ola >= OLEADAS_TOTALES && !cola.length && !enemigos.length) terminar(true);
+}
+function terminar(victoria) {
+  if (fin) return;
+  fin = true; vidas = Math.max(0, vidas);
+  if (ola > record) { record = ola; try { localStorage.setItem(CLAVE, String(record)); } catch (e) { /* nada */ } }
+  $("f-t").textContent = victoria ? "¡Curso completado!" : "Los garabatos han ganado";
+  $("f-p").textContent = victoria ? "Has superado las 30 oleadas con " + puntos + " puntos." : "Has llegado a la oleada " + ola + " con " + puntos + " puntos. Récord: " + record + ".";
+  $("fin").hidden = false; $("b-nueva").focus(); pintarUI();
+}
+
+// ---------- Interfaz ----------
+const atlas = new Image(); atlas.src = "../../img/torres-atlas.webp";
+const fondo = new Image(); fondo.src = "../../img/escritorio.webp";
+$("torres").innerHTML = Object.keys(TORRES).map((k, i) => { const b = TORRES[k];
+  return '<button class="torre-btn" data-t="' + k + '"><span class="ico" style="background-position:-' + b.ico[0] * 40 + 'px -' + b.ico[1] * 40 + 'px"></span>' +
+         (i + 1) + '. ' + b.n + '<small>' + b.precio + ' oro</small></button>'; }).join("");
+document.querySelectorAll(".torre-btn").forEach(b => b.addEventListener("click", () => {
+  seleccionTipo = seleccionTipo === b.dataset.t ? null : b.dataset.t; torreSel = null; pintarUI();
+  if (seleccionTipo) mensaje(TORRES[seleccionTipo].n + ": " + TORRES[seleccionTipo].info + ". Pulsa en la mesa para construir.");
+}));
+function pintarUI() {
+  $("h-ola").textContent = ola; $("h-oro").textContent = oro; $("h-vidas").textContent = vidas; $("h-puntos").textContent = puntos; $("h-record").textContent = record;
+  $("b-lanzar").textContent = ola >= OLEADAS_TOTALES ? "Todas lanzadas" : "Lanzar oleada " + (ola + 1);
+  $("b-lanzar").disabled = fin || ola >= OLEADAS_TOTALES;
+  document.querySelectorAll(".torre-btn").forEach(b => { b.classList.toggle("sel", b.dataset.t === seleccionTipo); b.disabled = oro < TORRES[b.dataset.t].precio && b.dataset.t !== seleccionTipo; });
+  const p = $("panel");
+  if (!torreSel) { p.hidden = true; return; }
+  const s = statsTorre(torreSel), b = TORRES[torreSel.tipo];
+  p.hidden = false;
+  p.innerHTML = '<p><b>' + b.n + '</b> · nivel ' + torreSel.nivel + '/3 · daño ' + s.dano.toFixed(0) + ' · alcance ' + s.alcance.toFixed(1) + ' · ' + b.info + '</p>' +
+    '<button id="b-mej"' + (torreSel.nivel >= 3 || oro < precioMejora(torreSel) ? " disabled" : "") + '>' + (torreSel.nivel >= 3 ? "Nivel máximo" : "Mejorar (" + precioMejora(torreSel) + ")") + '</button>' +
+    '<button id="b-ven" class="suave">Vender (' + valorVenta(torreSel) + ')</button>';
+  $("b-mej").addEventListener("click", () => mejorar(torreSel));
+  $("b-ven").addEventListener("click", () => vender(torreSel));
+}
+function celdaDe(e) {
+  const r = cv.getBoundingClientRect();
+  return [Math.floor(((e.clientX - r.left) * cv.width / r.width - OX) / T), Math.floor(((e.clientY - r.top) * cv.height / r.height - OY) / T)];
+}
+cv.addEventListener("click", e => {
+  if (fin) return;
+  const [c, f] = celdaDe(e);
+  const t = torres.find(x => x.c === c && x.f === f);
+  if (t) { torreSel = t; seleccionTipo = null; mensaje(""); pintarUI(); return; }
+  if (seleccionTipo) { const err = construir(seleccionTipo, c, f); mensaje(err || ""); }
+  else torreSel = null;
+  pintarUI();
+});
+cv.addEventListener("pointermove", e => {
+  const [c, f] = celdaDe(e);
+  if (!hover || hover[0] !== c || hover[1] !== f) { hover = [c, f]; hoverError = seleccionTipo ? comprobar(c, f).error || null : null; }
+});
+cv.addEventListener("pointerleave", () => { hover = null; });
+cv.addEventListener("contextmenu", e => { e.preventDefault(); seleccionTipo = null; torreSel = null; pintarUI(); });
+$("b-lanzar").addEventListener("click", lanzarOleada);
+$("b-vel").addEventListener("click", () => { vel = vel === 1 ? 2 : vel === 2 ? 3 : 1; $("b-vel").textContent = "Velocidad ×" + vel; });
+$("b-pausa").addEventListener("click", () => { pausa = !pausa; $("b-pausa").textContent = pausa ? "Seguir" : "Pausa"; });
+$("b-nueva").addEventListener("click", reiniciar);
+$("dif").addEventListener("change", () => { if (ola === 0) reiniciar(); else mensaje("La dificultad se aplicará en la próxima partida."); });
+document.addEventListener("keydown", e => {
+  const k = Object.keys(TORRES)[parseInt(e.key, 10) - 1];
+  if (k) { seleccionTipo = k; torreSel = null; pintarUI(); }
+  else if (e.key === "Escape") { seleccionTipo = null; torreSel = null; pintarUI(); }
+  else if (e.key === " " && document.activeElement === document.body) { e.preventDefault(); lanzarOleada(); }
+});
+
+// ---------- Dibujo ----------
+function caminoDe(i) {                           // el recorrido que seguiría un enemigo recién llegado
+  const L = CARRILES[i], d = dist[i], pts = []; let c = L.sc, f = L.sf, n = 0;
+  while (n++ < 400) { pts.push([px(c), py(f)]); if (d[f * COLS + c] <= 0) break;
+    let mejor = null, md = d[f * COLS + c];
+    for (const [dc, df] of DIRS) { const nc = c + dc, nf = f + df; if (nc < 0 || nf < 0 || nc >= COLS || nf >= FILAS) continue;
+      const v = d[nf * COLS + nc]; if (v >= 0 && v < md && andable(nc, nf)) { md = v; mejor = [nc, nf]; } }
+    if (!mejor) break; c = mejor[0]; f = mejor[1]; }
+  return pts;
+}
+function dibujarTorre(x, y, tipo, nivel, alfa) {
+  const b = TORRES[tipo], S = 54;
+  ctx.globalAlpha = alfa || 1;
+  if (atlas.complete && atlas.naturalWidth) ctx.drawImage(atlas, b.ico[0] * 128, b.ico[1] * 128, 128, 128, x - S / 2, y + T / 2 - 3 - S, S, S);
+  else { ctx.fillStyle = "#555"; ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.fill(); }
+  for (let i = 0; i < nivel; i++) { ctx.fillStyle = "#ffd166"; ctx.strokeStyle = "#3b2412"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x - (nivel - 1) * 4.5 + i * 9, y + T / 2 - 1, 3, 0, 7); ctx.fill(); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+function dibujarEnemigo(e) {
+  const r = { mancha: 9, rapida: 7, grupo: 5, goma: 10, polilla: 8, jefe: 17 }[e.tipo];
+  ctx.fillStyle = { mancha: "#1b2a49", rapida: "#c0392b", grupo: "#7b2cbf", goma: "#8a8a8a", polilla: "#f6f1e3", jefe: "#111" }[e.tipo];
+  ctx.strokeStyle = "#0b1426"; ctx.lineWidth = e.tipo === "goma" ? 3 : 1.5;
+  if (e.vuela) { ctx.beginPath(); ctx.moveTo(e.x - r - 3, e.y - r); ctx.lineTo(e.x, e.y); ctx.lineTo(e.x - r - 3, e.y + r); ctx.closePath();
+    ctx.moveTo(e.x + r + 3, e.y - r); ctx.lineTo(e.x, e.y); ctx.lineTo(e.x + r + 3, e.y + r); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  ctx.beginPath();
+  for (let a = 0; a <= 6.3; a += 0.7) { const rr = r * (1 + 0.14 * Math.sin(a * 3 + e.forma)); const x = e.x + Math.cos(a) * rr, y = e.y + Math.sin(a) * rr; a ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (e.lento > 0 && !e.inmune) { ctx.strokeStyle = "#8fd3ff"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(e.x, e.y, r + 3, 0, 7); ctx.stroke(); }
+  if (e.hp < e.hpMax) { ctx.fillStyle = "#c0392b"; ctx.fillRect(e.x - 10, e.y - r - 7, 20, 3); ctx.fillStyle = "#6fcf97"; ctx.fillRect(e.x - 10, e.y - r - 7, 20 * Math.max(0, e.hp / e.hpMax), 3); }
+}
+function dibujar() {
+  if (fondo.complete && fondo.naturalWidth) ctx.drawImage(fondo, 0, 0, cv.width, cv.height);
+  else { ctx.fillStyle = "#c98b4e"; ctx.fillRect(0, 0, cv.width, cv.height); }
+  if (seleccionTipo) {                           // rejilla de ayuda y casillas donde no se puede construir
+    ctx.strokeStyle = "rgba(255,255,255,.2)"; ctx.lineWidth = 1; ctx.beginPath();
+    for (let c = 1; c <= 24; c++) { ctx.moveTo(OX + c * T, OY + 3 * T); ctx.lineTo(OX + c * T, OY + 12 * T); }
+    for (let f = 3; f <= 12; f++) { ctx.moveTo(OX + T, OY + f * T); ctx.lineTo(OX + 24 * T, OY + f * T); }
+    ctx.stroke();
+    ctx.fillStyle = "rgba(180,40,30,.28)";
+    for (let f = 3; f <= 11; f++) for (let c = 1; c <= 23; c++) if (adorno[f * COLS + c]) ctx.fillRect(OX + c * T, OY + f * T, T, T);
+  }
+  if ($("c-camino").checked) {
+    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 3; ctx.setLineDash([8, 7]);
+    const p = caminoDe(0); ctx.beginPath(); p.forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if (torreSel) { const s = statsTorre(torreSel); ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.arc(torreSel.x, torreSel.y, s.alcance * T, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+  if (seleccionTipo && hover && construible(hover[0], hover[1]) && !rejilla[hover[1] * COLS + hover[0]]) {
+    const x = px(hover[0]), y = py(hover[1]), b = TORRES[seleccionTipo];
+    ctx.fillStyle = hoverError ? "rgba(228,87,46,.45)" : "rgba(111,207,151,.4)"; ctx.fillRect(OX + hover[0] * T, OY + hover[1] * T, T, T);
+    ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, b.alcance * T, 0, 7); ctx.stroke();
+    dibujarTorre(x, y, seleccionTipo, 1, .65);
+  }
+  const ordenadas = torres.slice().sort((a, b) => a.f - b.f);   // las de abajo se dibujan encima
+  ordenadas.forEach(t => dibujarTorre(t.x, t.y, t.tipo, t.nivel));
+  trazos.forEach(z => { ctx.strokeStyle = z.color; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(z.x1, z.y1 - 14); ctx.lineTo(z.x2, z.y2); ctx.stroke();
+    if (z.area) { ctx.globalAlpha = .5; ctx.beginPath(); ctx.arc(z.x2, z.y2, z.area, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; } });
+  enemigos.forEach(dibujarEnemigo);
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = "#3b2412"; ctx.lineWidth = 3; ctx.font = "bold 15px Georgia"; ctx.textAlign = "center";
+  textos.forEach(z => { ctx.globalAlpha = Math.min(1, z.t * 2); ctx.strokeText(z.s, z.x, z.y - 12); ctx.fillText(z.s, z.x, z.y - 12); ctx.globalAlpha = 1; });
+}
+
+let ultimo = 0;
+function bucle(ahora) {
+  const dt = Math.min(0.05, (ahora - ultimo) / 1000 || 0); ultimo = ahora;
+  if (!pausa && !fin) for (let i = 0; i < vel; i++) paso(dt);
+  pintarUI_ligero();
+  dibujar();
+  requestAnimationFrame(bucle);
+}
+let cache = "";
+function pintarUI_ligero() {                     // refresca las cifras solo si cambian
+  const c = [ola, oro, vidas, puntos, torreSel && torreSel.nivel, seleccionTipo].join("|");
+  if (c !== cache) { cache = c; pintarUI(); }
+}
+reiniciar();
+requestAnimationFrame(bucle);
+</script>
+</body>
+</html>

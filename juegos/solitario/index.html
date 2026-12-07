@@ -8,7 +8,7 @@
 <style>
   main { max-width:560px; margin:0 auto; display:flex; flex-direction:column; align-items:center; gap:12px; }
   #tablero { position:relative; display:grid; grid-template-columns:repeat(7, 1fr); width:min(94vw, 520px);
-             padding:14px; }
+             padding:14px; touch-action:none; user-select:none; }
   .celda { aspect-ratio:1; position:relative; display:grid; place-items:center; padding:0; border:0;
            background:transparent; cursor:pointer; border-radius:50%; }
   .vacio { aspect-ratio:1; }
@@ -24,6 +24,7 @@
   .celda.destino::after { content:""; position:absolute; inset:20%; border-radius:50%; z-index:2;
                           border:3px dashed #9be15d; box-shadow:0 0 8px rgba(155,225,93,.9); }
   .celda:focus-visible { outline:3px solid #fff3b0; outline-offset:-2px; }
+  .celda.levantada .clavija { visibility:hidden; }
   .clavija.vuelo { position:absolute; z-index:3; left:0; top:0; pointer-events:none; }
   #aviso { min-height:2.6em; margin:0; text-align:center; font-size:1.15rem; }
 </style>
@@ -32,7 +33,8 @@
 <main>
   <a class="volver" href="../">← Volver a Juegos</a>
   <h1>Solitario de clavijas</h1>
-  <p class="sub">Salta con una clavija sobre otra hacia un hueco vacío y retira la saltada. Intenta que quede solo una.</p>
+  <p class="sub">Salta con una clavija sobre otra hacia un hueco vacío y retira la saltada. Intenta que quede solo una.<br>
+    Pulsa una clavija y luego el hueco marcado en verde, o arrástrala hasta él.</p>
   <div class="datos">
     <span>Clavijas <b id="v-clavijas">32</b></span>
     <span>Movimientos <b id="v-mov">0</b></span>
@@ -89,7 +91,7 @@ for (let i = 0; i < N * N; i++) {
   if (!valida(r, c)) { const v = document.createElement("div"); v.className = "vacio"; tablero.appendChild(v); celdas.push(null); continue; }
   const b = document.createElement("button");
   b.className = "celda";
-  b.addEventListener("click", () => pulsar(i));
+  b.addEventListener("click", () => { if (!ignorarClic) pulsar(i); });
   tablero.appendChild(b); celdas.push(b);
 }
 
@@ -124,7 +126,20 @@ async function volar(desde, hasta) {
   v.remove();
 }
 
-async function pulsar(i) {
+// Ejecuta un salto. Con conVuelo la clavija recorre el camino; si se ha arrastrado, ya está cerca y no hace falta.
+async function saltar(origen, salto, conVuelo) {
+  animando = true;
+  try {
+    historial.push({ t: tab.slice(), m: movs });
+    seleccion = -1; aviso.textContent = "";
+    tab[origen] = 0; pintar();                           // la clavija sale de su hueco...
+    if (conVuelo) await volar(origen, salto.destino);    // ...vuela hasta el destino...
+    tab[salto.medio] = 0; tab[salto.destino] = 1; movs++; // ...y la saltada se retira
+  } finally { animando = false; }
+  pintar(); comprobarFin();
+}
+
+function pulsar(i) {
   if (animando || fin) return;
   if (tab[i] === 1) {
     if (seleccion === i) seleccion = -1;
@@ -134,17 +149,49 @@ async function pulsar(i) {
   }
   if (tab[i] !== 0 || seleccion < 0) return;
   const salto = saltos(tab, seleccion).find(s => s.destino === i);
-  if (!salto) return;
-  animando = true;
-  historial.push({ t: tab.slice(), m: movs });
-  const origen = seleccion;
-  seleccion = -1; aviso.textContent = "";
-  tab[origen] = 0; pintar();                 // la clavija sale de su hueco...
-  await volar(origen, i);                    // ...vuela hasta el destino...
-  tab[salto.medio] = 0; tab[i] = 1; movs++;  // ...y la saltada se retira
-  animando = false;
-  pintar(); comprobarFin();
+  if (salto) saltar(seleccion, salto, true);
 }
+
+// ---- Arrastrar con ratón o dedo (además de pulsar origen y destino) ----
+let arr = null, ignorarClic = false;
+tablero.addEventListener("pointerdown", e => {
+  const b = e.target.closest(".celda");
+  if (!b || animando || fin) return;
+  const i = celdas.indexOf(b);
+  if (i < 0 || tab[i] !== 1 || !saltos(tab, i).length) return;
+  arr = { i, x0: e.clientX, y0: e.clientY, movido: false, f: null };
+});
+function moverFantasma(e) {
+  const r = tablero.getBoundingClientRect(), tam = arr.f.offsetWidth;
+  arr.f.style.transform = "translate(" + (e.clientX - r.left - tablero.clientLeft - tam / 2) + "px, " +
+                                          (e.clientY - r.top - tablero.clientTop - tam / 2) + "px)";
+}
+document.addEventListener("pointermove", e => {
+  if (!arr) return;
+  if (!arr.movido) {
+    if (Math.hypot(e.clientX - arr.x0, e.clientY - arr.y0) < 8) return;   // aún es un simple clic
+    arr.movido = true; seleccion = arr.i; aviso.textContent = ""; pintar();
+    const f = document.createElement("span");
+    f.className = "clavija vuelo"; f.style.width = celdas[arr.i].offsetWidth * 0.78 + "px";
+    tablero.appendChild(f); arr.f = f;
+    celdas[arr.i].classList.add("levantada");
+  }
+  moverFantasma(e);
+});
+function soltarArrastre(e) {
+  if (!arr) return;
+  const a = arr; arr = null;
+  if (!a.movido) return;                                  // era un clic: lo gestiona el evento click
+  ignorarClic = true; setTimeout(() => { ignorarClic = false; }, 60);
+  a.f.remove(); celdas[a.i].classList.remove("levantada");
+  const elegido = saltos(tab, a.i).find(s => {
+    const r = celdas[s.destino].getBoundingClientRect();
+    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  });
+  if (elegido) saltar(a.i, elegido, false); else pintar();
+}
+document.addEventListener("pointerup", soltarArrastre);
+document.addEventListener("pointercancel", soltarArrastre);
 
 function comprobarFin() {
   const n = contar(tab);

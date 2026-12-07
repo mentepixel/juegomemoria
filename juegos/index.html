@@ -3,34 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Juegos</title>
-<style>
-  :root { --fondo:#dfe8e1; --tinta:#26233a; --circulo:#4b2e83; }
-  * { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; padding:32px 16px; background:var(--fondo); color:var(--tinta);
-         font-family: Georgia, "Times New Roman", serif; }
-  header, main, footer { max-width:880px; margin:0 auto; }
-  h1 { font-size:2.2rem; margin:0 0 8px; }
-  header p { font-size:1.15rem; margin:0 0 28px; }
-  .volver { color:var(--tinta); display:inline-block; margin-bottom:14px; }
-  .rejilla { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:18px; }
-  .tarjeta { display:block; background:#fff; border:2px solid var(--tinta); border-radius:12px;
-             overflow:hidden; color:inherit; text-decoration:none; transition:transform .15s; }
-  .tarjeta:hover, .tarjeta:focus-visible { transform:translateY(-4px); outline:3px solid var(--circulo); outline-offset:2px; }
-  .tarjeta svg { display:block; width:100%; height:auto; background:#efe9f8; }
-  .tarjeta div { padding:12px 14px 16px; }
-  .tarjeta h2 { margin:0 0 4px; font-size:1.3rem; }
-  .tarjeta p { margin:0; font-size:.95rem; }
-  footer { margin-top:32px; font-size:.9rem; }
-  @media (prefers-reduced-motion: reduce) { .tarjeta { transition:none; } }
-</style>
+<title>Juegos · Juegos y Mates</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox=%220 0 16 8%22 shape-rendering=%22crispEdges%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Crect x=%222%22 y=%220%22 width=%2212%22 height=%221%22 fill=%22%232b190a%22/%3E%3Crect x=%221%22 y=%221%22 width=%221%22 height=%221%22 fill=%22%232b190a%22/%3E%3Crect x=%222%22 y=%221%22 width=%2212%22 height=%221%22 fill=%22%23c9c3b0%22/%3E%3Crect x=%2214%22 y=%221%22 width=%221%22 height=%221%22 fill=%22%232b190a%22/%3E%3Crect x=%220%22 y=%222%22 width=%221%22 height=%221%22 fill=%22%232b190a%22/%3E%3Crect x=%221%22 y=%222%22 width=%223%22 height=%221%22 fill=%22%23c9c3b0%22/%3E%3Crect x=%224%22 y=%222%22 width=%221%22 height=%221%22 fill=%22%23f6f1e3%22/%3E%3Crect x=%225%22 y=%222%22 width=%227%22 height=%221%22 fill=%22%23c9c3b0%22/%3E%3Crect x=%2212%22 y=%222%22 width=%221%22 height=%221%22 fill=%22%23f2b134%22/%3E%3Crect x=%2213%22 y=%222%22 width=%222%22 height=%221%22 fill=%22%23c9c3b0%22/%3E%3Crect x=%2215%22 y=%222%22 width=%221%22 height=%221%22 fill=%22%232b190a%22/%3E%3Crect x=%220%22 y=%223%22 width=%221%22 height=%221%22 fill=%22%232b190a%22/%3E%3Crect x=%221%22 y=%223%22 width=%222%22 height=%221%22 fill=%22%23c9c3b0%22/%3E%3Crect x=%223%22 y=%223%22 width=%223%22 height=%221%22 fill=%22%23f6f1e3%22/%3E%3Crect x=%226%22 y=%223%22 width=%224%22 height=%221%22 fill=%22%23c9c3b0%22/%3E%3Crect x=%2210%22 y=%223%22 width=%221%22 height=%221%22 fill=%22%23f2b134%22/%3E%3Crect x=%2211%22 y=%223%22 width=%222%22 height=%221%22 fill=%22%23c9c3b0%22/%3E%3Crect x=%2213%22 y=%223%22 width=%221%22 height=%221%22 fill=%22%23e4572e%22/%3E%3Crect x=%2214%22 y=%223%22 width=%221%22 height=%221%22 fill=%22%23c9c3b0%22/%3E%3Crect x=%2215%22 y=%223%22 width=%221%22 height=%221%22 fill=%22%232b190a%22/%3E%3Crect x=%220%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%232b190a%22/%3E%3Crect x=%221%22 y=%224%22 width=%223%22 height=%221%22 fill=%22%23c9c3b0%22/%3E%3Crect x=%224%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%23f6f1e3%22/%3E%3Crect x=%225%22 y=%224%22 width=%227%22 height=%221%22 fill=%22%23c9c3b0%22/%3E%3Crect x=%2212%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%23e4572e%22/%3E%3Crect x=%2213%22 y=%224%22 width=%222%22 height=%221%22 fill=%22%23c9c3b0%22/%3E%3Crect x=%2215%22 y=%224%22 width=%221%22 height=%221%22 fill=%22%232b190a%22/%3E%3Crect x=%221%22 y=%225%22 width=%221%22 height=%221%22 fill=%22%232b190a%22/%3E%3Crect x=%222%22 y=%225%22 width=%2212%22 height=%221%22 fill=%22%23c9c3b0%22/%3E%3Crect x=%2214%22 y=%225%22 width=%221%22 height=%221%22 fill=%22%232b190a%22/%3E%3Crect x=%222%22 y=%226%22 width=%222%22 height=%221%22 fill=%22%232b190a%22/%3E%3Crect x=%224%22 y=%226%22 width=%228%22 height=%221%22 fill=%22%23c9c3b0%22/%3E%3Crect x=%2212%22 y=%226%22 width=%222%22 height=%221%22 fill=%22%232b190a%22/%3E%3Crect x=%223%22 y=%227%22 width=%223%22 height=%221%22 fill=%22%232b190a%22/%3E%3Crect x=%2212%22 y=%227%22 width=%223%22 height=%221%22 fill=%22%232b190a%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../estilo-retro.css">
 </head>
-<body>
-  <header>
-  <a class="volver" href="../">← Volver a la portada</a>
-    <h1>Juegos</h1>
-    <p>Elige un juego pulsando sobre su miniatura.</p>
-  </header>
+<body class="retro">
+<div class="escena">
+  <div class="barra"><a class="volver" href="../">← Portada</a></div>
+  <header class="monitor"><div class="pantalla"><h1>Juegos<span class="cursor">_</span></h1><p>Elige un juego pulsando sobre su miniatura.</p></div></header>
   <main>
     <div class="rejilla">
       <a class="tarjeta" href="memoria/">
@@ -49,7 +29,18 @@
         <svg viewBox="0 0 240 140" aria-hidden="true"><rect x="0" y="0" width="240" height="140" fill="#dcb27a"/><circle cx="97" cy="12" r="7" fill="#a86a2f"/><circle cx="120" cy="12" r="7" fill="#a86a2f"/><circle cx="143" cy="12" r="7" fill="#a86a2f"/><circle cx="97" cy="31" r="7" fill="#a86a2f"/><circle cx="120" cy="31" r="7" fill="#a86a2f"/><circle cx="143" cy="31" r="7" fill="#a86a2f"/><circle cx="51" cy="50" r="7" fill="#a86a2f"/><circle cx="74" cy="50" r="7" fill="#a86a2f"/><circle cx="97" cy="50" r="7" fill="#a86a2f"/><circle cx="120" cy="50" r="7" fill="#a86a2f"/><circle cx="143" cy="50" r="7" fill="#a86a2f"/><circle cx="166" cy="50" r="7" fill="#a86a2f"/><circle cx="189" cy="50" r="7" fill="#a86a2f"/><circle cx="51" cy="69" r="7" fill="#a86a2f"/><circle cx="74" cy="69" r="7" fill="#a86a2f"/><circle cx="97" cy="69" r="7" fill="#a86a2f"/><circle cx="120" cy="69" r="6" fill="#4a2a12"/><circle cx="143" cy="69" r="7" fill="#a86a2f"/><circle cx="166" cy="69" r="7" fill="#a86a2f"/><circle cx="189" cy="69" r="7" fill="#a86a2f"/><circle cx="51" cy="88" r="7" fill="#a86a2f"/><circle cx="74" cy="88" r="7" fill="#a86a2f"/><circle cx="97" cy="88" r="7" fill="#a86a2f"/><circle cx="120" cy="88" r="7" fill="#a86a2f"/><circle cx="143" cy="88" r="7" fill="#a86a2f"/><circle cx="166" cy="88" r="7" fill="#a86a2f"/><circle cx="189" cy="88" r="7" fill="#a86a2f"/><circle cx="97" cy="107" r="7" fill="#a86a2f"/><circle cx="120" cy="107" r="7" fill="#a86a2f"/><circle cx="143" cy="107" r="7" fill="#a86a2f"/><circle cx="97" cy="126" r="7" fill="#a86a2f"/><circle cx="120" cy="126" r="7" fill="#a86a2f"/><circle cx="143" cy="126" r="7" fill="#a86a2f"/></svg>
         <div><h2>Solitario de clavijas</h2><p>Salta sobre las clavijas y deja solo una.</p></div>
       </a>
+      <a class="tarjeta" href="director/">
+        <svg viewBox="0 0 240 140" aria-hidden="true"><rect width="240" height="140" fill="#1d3b34"/><rect x="78" y="14" width="84" height="112" rx="10" fill="#fbf7ec" transform="rotate(-6 120 70)"/><rect x="78" y="14" width="84" height="22" rx="10" fill="#1b2a49" transform="rotate(-6 120 70)"/><g transform="rotate(-6 120 70)"><circle cx="120" cy="64" r="17" fill="#e8b48f"/><path d="M96 112 C96 86 144 86 144 112Z" fill="#2a9d8f"/><path d="M100 60 C98 34 142 34 140 60 C138 50 130 45 120 45 C110 45 102 50 100 60Z" fill="#3b2a20"/></g><path d="M28 70 L48 58 V82Z" fill="#f2b134"/><path d="M212 70 L192 58 V82Z" fill="#f2b134"/></svg>
+        <div><h2>Dirección de instituto</h2><p>Decide con cartas y mantén en equilibrio a alumnado, profesorado, familias y presupuesto.</p></div>
+      </a>
+      <a class="tarjeta" href="defensa/">
+        <img src="../img/escritorio.webp" alt="" loading="lazy">
+        <div><h2>Defensa del escritorio</h2><p>Construye torres sobre la mesa y crea un laberinto para frenar a los bichos.</p></div>
+      </a>
     </div>
   </main>
+  <div class="cinta"></div>
+  <p class="pie">Juegos y Mates</p>
+</div>
 </body>
 </html>
