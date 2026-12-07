@@ -1,12 +1,12 @@
 /* Estilo retro de escritorio: portada y páginas de sección.
-   Todo con CSS y el fondo del escritorio (img/escritorio.webp); sin fuentes ni imágenes externas. */
+   Todo con CSS y el fondo de sala arcade (img/fondo-arcade.webp); sin fuentes ni imágenes externas. */
 :root { --papel:#fbf1d6; --tinta:#2b190a; --pantalla:#0e1d19; --fosforo:#8dffbd; --amarillo:#f2b134; --rojo:#e4572e; --azul:#5aa9e6; }
 * { box-sizing: border-box; }
 body.retro { margin:0; min-height:100vh; padding:22px 14px 40px; color:var(--tinta);
   font-family: Georgia, "Times New Roman", serif;
-  background-color:#9a6a3a; background-image:url(img/escritorio.webp); background-size:cover; background-position:center top; background-attachment:fixed; }
+  background-color:#1f4f82; background-image:url(img/fondo-arcade.webp); background-size:cover; background-position:center center; background-attachment:fixed; }
 body.retro::before { content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
-  background:radial-gradient(ellipse at 50% 35%, rgba(0,0,0,0) 0%, rgba(25,12,0,.5) 100%); }
+  background:radial-gradient(ellipse at 50% 35%, rgba(0,0,0,0) 0%, rgba(6,10,30,.45) 100%); }
 .escena { position:relative; z-index:1; max-width:940px; margin:0 auto; }
 .mono { font-family:"Courier New", Courier, monospace; }
 
