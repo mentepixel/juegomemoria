@@ -1,0 +1,17 @@
+/* Marco común de los juegos y apps: barra fija arriba con «Portada», «Juegos/Matemáticas» y el nombre de la web.
+   Se carga al final del <head> de cada juego; no cambia el estilo propio de cada uno. */
+.marco { position:fixed; top:0; left:0; right:0; z-index:1000; height:44px; display:flex; align-items:center; gap:8px;
+  padding:0 10px; background:#0e1d19; border-bottom:3px solid #f2b134; box-shadow:0 3px 0 rgba(0,0,0,.35);
+  font-family:"Courier New", Courier, monospace; }
+.marco a { display:inline-flex; align-items:center; gap:5px; background:#fbf1d6; color:#2b190a; text-decoration:none; font-weight:700;
+  font-size:.9rem; line-height:1; padding:6px 10px; border:2px solid #2b190a; border-radius:5px; box-shadow:2px 2px 0 #2b190a;
+  font-family:Georgia, "Times New Roman", serif; transition:transform .1s, box-shadow .1s; white-space:nowrap; }
+.marco a:hover { transform:translate(-1px,-1px); box-shadow:3px 3px 0 #2b190a; }
+.marco a:active { transform:translate(1px,1px); box-shadow:1px 1px 0 #2b190a; }
+.marco a:focus-visible { outline:3px solid #8dffbd; outline-offset:2px; }
+.marco .m-sello { margin-left:auto; color:#8dffbd; font-weight:700; font-size:.85rem; letter-spacing:.12em; text-shadow:0 0 6px rgba(141,255,189,.6); }
+.marco .m-sello::after { content:"_"; animation:m-parpadeo 1s steps(1) infinite; }
+@keyframes m-parpadeo { 50% { opacity:0; } }
+.marco-hueco { height:44px; width:100%; flex:none; }
+@media (max-width:520px) { .marco .m-sello { display:none; } .marco { padding:0 6px; } }
+@media (prefers-reduced-motion:reduce) { .marco a, .marco .m-sello::after { transition:none; animation:none; } }

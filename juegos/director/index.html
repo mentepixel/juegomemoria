@@ -59,10 +59,12 @@
              color:var(--tinta); background:var(--mostaza); border:0; border-radius:12px; box-shadow:0 4px 0 #b9812a; }
   @media (prefers-reduced-motion: reduce) { .nivel, #carta, .punto { transition:none; } .med.alerta .circ { animation:none; } }
 </style>
+<link rel="stylesheet" href="../../marco-juego.css">
 </head>
 <body>
+<nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
+<div class="marco-hueco" aria-hidden="true"></div>
 <main>
-  <a class="volver" href="../">← Volver a Juegos</a>
   <h1>Dirección de instituto</h1>
   <div id="medidores" aria-label="Medidores"></div>
   <div id="info"><span id="v-semana"></span><span id="v-record"></span></div>
