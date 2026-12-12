@@ -29,6 +29,7 @@
   #aviso { min-height:2.6em; margin:0; text-align:center; font-size:1.15rem; }
 </style>
 <link rel="stylesheet" href="../../marco-juego.css">
+<script src="../../pantalla-juego.js"></script>
 </head>
 <body class="madera">
 <nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
@@ -206,6 +207,9 @@ function comprobarFin() {
   else if (n <= 4) aviso.textContent = "Muy bien: quedan " + n + " clavijas.";
   else aviso.textContent = "No quedan movimientos: " + n + " clavijas. Prueba otra estrategia.";
   pintar();
+  const titulo = n === 1 ? (tab[3 * N + 3] === 1 ? "¡Perfecto!" : "¡Excelente!") : n === 2 ? "¡Casi perfecto!" : n <= 4 ? "¡Muy bien!" : "Sin movimientos";
+  setTimeout(() => PantallaJuego.mostrar({ tipo: "fin", titulo: titulo, texto: [n === 1 ? "Queda una sola clavija." : "Quedan " + n + " clavijas.", "Tu mejor resultado: " + mejor + (mejor === 1 ? " clavija." : " clavijas.")],
+    boton: "Jugar otra vez", alCerrar: () => $("b-reiniciar").click(), boton2: "Deshacer el último salto", alCerrar2: () => $("b-deshacer").click() }), 600);
 }
 
 $("b-deshacer").addEventListener("click", () => {
@@ -218,6 +222,9 @@ $("b-reiniciar").addEventListener("click", () => {
   tab = nuevoTablero(); historial = []; movs = 0; seleccion = -1; fin = false; aviso.textContent = ""; pintar();
 });
 pintar();
+
+PantallaJuego.mostrar({ titulo: "Solitario de clavijas", texto: ["Salta con una clavija sobre otra hacia un hueco vacío y retira la saltada.", "Pulsa la clavija y luego el hueco, o arrástrala. Intenta que quede solo una."],
+  boton: "Jugar" });
 </script>
 </body>
 </html>

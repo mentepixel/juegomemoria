@@ -36,6 +36,7 @@
   #rejilla-niveles small { display:block; font-size:.8rem; color:#6b3d12; }
 </style>
 <link rel="stylesheet" href="../../marco-juego.css">
+<script src="../../pantalla-juego.js"></script>
 </head>
 <body class="madera">
 <nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
@@ -192,6 +193,10 @@ function comprobarVictoria() {
   aviso.textContent = "¡Nivel superado en " + movimientos + " movimientos! " + "★".repeat(est) + "☆".repeat(3 - est) +
     (movimientos <= min ? " Has conseguido el mínimo." : " (el mínimo es " + min + ")");
   $("b-siguiente").hidden = nivel >= NIVELES.length - 1;
+  const ultimo = nivel >= NIVELES.length - 1;
+  setTimeout(() => { if (!ganado) return;
+    PantallaJuego.mostrar({ tipo: "fin", titulo: "¡Nivel " + (nivel + 1) + " superado!", texto: ["★".repeat(est) + "☆".repeat(3 - est), movimientos + " movimientos (mínimo: " + min + ")."],
+      boton: ultimo ? "Elegir nivel" : "Siguiente nivel", alCerrar: () => $(ultimo ? "b-niveles" : "b-siguiente").click(), boton2: "Repetir nivel", alCerrar2: () => $("b-reiniciar").click() }); }, 900);
 }
 
 // ---- Arrastrar con ratón o dedo ----
@@ -273,6 +278,9 @@ $("b-todos").addEventListener("click", () => { progreso.max = NIVELES.length; gu
 
 cargar();
 cargarNivel(Math.min(progreso.max, NIVELES.length) - 1);
+
+PantallaJuego.mostrar({ titulo: "Bloques de madera", texto: ["Desliza los bloques (arrastrándolos) para que el bloque verde salga por la derecha.", "Cuantos menos movimientos hagas, más estrellas ganas."],
+  boton: "Jugar" });
 </script>
 </body>
 </html>

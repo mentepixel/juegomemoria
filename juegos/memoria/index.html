@@ -26,6 +26,7 @@
                  border-radius:8px; background:var(--tinta); color:#fff; cursor:pointer; }
 </style>
 <link rel="stylesheet" href="../../marco-juego.css">
+<script src="../../pantalla-juego.js"></script>
 </head>
 <body>
 <nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
@@ -127,6 +128,8 @@ function pulsar(b, numero) {
     txtRecord.textContent = record;
     boton.textContent = "Jugar de nuevo";
     boton.hidden = false;
+    setTimeout(() => PantallaJuego.mostrar({ tipo: "fin", titulo: "Fin de la partida", texto: ["Llegaste al nivel " + nivel + ".", "Récord: " + record + "."],
+      boton: "Jugar de nuevo", alCerrar: () => boton.click(), boton2: "Ver los números" }), 1600);
   }
 }
 
@@ -135,6 +138,9 @@ boton.addEventListener("click", () => {
   boton.hidden = true;
   empezarNivel();
 });
+
+PantallaJuego.mostrar({ titulo: "Memoria de círculos", texto: ["Memoriza el orden de los números: después se ocultan.", "Púlsalos en orden, del 1 al último. Cada nivel añade un círculo."],
+  boton: "Jugar", alCerrar: () => boton.click() });
 </script>
 </body>
 </html>

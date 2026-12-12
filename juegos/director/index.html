@@ -60,6 +60,7 @@
   @media (prefers-reduced-motion: reduce) { .nivel, #carta, .punto { transition:none; } .med.alerta .circ { animation:none; } }
 </style>
 <link rel="stylesheet" href="../../marco-juego.css">
+<script src="../../pantalla-juego.js"></script>
 </head>
 <body>
 <nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
@@ -294,7 +295,8 @@ function decidir(lado) {
 function terminar(texto) {
   $("f-texto").textContent = texto;
   $("f-semanas").textContent = "Has aguantado " + semana + " semanas (" + Math.floor(semana / SEMANAS_CURSO) + " cursos completos). Récord: " + record + ".";
-  $("fin").hidden = false; $("b-nueva").focus();
+  PantallaJuego.mostrar({ tipo: "fin", titulo: "Fin del mandato", texto: [$("f-texto").textContent, $("f-semanas").textContent],
+    boton: "Nuevo mandato", alCerrar: () => $("b-nueva").click() });
 }
 function nuevaPartida() {
   med = [50, 50, 50, 50]; semana = 0; flags = {}; vistas = new Set(); fin = false;
@@ -330,6 +332,9 @@ document.addEventListener("keydown", e => {
 });
 $("b-nueva").addEventListener("click", nuevaPartida);
 nuevaPartida();
+
+PantallaJuego.mostrar({ titulo: "Dirección de instituto", texto: ["Decide con cada carta: desliza a la izquierda o a la derecha (o usa las flechas ← →).", "Mantén en equilibrio alumnado, profesorado, familias y presupuesto: si alguno llega a 0 o a 100, se acaba tu mandato."],
+  boton: "Jugar" });
 </script>
 </body>
 </html>

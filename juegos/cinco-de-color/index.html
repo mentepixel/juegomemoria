@@ -58,6 +58,7 @@
            border-radius:8px; background:var(--tinta); color:#fff; cursor:pointer; }
 </style>
 <link rel="stylesheet" href="../../marco-juego.css">
+<script src="../../pantalla-juego.js"></script>
 </head>
 <body>
 <nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
@@ -286,6 +287,8 @@ async function pulsar(i) {
     if (vacias().length === 0) {
       fin = true;
       aviso.textContent = "Tablero lleno. Fin de la partida: " + puntos + " puntos.";
+      setTimeout(() => PantallaJuego.mostrar({ tipo: "fin", titulo: "Tablero lleno", texto: ["Has conseguido " + puntos + " puntos.", "Récord: " + record + "."],
+        boton: "Nueva partida", alCerrar: nuevaPartida, boton2: "Ver el tablero" }), 700);
     }
   } finally {
     animando = false;
@@ -306,6 +309,9 @@ async function nuevaPartida() {
 
 boton.addEventListener("click", nuevaPartida);
 nuevaPartida();
+
+PantallaJuego.mostrar({ titulo: "Cinco de color", texto: ["Elige una bola y pulsa una casilla libre a la que pueda llegar.", "Alinea cinco bolas del mismo color (en fila, columna o diagonal) para borrarlas.", "Si el tablero se llena, se acaba la partida."],
+  boton: "Jugar" });
 </script>
 </body>
 </html>

@@ -38,6 +38,7 @@
   select { font:inherit; border-radius:8px; padding:4px 6px; }
 </style>
 <link rel="stylesheet" href="../../marco-juego.css">
+<script src="../../pantalla-juego.js"></script>
 </head>
 <body>
 <nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
@@ -283,7 +284,8 @@ function terminar(victoria) {
   if (ola > record) { record = ola; try { localStorage.setItem(CLAVE, String(record)); } catch (e) { /* nada */ } }
   $("f-t").textContent = victoria ? "¡Curso completado!" : "Los garabatos han ganado";
   $("f-p").textContent = victoria ? "Has superado las 30 oleadas con " + puntos + " puntos." : "Has llegado a la oleada " + ola + " con " + puntos + " puntos. Récord: " + record + ".";
-  $("fin").hidden = false; $("b-nueva").focus(); pintarUI();
+  PantallaJuego.mostrar({ tipo: "fin", titulo: $("f-t").textContent, texto: [$("f-p").textContent], boton: "Nueva partida", alCerrar: () => $("b-nueva").click() });
+  pintarUI();
 }
 
 // ---------- Interfaz ----------
@@ -420,6 +422,9 @@ function pintarUI_ligero() {                     // refresca las cifras solo si 
 }
 reiniciar();
 requestAnimationFrame(bucle);
+
+PantallaJuego.mostrar({ titulo: "Defensa del escritorio", texto: ["Los garabatos quieren cruzar la mesa. Elige una torre, pulsa en una casilla libre para construirla y lanza la oleada.", "No puedes cerrar del todo el camino. Aguanta las 30 oleadas."],
+  boton: "Jugar" });
 </script>
 </body>
 </html>
