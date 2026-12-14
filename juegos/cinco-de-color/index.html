@@ -5,20 +5,44 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cinco de color</title>
 <style>
-  :root { --fondo:#dfe8e1; --tinta:#26233a; --circulo:#4b2e83;
+    :root { --fondo:#0a1633; --texto:#e8efff; --tinta:#26233a; --circulo:#4b2e83; --turquesa:#8dffbd;
           --linea:0px; /* grosor de las líneas entre casillas: prueba 1px para verlas */ }
   * { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center;
-         gap:12px; padding:16px; background:var(--fondo); color:var(--tinta);
-         font-family: Georgia, "Times New Roman", serif; }
-  h1 { margin:0; font-size:1.6rem; }
-  .volver { color:var(--tinta); font-size:1rem; }
-  #info { display:flex; gap:22px; align-items:center; font-size:1.1rem; }
+  body { margin:0; min-height:100vh; padding:8px 16px 24px; color:var(--texto);
+         font-family: Georgia, "Times New Roman", serif;
+         /* Azul oscuro con unas crucecitas turquesa, como en la portada */
+         background-color:var(--fondo);
+         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='800' viewBox='0 0 1200 800'%3E%3Cg fill='%238dffbd' opacity='0.85'%3E%3Crect x='950' y='611' width='32' height='5'/%3E%3Crect x='964' y='597' width='5' height='32'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.5'%3E%3Crect x='1070' y='640' width='20' height='3'/%3E%3Crect x='1079' y='631' width='3' height='20'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.35'%3E%3Crect x='1078' y='526' width='20' height='3'/%3E%3Crect x='1087' y='517' width='3' height='20'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.35'%3E%3Crect x='944' y='349' width='20' height='3'/%3E%3Crect x='953' y='340' width='3' height='20'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.85'%3E%3Crect x='1135' y='749' width='16' height='3'/%3E%3Crect x='1142' y='742' width='3' height='16'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.35'%3E%3Crect x='957' y='708' width='20' height='3'/%3E%3Crect x='966' y='699' width='3' height='20'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.35'%3E%3Crect x='1114' y='103' width='16' height='3'/%3E%3Crect x='1121' y='96' width='3' height='16'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.85'%3E%3Crect x='421' y='286' width='16' height='3'/%3E%3Crect x='428' y='279' width='3' height='16'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.5'%3E%3Crect x='698' y='490' width='20' height='3'/%3E%3Crect x='707' y='481' width='3' height='20'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.35'%3E%3Crect x='634' y='550' width='16' height='3'/%3E%3Crect x='641' y='543' width='3' height='16'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.85'%3E%3Crect x='964' y='708' width='24' height='4'/%3E%3Crect x='974' y='698' width='4' height='24'/%3E%3C/g%3E%3C/svg%3E"),
+                           radial-gradient(ellipse at 50% 25%, #14306a 0%, #0a1633 70%); }
+  /* En vertical: título, datos, aviso, tablero y botón, uno debajo de otro */
+  #juego { display:grid; justify-items:center; gap:10px; max-width:1100px; margin:0 auto;
+           grid-template-columns:1fr; grid-template-areas:"titulo" "info" "aviso" "tablero" "boton"; }
+  h1 { grid-area:titulo; margin:4px 0 0; font-size:1.6rem; color:#fff; }
+  #info { grid-area:info; display:flex; gap:14px; align-items:center; justify-content:center; flex-wrap:wrap; font-size:1.05rem; }
+  .dato { display:flex; align-items:center; gap:8px; }
+  .etq { color:#a9bde6; }
+  .dato b { color:#fff; font-size:1.2rem; }
   #previa { display:flex; gap:6px; min-width:80px; }
-  #aviso { min-height:1.5em; margin:0; text-align:center; }
-  #rejilla { position:relative; display:grid; grid-template-columns:repeat(9, 1fr);
-             gap:var(--linea); padding:var(--linea); width:min(94vw, 480px);
-             background:var(--tinta); border:1px solid #aebdd2; border-radius:8px; overflow:hidden; }
+  #aviso { grid-area:aviso; min-height:1.5em; margin:0; text-align:center; color:#d6e1fb; }
+  #rejilla { grid-area:tablero; position:relative; display:grid; grid-template-columns:repeat(9, 1fr);
+             gap:var(--linea); padding:var(--linea); width:min(94vw, 520px);
+             background:var(--tinta); border:2px solid #3d5694; border-radius:8px; overflow:hidden;
+             box-shadow:0 0 0 3px #0a1633, 0 10px 28px rgba(0,0,0,.5); }
+  /* En horizontal (tableta, ordenador): el tablero a la izquierda y, a la derecha, las próximas bolas y los puntos */
+  @media (min-width:700px) and (min-aspect-ratio:1/1) {
+    #juego { grid-template-columns:auto 230px; justify-content:center; align-items:start; column-gap:28px; row-gap:6px;
+             grid-template-rows:auto auto auto auto 1fr;
+             grid-template-areas:"titulo titulo" "aviso aviso" "tablero info" "tablero boton" "tablero ."; }
+    #rejilla { width:min(calc(100vh - 170px), 640px); min-width:300px; }
+    #info { flex-direction:column; align-items:stretch; gap:12px; padding:16px; margin-top:6px;
+            background:rgba(10,22,51,.82); border:2px solid #3d5694; border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,.4); }
+    .dato { justify-content:space-between; }
+    .dato b { font-size:1.6rem; }
+    #caja-previa { flex-direction:column; align-items:center; gap:10px; padding-bottom:12px; border-bottom:1px solid #2c3f73; }
+    #previa { gap:10px; }
+    #previa .bola.mini { width:44px; }
+    #boton { justify-self:stretch; }
+  }
   .celda { aspect-ratio:1; display:grid; place-items:center; padding:0; border:0;
            background:#ffffff; cursor:pointer; }
   /* Con 9 columnas, alternar por posición (par/impar) da el patrón de ajedrez */
@@ -54,8 +78,10 @@
   }
   @keyframes aparece { from { transform: scale(0); } to { transform: scale(1); } }
   @media (prefers-reduced-motion: reduce) { .sel .bola { animation:none; outline:3px solid var(--tinta); } .bola.nueva { animation:none; } .bola.sale { animation:none; opacity:.4; } .puntos-flotantes { animation:none; } }
-  #boton { padding:8px 20px; font:inherit; font-size:1rem; border:2px solid var(--tinta);
-           border-radius:8px; background:var(--tinta); color:#fff; cursor:pointer; }
+  #boton { grid-area:boton; padding:9px 22px; font:inherit; font-size:1rem; font-weight:700; border:3px solid #2b190a;
+           border-radius:8px; background:#fbf1d6; color:#2b190a; cursor:pointer; box-shadow:3px 3px 0 #2b190a; }
+  #boton:hover { transform:translate(-1px,-1px); box-shadow:4px 4px 0 #2b190a; }
+  #boton:focus-visible { outline:3px solid var(--turquesa); outline-offset:3px; }
 </style>
 <link rel="stylesheet" href="../../marco-juego.css">
 <script src="../../pantalla-juego.js"></script>
@@ -63,15 +89,17 @@
 <body>
 <nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
 <div class="marco-hueco" aria-hidden="true"></div>
+<div id="juego">
   <h1>Cinco de color</h1>
   <div id="info">
-    <span>Puntos: <b id="txt-puntos">0</b></span>
-    <span>Récord: <b id="txt-record">0</b></span>
-    <span>Próximas: <span id="previa"></span></span>
+    <div class="dato" id="caja-previa"><span class="etq">Próximas</span><span id="previa"></span></div>
+    <div class="dato"><span class="etq">Puntos</span><b id="txt-puntos">0</b></div>
+    <div class="dato"><span class="etq">Récord</span><b id="txt-record">0</b></div>
   </div>
   <p id="aviso" aria-live="polite">Elige una bola y luego una casilla libre.</p>
   <div id="rejilla"></div>
   <button id="boton">Nueva partida</button>
+</div>
 
 <script>
 // ---- Constantes y variables ----
