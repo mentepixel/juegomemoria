@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<defs>
+  <linearGradient id="tapa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c78a55"/><stop offset="1" stop-color="#a86b3c"/></linearGradient>
+  <linearGradient id="frente" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d4a29"/><stop offset="1" stop-color="#4a2c18"/></linearGradient>
+  <linearGradient id="sombra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+</defs>
+<!-- sombra de la mesa sobre el visitante -->
+<rect x="0" y="600" width="1200" height="40" fill="url(#sombra)" opacity=".0"/>
+<!-- tapa -->
+<path d="M0 650 L1200 650 L1200 735 L0 735Z" fill="url(#tapa)"/>
+<path d="M0 650 L1200 650 L1200 658 L0 658Z" fill="#e0a672"/>
+<g stroke="#8a5530" stroke-opacity=".35" stroke-width="2"><path d="M0 680H1200M0 706H1200"/></g>
+<!-- frente -->
+<rect y="735" width="1200" height="165" fill="url(#frente)"/>
+<rect y="735" width="1200" height="10" fill="#e0a672" opacity=".5"/>
+<g fill="none" stroke="#2f1a0d" stroke-width="5" opacity=".75"><rect x="60" y="770" width="330" height="110" rx="6"/><rect x="435" y="770" width="330" height="110" rx="6"/><rect x="810" y="770" width="330" height="110" rx="6"/></g>
+<g fill="#e8c35a"><rect x="195" y="812" width="60" height="12" rx="6"/><rect x="570" y="812" width="60" height="12" rx="6"/><rect x="945" y="812" width="60" height="12" rx="6"/></g>
+<!-- badana verde -->
+<path d="M330 668 L870 668 L900 722 L300 722Z" fill="#2f6b4f"/><path d="M330 668 L870 668 L900 722 L300 722Z" fill="none" stroke="#d8b062" stroke-width="3"/>
+<!-- cartel de nombre -->
+<g><rect x="530" y="690" width="140" height="30" rx="4" fill="#e8c35a" stroke="#8a6a1c" stroke-width="2"/><text x="600" y="711" font-family="Georgia,serif" font-size="15" font-weight="700" text-anchor="middle" fill="#4a2c18" letter-spacing="2">DIRECCIÓN</text></g>
+<!-- lámpara -->
+<g>
+  <ellipse cx="130" cy="676" rx="46" ry="9" fill="#2a2a30"/><rect x="124" y="540" width="12" height="136" fill="#3a3a42"/>
+  <path d="M84 560 Q130 480 176 560Z" fill="#2a9d8f"/><path d="M84 560 H176 V568 H84Z" fill="#1f7f74"/>
+  <ellipse cx="130" cy="574" rx="40" ry="8" fill="#ffe9a8" opacity=".6"/>
+</g>
+<!-- teléfono -->
+<g>
+  <path d="M236 676 L330 676 L318 640 L248 640Z" fill="#e9e1c8"/><rect x="228" y="676" width="110" height="16" rx="6" fill="#d3c9a8"/>
+  <g fill="#8d8d96"><circle cx="268" cy="654" r="5"/><circle cx="283" cy="654" r="5"/><circle cx="298" cy="654" r="5"/><circle cx="276" cy="666" r="5"/><circle cx="291" cy="666" r="5"/></g>
+  <path d="M232 640 Q282 612 336 640 L336 628 Q282 598 232 628Z" fill="#e9e1c8" stroke="#bdb391" stroke-width="2"/>
+</g>
+<!-- montón de papeles -->
+<g><rect x="940" y="640" width="120" height="34" rx="3" fill="#f5efdc" transform="rotate(-3 1000 657)"/><rect x="944" y="628" width="118" height="30" rx="3" fill="#fff" transform="rotate(2 1000 643)"/><rect x="948" y="616" width="116" height="30" rx="3" fill="#f5efdc" transform="rotate(-2 1006 631)"/>
+  <rect x="960" y="624" width="60" height="5" fill="#8d8d96" opacity=".6" transform="rotate(-2 990 626)"/><rect x="960" y="634" width="80" height="4" fill="#b9b9c2" opacity=".7" transform="rotate(-2 990 636)"/></g>
+<!-- sello -->
+<g><rect x="1080" y="672" width="64" height="16" rx="4" fill="#4a2c18"/><rect x="1096" y="636" width="32" height="40" rx="4" fill="#c0392b"/><rect x="1090" y="620" width="44" height="22" rx="10" fill="#e4572e"/></g>
+<!-- tazón con lápices -->
+<g><path d="M1160 692 L1190 692 L1186 646 L1164 646Z" fill="#5aa9e6"/><g stroke-width="5" stroke-linecap="round"><path d="M1168 646L1160 614" stroke="#f2b134"/><path d="M1176 646L1178 610" stroke="#c0392b"/><path d="M1184 646L1192 618" stroke="#2a9d8f"/></g></g>
+</svg>
