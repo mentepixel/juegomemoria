@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>5 en línea</title>
 <style>
-    :root { --fondo:#0a1633; --texto:#e8efff; --tinta:#26233a; --circulo:#4b2e83; --turquesa:#8dffbd;
+    :root { --fondo:#11304f; --texto:#e8efff; --tinta:#26233a; --circulo:#4b2e83; --turquesa:#8dffbd;
           --linea:0px; /* grosor de las líneas entre casillas: prueba 1px para verlas */ }
   * { box-sizing: border-box; }
   body { margin:0; min-height:100vh; padding:8px 16px 24px; color:var(--texto);
@@ -13,34 +13,33 @@
          /* Azul oscuro con unas crucecitas turquesa, como en la portada */
          background-color:var(--fondo);
          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='800' viewBox='0 0 1200 800'%3E%3Cg fill='%238dffbd' opacity='0.85'%3E%3Crect x='950' y='611' width='32' height='5'/%3E%3Crect x='964' y='597' width='5' height='32'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.5'%3E%3Crect x='1070' y='640' width='20' height='3'/%3E%3Crect x='1079' y='631' width='3' height='20'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.35'%3E%3Crect x='1078' y='526' width='20' height='3'/%3E%3Crect x='1087' y='517' width='3' height='20'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.35'%3E%3Crect x='944' y='349' width='20' height='3'/%3E%3Crect x='953' y='340' width='3' height='20'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.85'%3E%3Crect x='1135' y='749' width='16' height='3'/%3E%3Crect x='1142' y='742' width='3' height='16'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.35'%3E%3Crect x='957' y='708' width='20' height='3'/%3E%3Crect x='966' y='699' width='3' height='20'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.35'%3E%3Crect x='1114' y='103' width='16' height='3'/%3E%3Crect x='1121' y='96' width='3' height='16'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.85'%3E%3Crect x='421' y='286' width='16' height='3'/%3E%3Crect x='428' y='279' width='3' height='16'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.5'%3E%3Crect x='698' y='490' width='20' height='3'/%3E%3Crect x='707' y='481' width='3' height='20'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.35'%3E%3Crect x='634' y='550' width='16' height='3'/%3E%3Crect x='641' y='543' width='3' height='16'/%3E%3C/g%3E%3Cg fill='%238dffbd' opacity='0.85'%3E%3Crect x='964' y='708' width='24' height='4'/%3E%3Crect x='974' y='698' width='4' height='24'/%3E%3C/g%3E%3C/svg%3E"),
-                           radial-gradient(ellipse at 50% 25%, #14306a 0%, #0a1633 70%); }
+                           radial-gradient(ellipse 70% 55% at 50% 22%, rgba(70,130,185,.55) 0%, rgba(70,130,185,0) 70%), radial-gradient(ellipse at 50% 30%, #245a89 0%, #11304f 62%, #0b2038 100%); }
   /* En vertical: título, datos, aviso, tablero y botón, uno debajo de otro */
-  #juego { display:grid; justify-items:center; gap:10px; max-width:1100px; margin:0 auto;
+  #juego { --lado:min(94vw, 520px); display:grid; justify-items:center; gap:10px; max-width:1100px; margin:0 auto;
            grid-template-columns:1fr; grid-template-areas:"titulo" "info" "aviso" "tablero" "boton"; }
   h1 { grid-area:titulo; margin:4px 0 0; font-size:1.6rem; color:#fff; }
   #info { grid-area:info; display:flex; gap:14px; align-items:center; justify-content:center; flex-wrap:wrap; font-size:1.05rem; }
   .dato { display:flex; align-items:center; gap:8px; }
   .etq { color:#a9bde6; }
   .dato b { color:#fff; font-size:1.2rem; }
-  #previa { display:flex; gap:6px; min-width:80px; }
+  #previa { display:flex; gap:6px; min-width:80px; min-height:calc(var(--lado) / 9 * .78); }
   #aviso { grid-area:aviso; min-height:1.5em; margin:0; text-align:center; color:#d6e1fb; }
   #rejilla { grid-area:tablero; position:relative; display:grid; grid-template-columns:repeat(9, 1fr);
-             gap:var(--linea); padding:var(--linea); width:min(94vw, 520px);
-             background:var(--tinta); border:2px solid #3d5694; border-radius:8px; overflow:hidden;
-             box-shadow:0 0 0 3px #0a1633, 0 10px 28px rgba(0,0,0,.5); }
+             gap:var(--linea); padding:var(--linea); width:var(--lado);
+             background:var(--tinta); border:2px solid #4a76a8; border-radius:8px; overflow:hidden;
+             box-shadow:0 0 0 3px #0b2038, 0 10px 28px rgba(0,0,0,.5); }
   /* En horizontal (tableta, ordenador): el tablero a la izquierda y, a la derecha, las próximas bolas y los puntos */
   @media (min-width:700px) and (min-aspect-ratio:1/1) {
     #juego { grid-template-columns:auto 230px; justify-content:center; align-items:start; column-gap:28px; row-gap:6px;
              grid-template-rows:auto auto auto auto 1fr;
-             grid-template-areas:"titulo titulo" "aviso aviso" "tablero info" "tablero boton" "tablero ."; }
-    #rejilla { width:min(calc(100vh - 170px), 640px); min-width:300px; }
+             grid-template-areas:"titulo ." "aviso ." "tablero info" "tablero boton" "tablero ."; }
+    #juego { --lado:max(300px, min(calc(100vh - 170px), 640px)); }
     #info { flex-direction:column; align-items:stretch; gap:12px; padding:16px; margin-top:6px;
-            background:rgba(10,22,51,.82); border:2px solid #3d5694; border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,.4); }
+            background:rgba(12,34,62,.85); border:2px solid #4a76a8; border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,.4); }
     .dato { justify-content:space-between; }
     .dato b { font-size:1.6rem; }
-    #caja-previa { flex-direction:column; align-items:center; gap:10px; padding-bottom:12px; border-bottom:1px solid #2c3f73; }
+    #caja-previa { flex-direction:column; align-items:center; gap:10px; padding-bottom:12px; border-bottom:1px solid #3a6290; }
     #previa { gap:10px; }
-    #previa .bola.mini { width:44px; }
     #boton { justify-self:stretch; }
   }
   .celda { aspect-ratio:1; display:grid; place-items:center; padding:0; border:0;
@@ -52,7 +51,9 @@
   .bola { width:78%; aspect-ratio:1; border-radius:50%;
           background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.75), rgba(255,255,255,0) 40%), var(--c);
           box-shadow: inset -3px -4px 7px rgba(0,0,0,.25); }
-  .bola.mini { width:22px; }
+  /* Misma medida que las bolas del tablero: 78 % de una casilla (el tablero tiene 9 casillas de lado) */
+  .bola.mini { width:calc(var(--lado) / 9 * .78); }
+  .bola.vacia { visibility:hidden; }
   .sel .bola { animation: salto .45s ease-in-out infinite alternate; }
   @keyframes salto { to { transform: translateY(-14%); } }
   .bola.nueva { animation: aparece .55s cubic-bezier(.2,.8,.3,1.15); }
@@ -107,6 +108,7 @@ const N = 9;                                     // el tablero es de 9×9
 const COLORES = ["#d62839", "#f77f00", "#fcbf49", "#2a9d8f", "#1d6fd8", "#7b2cbf", "#ff6fae"];
 const tablero = new Array(N * N).fill(-1);       // -1 = casilla vacía; 0..6 = índice de color
 let seleccionada = -1;                           // casilla elegida (-1 = ninguna)
+let previaOculta = new Set(), previaNueva = -1;   // para animar las próximas bolas
 let siguientes = [];                             // colores de las próximas bolas
 let puntos = 0, record = 0, fin = false;
 let animando = false;                            // true mientras se mueven o aparecen bolas
@@ -154,7 +156,8 @@ function pintar() {
     c.classList.toggle("sel", i === seleccionada);
   });
   previa.innerHTML = siguientes
-    .map(k => '<span class="bola mini" style="--c:' + COLORES[k] + '"></span>').join("");
+    .map((k, j) => '<span class="bola mini' + (previaOculta.has(j) ? ' vacia' : '') + (j === previaNueva ? ' nueva' : '') +
+                   '" style="--c:' + COLORES[k] + '"></span>').join("");
   txtPuntos.textContent = puntos;
   txtRecord.textContent = record;
 }
@@ -265,20 +268,35 @@ async function eliminarLineas(casillas) {
 // Si despacio es true, van apareciendo una a una, con una pausa entre cada una.
 async function colocarNuevas(despacio) {
   const nuevas = [];
-  for (const k of siguientes) {
+  for (let j = 0; j < siguientes.length; j++) {
     const libres = vacias();
     if (libres.length === 0) break;
     const i = libres[entero(0, libres.length - 1)];
-    tablero[i] = k;
+    tablero[i] = siguientes[j];
     nuevas.push(i);
     if (despacio) {
       recienLlegada = i;
-      pintar();
+      previaOculta.add(j);                       // la bola "sale" de las próximas...
+      pintar();                                  // ...y aparece en el tablero
       await esperar(PAUSA_NUEVAS);
     }
   }
   recienLlegada = -1;
   siguientes = [colorAlAzar(), colorAlAzar(), colorAlAzar()];
+  if (despacio) {
+    // Las tres nuevas próximas aparecen de una en una, con la misma cadencia
+    previaOculta = new Set([0, 1, 2]);
+    previaNueva = -1;
+    pintar();
+    for (let j = 0; j < siguientes.length; j++) {
+      previaOculta.delete(j);
+      previaNueva = j;
+      pintar();
+      await esperar(PAUSA_NUEVAS);
+    }
+  }
+  previaOculta = new Set();
+  previaNueva = -1;
   return nuevas;
 }
 
