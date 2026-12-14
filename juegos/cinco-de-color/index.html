@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cinco de color</title>
+<title>5 en línea</title>
 <style>
     :root { --fondo:#0a1633; --texto:#e8efff; --tinta:#26233a; --circulo:#4b2e83; --turquesa:#8dffbd;
           --linea:0px; /* grosor de las líneas entre casillas: prueba 1px para verlas */ }
@@ -90,7 +90,7 @@
 <nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
 <div class="marco-hueco" aria-hidden="true"></div>
 <div id="juego">
-  <h1>Cinco de color</h1>
+  <h1>5 en línea</h1>
   <div id="info">
     <div class="dato" id="caja-previa"><span class="etq">Próximas</span><span id="previa"></span></div>
     <div class="dato"><span class="etq">Puntos</span><b id="txt-puntos">0</b></div>
@@ -338,7 +338,7 @@ async function nuevaPartida() {
 boton.addEventListener("click", nuevaPartida);
 nuevaPartida();
 
-PantallaJuego.mostrar({ titulo: "Cinco de color", texto: ["Elige una bola y pulsa una casilla libre a la que pueda llegar.", "Alinea cinco bolas del mismo color (en fila, columna o diagonal) para borrarlas.", "Si el tablero se llena, se acaba la partida."],
+PantallaJuego.mostrar({ titulo: "5 en línea", texto: ["Elige una bola y pulsa una casilla libre a la que pueda llegar.", "Alinea cinco bolas del mismo color (en fila, columna o diagonal) para borrarlas.", "Si el tablero se llena, se acaba la partida."],
   boton: "Jugar" });
 </script>
 </body>
