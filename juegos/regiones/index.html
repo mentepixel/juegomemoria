@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regiones</title>
+<style>
+  :root { --fondo:#11304f; --texto:#e8efff; --tinta:#0b2038; --turquesa:#8dffbd; --dorado:#ffd43b; }
+  * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; min-height:100vh; padding:8px 14px 24px; color:var(--texto); font-family: Georgia, "Times New Roman", serif;
+         background-color:var(--fondo);
+         background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='1200'%20height='800'%20viewBox='0%200%201200%20800'%3E%3Cg%20fill='%238dffbd'%20opacity='0.85'%3E%3Crect%20x='677'%20y='182'%20width='32'%20height='5'/%3E%3Crect%20x='691'%20y='168'%20width='5'%20height='32'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.85'%3E%3Crect%20x='116'%20y='102'%20width='24'%20height='4'/%3E%3Crect%20x='126'%20y='92'%20width='4'%20height='24'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.85'%3E%3Crect%20x='206'%20y='402'%20width='32'%20height='5'/%3E%3Crect%20x='220'%20y='388'%20width='5'%20height='32'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.85'%3E%3Crect%20x='1057'%20y='247'%20width='24'%20height='4'/%3E%3Crect%20x='1067'%20y='237'%20width='4'%20height='24'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.35'%3E%3Crect%20x='910'%20y='457'%20width='16'%20height='3'/%3E%3Crect%20x='917'%20y='450'%20width='3'%20height='16'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.5'%3E%3Crect%20x='207'%20y='593'%20width='16'%20height='3'/%3E%3Crect%20x='214'%20y='586'%20width='3'%20height='16'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.35'%3E%3Crect%20x='390'%20y='134'%20width='20'%20height='3'/%3E%3Crect%20x='399'%20y='125'%20width='3'%20height='20'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.85'%3E%3Crect%20x='398'%20y='409'%20width='32'%20height='5'/%3E%3Crect%20x='412'%20y='395'%20width='5'%20height='32'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.85'%3E%3Crect%20x='386'%20y='743'%20width='24'%20height='4'/%3E%3Crect%20x='396'%20y='733'%20width='4'%20height='24'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.5'%3E%3Crect%20x='609'%20y='652'%20width='20'%20height='3'/%3E%3Crect%20x='618'%20y='643'%20width='3'%20height='20'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.35'%3E%3Crect%20x='883'%20y='69'%20width='20'%20height='3'/%3E%3Crect%20x='892'%20y='60'%20width='3'%20height='20'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.35'%3E%3Crect%20x='664'%20y='377'%20width='16'%20height='3'/%3E%3Crect%20x='671'%20y='370'%20width='3'%20height='16'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.5'%3E%3Crect%20x='1039'%20y='622'%20width='16'%20height='3'/%3E%3Crect%20x='1046'%20y='615'%20width='3'%20height='16'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.35'%3E%3Crect%20x='44'%20y='525'%20width='20'%20height='3'/%3E%3Crect%20x='53'%20y='516'%20width='3'%20height='20'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.85'%3E%3Crect%20x='1126'%20y='55'%20width='32'%20height='5'/%3E%3Crect%20x='1140'%20y='41'%20width='5'%20height='32'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.85'%3E%3Crect%20x='568'%20y='45'%20width='24'%20height='4'/%3E%3Crect%20x='578'%20y='35'%20width='4'%20height='24'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.5'%3E%3Crect%20x='57'%20y='285'%20width='20'%20height='3'/%3E%3Crect%20x='66'%20y='276'%20width='3'%20height='20'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.35'%3E%3Crect%20x='52'%20y='731'%20width='20'%20height='3'/%3E%3Crect%20x='61'%20y='722'%20width='3'%20height='20'/%3E%3C/g%3E%3C/svg%3E"), radial-gradient(ellipse 70% 55% at 50% 22%, rgba(70,130,185,.55) 0%, rgba(70,130,185,0) 70%), radial-gradient(ellipse at 50% 30%, #245a89 0%, #11304f 62%, #0b2038 100%);
+         background-attachment: fixed; }
+  #juego { --lado:min(94vw, 540px, calc(100vh - 250px)); max-width:1000px; margin:0 auto; display:grid; justify-items:center; gap:10px; grid-template-columns:1fr;
+           grid-template-areas:"titulo" "info" "aviso" "tablero" "boton"; }
+  h1 { grid-area:titulo; margin:4px 0 0; font-size:1.6rem; color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.4); }
+  /* Panel de datos */
+  #info { grid-area:info; display:flex; flex-wrap:wrap; gap:8px; justify-content:center; width:var(--lado); }
+  .dato { flex:1 1 70px; background:rgba(8,28,52,.75); border:2px solid #4a76a8; border-radius:10px; padding:5px 8px 6px; text-align:center; min-width:70px; }
+  .etq { display:block; font:700 .62rem "Courier New", monospace; letter-spacing:.1em; text-transform:uppercase; color:#9cc0e6; }
+  .dato b { display:block; font-size:1.3rem; color:#fff; font-variant-numeric:tabular-nums; line-height:1.2; }
+  #d-obj { flex-basis:140px; position:relative; overflow:hidden; }
+  #prog { position:absolute; left:0; bottom:0; height:5px; width:0; background:var(--turquesa); transition:width .3s; }
+  #d-obj.logrado b { color:var(--dorado); } #d-obj.logrado #prog { background:var(--dorado); }
+  #d-bonus b { color:var(--dorado); }
+  #aviso { grid-area:aviso; min-height:1.5em; margin:0; text-align:center; color:#d6e1fb; width:var(--lado); }
+  /* Tablero */
+  #tablero { grid-area:tablero; position:relative; width:var(--lado); height:var(--lado); background:rgba(5,18,36,.8); border:3px solid #4a76a8; border-radius:10px;
+             box-shadow:0 0 0 3px #0b2038, 0 10px 28px rgba(0,0,0,.5); overflow:hidden; touch-action:manipulation; user-select:none; -webkit-user-select:none; cursor:pointer; }
+  #tablero.ilumina { animation:ilumina 1.6s ease-out; }
+  @keyframes ilumina { 0% { box-shadow:0 0 0 3px #0b2038, 0 0 0 rgba(255,212,59,0); } 25% { box-shadow:0 0 0 3px #ffd43b, 0 0 60px 20px rgba(255,212,59,.85), inset 0 0 70px rgba(255,236,150,.6); }
+                      100% { box-shadow:0 0 0 3px #0b2038, 0 10px 28px rgba(0,0,0,.5); } }
+  .ficha { position:absolute; left:0; top:0; width:calc(100% / 12); height:calc(100% / 12); transition:transform .28s cubic-bezier(.5,0,.8,.6); will-change:transform; }
+  .ficha.nueva { transition:none; }
+  .cara { position:absolute; inset:7%; border-radius:24%; background:var(--c); color:rgba(0,0,0,.28);
+          display:flex; align-items:center; justify-content:center; font:700 clamp(.6rem, 2.4vw, 1.1rem) Arial, sans-serif;
+          box-shadow: inset 0 -.28em 0 rgba(0,0,0,.28), inset 0 .2em .1em rgba(255,255,255,.55), 0 .12em .25em rgba(0,0,0,.45); transition:transform .15s, filter .15s, opacity .18s; overflow:hidden; }
+  /* brillo */
+  .cara::before { content:""; position:absolute; left:12%; top:9%; width:58%; height:26%; border-radius:50%; background:linear-gradient(rgba(255,255,255,.75), rgba(255,255,255,.05)); transform:rotate(-8deg); }
+  .cara::after { content:""; position:absolute; inset:0; background:radial-gradient(circle at 70% 85%, rgba(255,255,255,.22), transparent 55%); }
+  .ficha.sel .cara { transform:scale(1.07); filter:brightness(1.22) saturate(1.1); outline:3px solid #fff; outline-offset:-2px; animation:late .7s ease-in-out infinite alternate; }
+  @keyframes late { to { filter:brightness(1.45); transform:scale(1.02); } }
+  .ficha.sale { z-index:3; } .ficha.sale .cara { transform:scale(.1) rotate(60deg); opacity:0; }
+  .badge { position:absolute; z-index:5; padding:3px 9px; border-radius:999px; background:var(--dorado); color:#2b190a; border:2px solid #2b190a; font:700 .9rem Georgia, serif; transform:translate(-50%,-130%); pointer-events:none; white-space:nowrap; box-shadow:2px 2px 0 #2b190a; }
+  .flota { position:absolute; z-index:6; transform:translate(-50%,-50%); font:700 1.3rem Georgia, serif; color:var(--dorado); text-shadow:0 2px 0 #2b190a, 0 0 8px rgba(0,0,0,.6); pointer-events:none; animation:sube .8s ease-out forwards; }
+  @keyframes sube { to { opacity:0; margin-top:-40px; } }
+  .nosepuede .cara { animation:no .25s; } @keyframes no { 30% { transform:translateX(-3px); } 70% { transform:translateX(3px); } }
+  /* mensaje de objetivo */
+  #mensaje { position:absolute; inset:0; z-index:8; display:flex; align-items:center; justify-content:center; pointer-events:none; opacity:0; }
+  #mensaje span { padding:14px 22px; text-align:center; font:700 clamp(1.3rem, 5vw, 2rem) Georgia, serif; color:#2b190a; background:linear-gradient(#fff2a8,#ffd43b); border:4px solid #2b190a; border-radius:14px; box-shadow:6px 6px 0 #2b190a, 0 0 40px rgba(255,212,59,.9); transform:rotate(-3deg); }
+  #mensaje.ver { animation:mens 2.2s ease-out; }
+  @keyframes mens { 0% { opacity:0; transform:scale(.3); } 12% { opacity:1; transform:scale(1.12); } 22% { transform:scale(1); } 80% { opacity:1; } 100% { opacity:0; transform:scale(1.05); } }
+  #boton { grid-area:boton; font:700 1.05rem Georgia, serif; padding:10px 26px; border-radius:10px; border:3px solid #2b190a; background:#f2b134; color:#2b190a; cursor:pointer; box-shadow:4px 4px 0 #2b190a; }
+  #boton:active { transform:translate(2px,2px); box-shadow:2px 2px 0 #2b190a; }
+  #b-sonido { position:absolute; right:0; top:0; font-size:1.1rem; width:38px; height:38px; border-radius:10px; border:2px solid #4a76a8; background:rgba(8,28,52,.75); cursor:pointer; color:#fff; }
+  #cab { grid-area:titulo; position:relative; width:var(--lado); text-align:center; }
+  button:focus-visible { outline:3px solid var(--turquesa); outline-offset:3px; }
+  /* En horizontal: panel a la derecha del tablero */
+  @media (min-aspect-ratio: 5/4) and (min-width:760px) {
+    #juego { --lado:min(calc(100vh - 125px), 600px, 60vw); grid-template-columns:var(--lado) 230px; justify-content:center; align-items:start; column-gap:22px;
+             grid-template-areas:"titulo titulo" "tablero info" "tablero aviso" "tablero boton"; }
+    #cab { width:100%; grid-column:1 / -1; }
+    #info { width:100%; flex-direction:column; flex-wrap:nowrap; } .dato, #d-obj { flex:0 0 auto; } #aviso { width:100%; text-align:left; min-height:3em; } #boton { justify-self:start; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ficha, .cara { transition:none !important; animation:none !important; } }
+</style>
+<link rel="stylesheet" href="../../marco-juego.css">
+<script src="../../pantalla-juego.js"></script>
+</head>
+<body>
+<nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
+<div class="marco-hueco" aria-hidden="true"></div>
+<main id="juego">
+  <div id="cab"><h1>Regiones</h1><button id="b-sonido" aria-label="Sonido activado">🔊</button></div>
+  <section id="info" aria-label="Datos de la partida">
+    <div class="dato"><span class="etq">Nivel</span><b id="t-nivel">1</b></div>
+    <div class="dato"><span class="etq">Puntos</span><b id="t-puntos">0</b></div>
+    <div class="dato" id="d-obj"><span class="etq">Objetivo</span><b id="t-obj">0</b><span id="prog"></span></div>
+    <div class="dato" id="d-bonus"><span class="etq">Bonificación</span><b id="t-bonus">—</b></div>
+  </section>
+  <p id="aviso" aria-live="polite"></p>
+  <div id="tablero" role="application" aria-label="Tablero de 12 por 12 fichas"><div id="mensaje"><span></span></div></div>
+  <button id="boton">Nueva partida</button>
+</main>
+
+<script>
+// ==LOGICA==
+const N = 12, COLORES = 5;
+const BONUS_INICIAL = 1000, BONUS_POR_FICHA = 20;
+const puntosRegion = n => n * (n - 1);
+// Objetivo ACUMULADO de puntos para superar cada nivel (se ajusta tras probar)
+const OBJETIVOS = [550, 1350, 2400, 3800, 5500, 8200];
+const objetivoNivel = nivel => nivel <= OBJETIVOS.length ? OBJETIVOS[nivel - 1] : OBJETIVOS[OBJETIVOS.length - 1] + (nivel - OBJETIVOS.length) * 3000;
+const colorAlAzar = () => Math.floor(Math.random() * COLORES);
+// g[r][c] = color (0..4) o -1 si está vacío; la fila 0 es la de arriba
+function tableroNuevo() { return Array.from({ length: N }, () => Array.from({ length: N }, colorAlAzar)); }
+function region(g, r, c) {
+  const col = g[r][c]; if (col < 0) return [];
+  const vistos = new Set([r * N + c]), pila = [[r, c]], res = [];
+  while (pila.length) {
+    const [y, x] = pila.pop(); res.push([y, x]);
+    for (const [dy, dx] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ny = y + dy, nx = x + dx;
+      if (ny < 0 || nx < 0 || ny >= N || nx >= N || g[ny][nx] !== col || vistos.has(ny * N + nx)) continue;
+      vistos.add(ny * N + nx); pila.push([ny, nx]);
+    }
+  }
+  return res;
+}
+function hayJugadas(g) {
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const v = g[r][c]; if (v < 0) continue;
+    if ((c + 1 < N && g[r][c + 1] === v) || (r + 1 < N && g[r + 1][c] === v)) return true;
+  }
+  return false;
+}
+// Quita las casillas dadas, deja caer las de arriba y desplaza columnas a la izquierda
+function quitar(g, celdas) {
+  for (const [r, c] of celdas) g[r][c] = -1;
+  const cols = [];
+  for (let c = 0; c < N; c++) {
+    const col = []; for (let r = N - 1; r >= 0; r--) if (g[r][c] >= 0) col.push(g[r][c]);   // de abajo a arriba
+    if (col.length) cols.push(col);
+  }
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) g[r][c] = (c < cols.length && N - 1 - r < cols[c].length) ? cols[c][N - 1 - r] : -1;
+}
+const fichasQuedan = g => g.reduce((s, fila) => s + fila.filter(v => v >= 0).length, 0);
+const bonificacion = restantes => Math.max(0, BONUS_INICIAL - BONUS_POR_FICHA * restantes);
+// ==FIN LOGICA==
+
+// ---- Colores: turquesa vivo + cuatro que se distinguen bien entre sí (y llevan un símbolo suave por si hay daltonismo) ----
+const PALETA = [
+  { c: "#1de9c4", s: "●" },   // turquesa
+  { c: "#ffd43b", s: "▲" },   // amarillo
+  { c: "#ee3b4a", s: "■" },   // rojo
+  { c: "#9b5cff", s: "◆" },   // violeta
+  { c: "#ff8a1f", s: "★" }    // naranja
+];
+const CLAVE = "regiones-v1";
+let datos = { mejor: 0, nivelMax: 0, mudo: false };
+try { Object.assign(datos, JSON.parse(localStorage.getItem(CLAVE)) || {}); } catch (e) { /* sin almacenamiento */ }
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (e) { /* nada */ } };
+
+const $ = id => document.getElementById(id);
+const tablero = $("tablero"), aviso = $("aviso"), boton = $("boton"), mensaje = $("mensaje");
+const espera = ms => new Promise(r => setTimeout(r, ms));
+
+// ---- Sonido sintetizado ----
+let ac = null;
+function tono(f, dur, tipo, vol, t0) {
+  if (datos.mudo) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime + (t0 || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = tipo || "sine"; o.frequency.value = f; g.gain.setValueAtTime(vol || .1, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) { /* sin audio */ }
+}
+const nota = s => 330 * Math.pow(2, s / 12);
+const sonSel = () => tono(nota(7), .07, "triangle", .08);
+const sonQuitar = n => { const b = Math.min(n, 16); [0, 4, 7].forEach((st, i) => tono(nota(st + b), .12, "triangle", .1, i * .05)); };
+const sonNo = () => tono(130, .15, "sawtooth", .07);
+const sonTick = () => tono(nota(12 + Math.floor(Math.random() * 3) * 2), .05, "square", .03);
+const sonObjetivo = () => [0, 4, 7, 12, 16].forEach((st, i) => tono(nota(st + 7), .2, "triangle", .12, i * .09));
+const sonFin = ok => (ok ? [12, 7, 4, 0] : [0, -3, -5, -8]).forEach((st, i) => tono(nota(st), .25, ok ? "triangle" : "sawtooth", .1, i * .13));
+function pintarSonido() { $("b-sonido").textContent = datos.mudo ? "🔇" : "🔊"; $("b-sonido").setAttribute("aria-label", datos.mudo ? "Sonido desactivado" : "Sonido activado"); }
+$("b-sonido").addEventListener("click", () => { datos.mudo = !datos.mudo; guardar(); pintarSonido(); if (!datos.mudo) sonSel(); });
+
+// ---- Estado ----
+let g, ids, colorDe, elDe, siguienteId, nivel, puntos, logrado, ocupado, sel, pendiente, partidaEnCurso;
+
+function crearFicha(id) {
+  const p = PALETA[colorDe[id]];
+  const f = document.createElement("div"); f.className = "ficha nueva";
+  f.innerHTML = '<div class="cara" style="--c:' + p.c + '"><span aria-hidden="true">' + p.s + '</span></div>';
+  tablero.appendChild(f); elDe[id] = f; return f;
+}
+const colocar = (f, r, c) => { f.style.transform = "translate(" + c * 100 + "%," + r * 100 + "%)"; };
+function reposicionar() {
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (ids[r][c] >= 0) colocar(elDe[ids[r][c]], r, c);
+}
+function pintarDatos() {
+  $("t-nivel").textContent = nivel;
+  $("t-puntos").textContent = puntos;
+  const obj = objetivoNivel(nivel);
+  $("t-obj").textContent = obj;
+  $("prog").style.width = Math.min(100, 100 * puntos / obj) + "%";
+  $("d-obj").classList.toggle("logrado", puntos >= obj);
+}
+function quitarBadge() { document.querySelectorAll(".badge").forEach(b => b.remove()); }
+function deseleccionar() {
+  if (sel) for (const [r, c] of sel) { const f = elDe[ids[r][c]]; if (f) f.classList.remove("sel"); }
+  sel = null; quitarBadge();
+}
+function celdaDe(ev) {
+  const rect = tablero.getBoundingClientRect(), lado = tablero.clientWidth / N;
+  const x = ev.clientX - rect.left - tablero.clientLeft, y = ev.clientY - rect.top - tablero.clientTop;
+  const c = Math.floor(x / lado), r = Math.floor(y / lado);
+  return (r < 0 || c < 0 || r >= N || c >= N) ? null : [r, c];
+}
+function flota(texto, r, c) {
+  const e = document.createElement("div"); e.className = "flota"; e.textContent = texto;
+  e.style.left = (c + .5) * 100 / N + "%"; e.style.top = (r + .5) * 100 / N + "%"; tablero.appendChild(e); setTimeout(() => e.remove(), 800);
+}
+
+function repartir() {
+  // Quita fichas antiguas y deja caer las nuevas, columna a columna
+  tablero.querySelectorAll(".ficha").forEach(f => f.remove());
+  g = tableroNuevo(); ids = g.map(f => f.map(() => -1)); colorDe = []; elDe = []; siguienteId = 0;
+  const fichas = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const id = siguienteId++; colorDe[id] = g[r][c]; ids[r][c] = id; const f = crearFicha(id); colocar(f, r - N - 2, c); fichas.push([f, r, c]); }
+  void tablero.offsetWidth;
+  for (const [f, r, c] of fichas) { f.classList.remove("nueva"); f.style.transitionDelay = (c * 35 + (N - 1 - r) * 12) + "ms"; colocar(f, r, c); }
+  setTimeout(() => fichas.forEach(([f]) => { f.style.transitionDelay = ""; }), 900);
+}
+
+async function empezarNivel() {
+  ocupado = true; deseleccionar(); logrado = false;
+  $("t-bonus").textContent = "—"; pintarDatos();
+  aviso.textContent = "Nivel " + nivel + ": llega a " + objetivoNivel(nivel) + " puntos en total.";
+  repartir(); await espera(1000);
+  ocupado = false; partidaEnCurso = true;
+}
+async function nuevaPartida() {
+  nivel = 1; puntos = 0; pendiente = null; sel = null;
+  await empezarNivel();
+  aviso.textContent = "Pulsa una ficha para seleccionar su región y púlsala otra vez para quitarla.";
+}
+
+function seleccionar(reg, r, c) {
+  deseleccionar(); sel = reg;
+  for (const [y, x] of reg) elDe[ids[y][x]].classList.add("sel");
+  const pts = puntosRegion(reg.length);
+  const b = document.createElement("div"); b.className = "badge"; b.textContent = reg.length + " fichas · +" + pts;
+  b.style.left = Math.min(82, Math.max(18, (c + .5) * 100 / N)) + "%"; b.style.top = (r + .5) * 100 / N + "%"; tablero.appendChild(b);
+  aviso.textContent = "Región de " + reg.length + " fichas: +" + pts + " puntos. Púlsala otra vez para quitarla.";
+  sonSel();
+}
+
+async function quitarRegion(reg, r, c) {
+  ocupado = true;
+  const pts = puntosRegion(reg.length);
+  deseleccionar();
+  for (const [y, x] of reg) elDe[ids[y][x]].classList.add("sale");
+  sonQuitar(reg.length); flota("+" + pts, r, c);
+  puntos += pts; pintarDatos();
+  await espera(190);
+  for (const [y, x] of reg) { const id = ids[y][x]; elDe[id].remove(); elDe[id] = null; }
+  quitar(g, reg); quitar(ids, reg); reposicionar();
+  aviso.textContent = "";
+  await espera(340);
+  await comprobarObjetivo(false);
+  if (!hayJugadas(g)) await finNivel();
+  else aviso.textContent = "Pulsa una ficha para seleccionar su región.";
+  ocupado = false;
+}
+
+async function comprobarObjetivo(alFinal) {
+  if (logrado || puntos < objetivoNivel(nivel)) return;
+  logrado = true; pintarDatos();
+  mensaje.firstElementChild.innerHTML = "¡Objetivo alcanzado!<br><small style=\"font-size:.55em\">" + objetivoNivel(nivel) + " puntos</small>";
+  mensaje.classList.remove("ver"); tablero.classList.remove("ilumina"); void tablero.offsetWidth;
+  mensaje.classList.add("ver"); tablero.classList.add("ilumina"); sonObjetivo();
+  if (alFinal) await espera(1800); else await espera(500);
+}
+
+async function finNivel() {
+  const quedan = fichasQuedan(g);
+  aviso.textContent = quedan ? "No quedan más jugadas. Las fichas que sobran restan bonificación…" : "¡Tablero limpio!";
+  let bonus = BONUS_INICIAL; $("t-bonus").textContent = bonus;
+  await espera(700);
+  const resto = [];
+  for (let c = 0; c < N; c++) for (let r = N - 1; r >= 0; r--) if (ids[r][c] >= 0) resto.push(ids[r][c]);
+  for (const id of resto) {
+    elDe[id].classList.add("sale"); bonus = Math.max(0, bonus - BONUS_POR_FICHA); $("t-bonus").textContent = bonus; sonTick();
+    await espera(bonus > 0 ? 55 : 18);
+  }
+  await espera(300);
+  // la bonificación pasa a los puntos
+  if (bonus > 0) {
+    sonObjetivo();
+    const ini = puntos, pasos = 20;
+    for (let i = 1; i <= pasos; i++) { puntos = ini + Math.round(bonus * i / pasos); pintarDatos(); await espera(30); }
+    $("t-bonus").textContent = "+" + bonus + " ✓";
+  }
+  puntos = Math.max(puntos, 0);
+  await comprobarObjetivo(true);
+  await espera(400);
+  const obj = objetivoNivel(nivel), supera = puntos >= obj;
+  datos.mejor = Math.max(datos.mejor, puntos); if (supera) datos.nivelMax = Math.max(datos.nivelMax, nivel); guardar();
+  sonFin(supera);
+  if (supera) {
+    pendiente = () => { nivel++; pendiente = null; boton.textContent = "Nueva partida"; return empezarNivel().then(() => { aviso.textContent = "Nivel " + nivel + ": llega a " + objetivoNivel(nivel) + " puntos en total."; }); };
+    boton.textContent = "Siguiente nivel";
+    PantallaJuego.mostrar({ titulo: "¡Nivel " + nivel + " superado!", texto: ["Llevas " + puntos + " puntos (objetivo: " + obj + ").", "Bonificación: " + bonus + " · Fichas sin quitar: " + quedan + ".", "Siguiente objetivo: " + objetivoNivel(nivel + 1) + " puntos."],
+      boton: "Nivel " + (nivel + 1), alCerrar: () => pendiente && pendiente() });
+  } else {
+    partidaEnCurso = false; ocupado = true; boton.textContent = "Nueva partida";
+    PantallaJuego.mostrar({ tipo: "fin", titulo: "Fin de la partida", texto: ["Has llegado a " + puntos + " puntos y el objetivo del nivel " + nivel + " era " + obj + ".", "Mejor puntuación: " + datos.mejor + " · Nivel más alto superado: " + datos.nivelMax + "."],
+      boton: "Jugar de nuevo", alCerrar: () => nuevaPartida() });
+  }
+}
+
+tablero.addEventListener("pointerdown", ev => {
+  if (ocupado || !partidaEnCurso) return;
+  const pos = celdaDe(ev); if (!pos) return;
+  const [r, c] = pos;
+  if (g[r][c] < 0) { deseleccionar(); return; }
+  const reg = region(g, r, c);
+  if (reg.length < 2) {
+    deseleccionar(); sonNo();
+    const f = elDe[ids[r][c]]; f.classList.remove("nosepuede"); void f.offsetWidth; f.classList.add("nosepuede");
+    aviso.textContent = "Una ficha sola no se puede quitar: busca fichas del mismo color que se toquen.";
+    return;
+  }
+  if (sel && sel.some(([y, x]) => y === r && x === c)) quitarRegion(reg, r, c); else seleccionar(reg, r, c);
+});
+boton.addEventListener("click", () => {
+  if (pendiente) { const p = pendiente; p(); return; }
+  if (ocupado) return;
+  if (partidaEnCurso && puntos > 0) {
+    PantallaJuego.mostrar({ titulo: "¿Empezar de nuevo?", texto: ["Se perderán los " + puntos + " puntos de esta partida."], boton: "Sí, empezar de nuevo", alCerrar: () => nuevaPartida(), boton2: "Seguir jugando", alCerrar2: () => {} });
+  } else nuevaPartida();
+});
+
+pintarSonido();
+nivel = 1; puntos = 0; ocupado = true; partidaEnCurso = false; sel = null; pendiente = null; g = tableroNuevo(); ids = g.map(f => f.map(() => -1)); colorDe = []; elDe = [];
+PantallaJuego.mostrar({ titulo: "Regiones", texto: ["Pulsa una ficha: se seleccionan todas las que la tocan y son de su mismo color. Púlsala otra vez y desaparecen.",
+  "Cuantas más fichas tenga la región, más puntos. Alcanza el objetivo de puntos en cada nivel; la bonificación final te puede ayudar.",
+  "Los puntos se acumulan de un nivel a otro."], boton: "Jugar", alCerrar: () => nuevaPartida() });
+
+</script>
+</body>
+</html>
