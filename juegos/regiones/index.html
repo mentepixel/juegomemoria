@@ -42,9 +42,10 @@
   .ficha.sel .cara { transform:scale(1.07); filter:brightness(1.22) saturate(1.1); outline:3px solid #fff; outline-offset:-2px; animation:late .7s ease-in-out infinite alternate; }
   @keyframes late { to { filter:brightness(1.45); transform:scale(1.02); } }
   .ficha.sale { z-index:3; } .ficha.sale .cara { transform:scale(.1) rotate(60deg); opacity:0; }
-  .badge { position:absolute; z-index:5; padding:3px 9px; border-radius:999px; background:var(--dorado); color:#2b190a; border:2px solid #2b190a; font:700 .9rem Georgia, serif; transform:translate(-50%,-130%); pointer-events:none; white-space:nowrap; box-shadow:2px 2px 0 #2b190a; }
   .flota { position:absolute; z-index:6; transform:translate(-50%,-50%); font:700 1.3rem Georgia, serif; color:var(--dorado); text-shadow:0 2px 0 #2b190a, 0 0 8px rgba(0,0,0,.6); pointer-events:none; animation:sube .8s ease-out forwards; }
   @keyframes sube { to { opacity:0; margin-top:-40px; } }
+  .flota.resta { color:#ff6b6b; font-size:1.25rem; text-shadow:0 2px 0 #2b190a, 0 0 8px #000; animation-duration:.7s; }
+  #t-bonus.baja { animation:baja .15s; } @keyframes baja { 50% { transform:scale(1.25); color:#ff6b6b; } }
   .nosepuede .cara { animation:no .25s; } @keyframes no { 30% { transform:translateX(-3px); } 70% { transform:translateX(3px); } }
   /* mensaje de objetivo */
   #mensaje { position:absolute; inset:0; z-index:8; display:flex; align-items:center; justify-content:center; pointer-events:none; opacity:0; }
@@ -188,10 +189,9 @@ function pintarDatos() {
   $("prog").style.width = Math.min(100, 100 * puntos / obj) + "%";
   $("d-obj").classList.toggle("logrado", puntos >= obj);
 }
-function quitarBadge() { document.querySelectorAll(".badge").forEach(b => b.remove()); }
 function deseleccionar() {
   if (sel) for (const [r, c] of sel) { const f = elDe[ids[r][c]]; if (f) f.classList.remove("sel"); }
-  sel = null; quitarBadge();
+  sel = null;
 }
 function celdaDe(ev) {
   const rect = tablero.getBoundingClientRect(), lado = tablero.clientWidth / N;
@@ -199,8 +199,8 @@ function celdaDe(ev) {
   const c = Math.floor(x / lado), r = Math.floor(y / lado);
   return (r < 0 || c < 0 || r >= N || c >= N) ? null : [r, c];
 }
-function flota(texto, r, c) {
-  const e = document.createElement("div"); e.className = "flota"; e.textContent = texto;
+function flota(texto, r, c, clase) {
+  const e = document.createElement("div"); e.className = "flota" + (clase ? " " + clase : ""); e.textContent = texto;
   e.style.left = (c + .5) * 100 / N + "%"; e.style.top = (r + .5) * 100 / N + "%"; tablero.appendChild(e); setTimeout(() => e.remove(), 800);
 }
 
@@ -232,8 +232,6 @@ function seleccionar(reg, r, c) {
   deseleccionar(); sel = reg;
   for (const [y, x] of reg) elDe[ids[y][x]].classList.add("sel");
   const pts = puntosRegion(reg.length);
-  const b = document.createElement("div"); b.className = "badge"; b.textContent = reg.length + " fichas · +" + pts;
-  b.style.left = Math.min(82, Math.max(18, (c + .5) * 100 / N)) + "%"; b.style.top = (r + .5) * 100 / N + "%"; tablero.appendChild(b);
   aviso.textContent = "Región de " + reg.length + " fichas: +" + pts + " puntos. Púlsala otra vez para quitarla.";
   sonSel();
 }
@@ -271,10 +269,14 @@ async function finNivel() {
   let bonus = BONUS_INICIAL; $("t-bonus").textContent = bonus;
   await espera(700);
   const resto = [];
-  for (let c = 0; c < N; c++) for (let r = N - 1; r >= 0; r--) if (ids[r][c] >= 0) resto.push(ids[r][c]);
-  for (const id of resto) {
-    elDe[id].classList.add("sale"); bonus = Math.max(0, bonus - BONUS_POR_FICHA); $("t-bonus").textContent = bonus; sonTick();
-    await espera(bonus > 0 ? 55 : 18);
+  for (let c = 0; c < N; c++) for (let r = N - 1; r >= 0; r--) if (ids[r][c] >= 0) resto.push([ids[r][c], r, c]);
+  const nb = $("t-bonus");
+  for (const [id, r, c] of resto) {
+    elDe[id].classList.add("sale");
+    const antes = bonus; bonus = Math.max(0, bonus - BONUS_POR_FICHA);
+    if (antes > 0) flota("−" + (antes - bonus), r, c, "resta");
+    nb.textContent = bonus; nb.classList.remove("baja"); void nb.offsetWidth; nb.classList.add("baja"); sonTick();
+    await espera(antes > 0 ? 130 : 18);
   }
   await espera(300);
   // la bonificación pasa a los puntos
