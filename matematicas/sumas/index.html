@@ -5,21 +5,71 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sumas rápidas</title>
 <style>
-  :root { --fondo:#dfe8e1; --tinta:#26233a; --circulo:#4b2e83; }
+  :root { --fondo:#11304f; --turquesa:#8dffbd; --crema:#fbf1d6; --mostaza:#f2b134; --coral:#e4572e; --panel:rgba(12,34,62,.86); --borde:#4a76a8; --tinta:#e8efff; }
   * { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center;
-         gap:14px; padding:16px; background:var(--fondo); color:var(--tinta);
-         font-family: Georgia, "Times New Roman", serif; }
-  h1 { margin:0; font-size:1.6rem; }
-  .volver { color:var(--tinta); font-size:1rem; }
-  #info { display:flex; gap:24px; font-size:1.1rem; }
-  #pregunta { font-size:2.6rem; font-weight:700; color:var(--circulo); margin:12px 0 0; }
-  #entrada { width:160px; padding:10px; font:inherit; font-size:1.6rem; text-align:center;
-             border:2px solid var(--tinta); border-radius:8px; }
-  #aviso { min-height:1.5em; margin:0; }
-  #boton { padding:10px 22px; font:inherit; font-size:1.1rem; border:2px solid var(--tinta);
-           border-radius:8px; background:var(--tinta); color:#fff; cursor:pointer; }
-  #boton:focus-visible, #entrada:focus-visible { outline:3px solid var(--circulo); outline-offset:3px; }
+  [hidden] { display:none !important; }
+  body { margin:0; min-height:100vh; padding:10px 12px 28px; color:var(--tinta); font-family: Georgia, "Times New Roman", serif;
+         background-color:var(--fondo);
+         background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='1200'%20height='800'%20viewBox='0%200%201200%20800'%3E%3Cg%20fill='%238dffbd'%20opacity='0.85'%3E%3Crect%20x='677'%20y='182'%20width='32'%20height='5'/%3E%3Crect%20x='691'%20y='168'%20width='5'%20height='32'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.85'%3E%3Crect%20x='116'%20y='102'%20width='24'%20height='4'/%3E%3Crect%20x='126'%20y='92'%20width='4'%20height='24'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.85'%3E%3Crect%20x='206'%20y='402'%20width='32'%20height='5'/%3E%3Crect%20x='220'%20y='388'%20width='5'%20height='32'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.85'%3E%3Crect%20x='1057'%20y='247'%20width='24'%20height='4'/%3E%3Crect%20x='1067'%20y='237'%20width='4'%20height='24'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.35'%3E%3Crect%20x='910'%20y='457'%20width='16'%20height='3'/%3E%3Crect%20x='917'%20y='450'%20width='3'%20height='16'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.5'%3E%3Crect%20x='207'%20y='593'%20width='16'%20height='3'/%3E%3Crect%20x='214'%20y='586'%20width='3'%20height='16'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.35'%3E%3Crect%20x='390'%20y='134'%20width='20'%20height='3'/%3E%3Crect%20x='399'%20y='125'%20width='3'%20height='20'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.85'%3E%3Crect%20x='398'%20y='409'%20width='32'%20height='5'/%3E%3Crect%20x='412'%20y='395'%20width='5'%20height='32'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.85'%3E%3Crect%20x='386'%20y='743'%20width='24'%20height='4'/%3E%3Crect%20x='396'%20y='733'%20width='4'%20height='24'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.5'%3E%3Crect%20x='609'%20y='652'%20width='20'%20height='3'/%3E%3Crect%20x='618'%20y='643'%20width='3'%20height='20'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.35'%3E%3Crect%20x='883'%20y='69'%20width='20'%20height='3'/%3E%3Crect%20x='892'%20y='60'%20width='3'%20height='20'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.35'%3E%3Crect%20x='664'%20y='377'%20width='16'%20height='3'/%3E%3Crect%20x='671'%20y='370'%20width='3'%20height='16'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.5'%3E%3Crect%20x='1039'%20y='622'%20width='16'%20height='3'/%3E%3Crect%20x='1046'%20y='615'%20width='3'%20height='16'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.35'%3E%3Crect%20x='44'%20y='525'%20width='20'%20height='3'/%3E%3Crect%20x='53'%20y='516'%20width='3'%20height='20'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.85'%3E%3Crect%20x='1126'%20y='55'%20width='32'%20height='5'/%3E%3Crect%20x='1140'%20y='41'%20width='5'%20height='32'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.85'%3E%3Crect%20x='568'%20y='45'%20width='24'%20height='4'/%3E%3Crect%20x='578'%20y='35'%20width='4'%20height='24'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.5'%3E%3Crect%20x='57'%20y='285'%20width='20'%20height='3'/%3E%3Crect%20x='66'%20y='276'%20width='3'%20height='20'/%3E%3C/g%3E%3Cg%20fill='%238dffbd'%20opacity='0.35'%3E%3Crect%20x='52'%20y='731'%20width='20'%20height='3'/%3E%3Crect%20x='61'%20y='722'%20width='3'%20height='20'/%3E%3C/g%3E%3C/svg%3E"), radial-gradient(ellipse 70% 55% at 50% 22%, rgba(70,130,185,.55) 0%, rgba(70,130,185,0) 70%), radial-gradient(ellipse at 50% 30%, #245a89 0%, #11304f 62%, #0b2038 100%);
+         background-attachment: fixed; }
+  #juego { max-width:600px; margin:0 auto; display:grid; gap:12px; grid-template-columns:1fr; }
+  #cab { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  h1 { margin:0; font-size:clamp(1.2rem, 5vw, 1.55rem); letter-spacing:.02em; text-shadow:0 2px 0 rgba(0,0,0,.4); }
+  .chip { font:700 .8rem "Courier New", monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--turquesa);
+          border:2px solid var(--turquesa); border-radius:999px; padding:4px 10px; white-space:nowrap; }
+  #b-sonido { font:inherit; font-size:1.05rem; width:40px; height:40px; border-radius:10px; border:2px solid var(--borde); background:var(--panel); color:var(--tinta); cursor:pointer; }
+  /* marcador */
+  #marcador { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; }
+  .dato { background:var(--panel); border:2px solid var(--borde); border-radius:10px; padding:7px 6px 8px; text-align:center; position:relative; overflow:hidden; }
+  .etq { display:block; font:700 .68rem "Courier New", monospace; letter-spacing:.1em; text-transform:uppercase; color:#9cc0e6; }
+  .dato b { display:block; font-size:1.6rem; line-height:1.15; color:var(--crema); font-variant-numeric:tabular-nums; }
+  #barra { position:absolute; left:0; bottom:0; height:5px; width:100%; background:var(--turquesa); transform-origin:left; }
+  #d-tiempo.urgente b { color:#ff8a65; } #d-tiempo.urgente #barra { background:#ff8a65; }
+  #mult { font-size:.8rem; color:var(--mostaza); font-weight:700; min-height:1em; display:block; }
+  #d-racha.caliente { border-color:var(--mostaza); box-shadow:0 0 14px rgba(242,177,52,.55); }
+  #d-racha.pop b { animation:pop .25s ease-out; }
+  @keyframes pop { 40% { transform:scale(1.35); color:var(--mostaza); } }
+  /* tarjeta de la operación */
+  #tarjeta { position:relative; background:var(--panel); border:3px solid var(--borde); border-radius:16px; padding:18px 12px 12px; text-align:center;
+             box-shadow:0 10px 24px rgba(0,0,0,.4); transition:border-color .15s, box-shadow .15s; }
+  #tarjeta.ok { border-color:#58d68d; box-shadow:0 0 22px rgba(88,214,141,.55); }
+  #tarjeta.mal { border-color:#ff6b57; box-shadow:0 0 22px rgba(255,107,87,.55); animation:tiembla .3s; }
+  @keyframes tiembla { 20%,60% { transform:translateX(-6px); } 40%,80% { transform:translateX(6px); } }
+  #pregunta { font-size:clamp(2.2rem, 9vw, 3.4rem); font-weight:700; color:var(--crema); letter-spacing:.02em; min-height:1.25em; font-variant-numeric:tabular-nums; }
+  #fila-resp { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:4px; }
+  #igual { font-size:2rem; color:#9cc0e6; }
+  #entrada { width:min(220px, 56vw); padding:8px; font:700 2.2rem Georgia, serif; text-align:center; color:var(--crema); background:#0a1f38;
+             border:3px solid var(--turquesa); border-radius:12px; caret-color:var(--turquesa); }
+  #entrada:disabled { opacity:.5; border-color:var(--borde); }
+  #entrada:focus-visible { outline:3px solid var(--mostaza); outline-offset:3px; }
+  #aviso { min-height:1.6em; margin:8px 0 0; font-size:1.05rem; }
+  .flota { position:absolute; right:16px; top:10px; font:700 1.5rem "Courier New", monospace; color:var(--mostaza); pointer-events:none;
+           animation:sube .9s ease-out forwards; text-shadow:0 2px 0 rgba(0,0,0,.5); }
+  @keyframes sube { from { opacity:1; transform:translateY(0); } to { opacity:0; transform:translateY(-26px); } }
+  /* teclado en pantalla (solo táctil) */
+  #teclado { display:none; grid-template-columns:repeat(3, 1fr); gap:8px; }
+  #teclado button { font:700 1.7rem Georgia, serif; min-height:62px; border-radius:12px; border:0; cursor:pointer; color:#2b190a; background:var(--crema);
+                    box-shadow:0 4px 0 #2b190a; }
+  #teclado button:active { transform:translateY(3px); box-shadow:0 1px 0 #2b190a; }
+  #teclado .borrar { background:var(--mostaza); }
+  @media (pointer:coarse) { #teclado { display:grid; } }
+  /* niveles */
+  #niveles { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+  #niveles button { font:700 .9rem Georgia, serif; padding:8px 6px; border-radius:10px; border:2px solid var(--borde); background:var(--panel); color:var(--tinta); cursor:pointer; min-height:44px; }
+  #niveles button[aria-pressed="true"] { background:var(--turquesa); color:#0b2038; border-color:var(--turquesa); }
+  #niveles button:disabled { opacity:.45; cursor:default; }
+  #niveles small { display:block; font-weight:400; font-size:.7rem; opacity:.85; }
+  #boton { justify-self:center; font:700 1.15rem Georgia, serif; padding:12px 30px; border-radius:10px; border:3px solid #2b190a; background:var(--mostaza); color:#2b190a;
+           cursor:pointer; box-shadow:4px 4px 0 #2b190a; }
+  #boton:active { transform:translate(2px,2px); box-shadow:2px 2px 0 #2b190a; }
+  button:focus-visible { outline:3px solid var(--turquesa); outline-offset:3px; }
+  @media (min-width:760px) and (min-aspect-ratio:1/1) and (pointer:coarse) {
+    #juego { max-width:980px; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); grid-template-areas:"cab cab" "marcador teclado" "tarjeta teclado" "niveles teclado" "boton teclado"; align-items:start; }
+    #cab { grid-area:cab; } #marcador { grid-area:marcador; } #tarjeta { grid-area:tarjeta; } #niveles { grid-area:niveles; } #boton { grid-area:boton; }
+    #teclado { grid-area:teclado; align-self:stretch; }
+    #teclado button { min-height:70px; }
+  }
+  @media (prefers-reduced-motion: reduce) { #tarjeta, #d-racha.pop b, .flota { animation:none; transition:none; } }
 </style>
 <link rel="stylesheet" href="../../marco-juego.css">
 <script src="../../pantalla-juego.js"></script>
@@ -27,95 +77,232 @@
 <body>
 <nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Matemáticas</a><span class="m-sello">JUEGOS Y MATES</span></nav>
 <div class="marco-hueco" aria-hidden="true"></div>
-  <h1>Sumas rápidas</h1>
-  <div id="info">
-    <span>Tiempo: <b id="txt-tiempo">30</b></span>
-    <span>Aciertos: <b id="txt-puntos">0</b></span>
-  </div>
-  <p id="pregunta">¿Listo?</p>
-  <input id="entrada" type="number" inputmode="numeric" disabled aria-label="Tu respuesta">
-  <p id="aviso" aria-live="polite">Escribe el resultado y pulsa Intro.</p>
+<main id="juego">
+  <header id="cab">
+    <h1 id="titulo">Sumas rápidas</h1>
+    <span class="chip" id="chip-nivel"></span>
+    <button id="b-sonido" aria-label="Sonido activado" title="Sonido">🔊</button>
+  </header>
+  <section id="marcador" aria-label="Marcador">
+    <div class="dato" id="d-tiempo"><span class="etq">Tiempo</span><b id="txt-tiempo">30</b><span id="barra"></span></div>
+    <div class="dato" id="d-puntos"><span class="etq">Puntos</span><b id="txt-puntos">0</b></div>
+    <div class="dato" id="d-racha"><span class="etq">Racha</span><b id="txt-racha">0</b><span id="mult"></span></div>
+    <div class="dato" id="d-record"><span class="etq">Récord</span><b id="txt-record">0</b></div>
+  </section>
+  <section id="tarjeta">
+    <div id="pregunta">¿Listo?</div>
+    <div id="fila-resp"><span id="igual">=</span><input id="entrada" type="text" inputmode="numeric" autocomplete="off" disabled aria-label="Tu respuesta"></div>
+    <p id="aviso" aria-live="polite"></p>
+  </section>
+  <div id="teclado" aria-label="Teclado numérico"></div>
+  <div id="niveles" role="group" aria-label="Nivel"></div>
   <button id="boton">Empezar</button>
+</main>
 
 <script>
-// ---- Variables del juego ----
-const DURACION = 30;     // segundos de partida
-let puntos = 0;
-let tiempo = DURACION;
-let respuesta = 0;       // resultado correcto de la operación actual
-let reloj = null;        // aquí se guarda el temporizador
-let record = 0;
+const TITULO = "Sumas rápidas";
+const DURACION = 30;          // segundos de cada ronda
+const BONUS_RACHA = 5;        // cada 5 aciertos seguidos se ganan segundos extra
+const SEGUNDOS_BONUS = 2;
+const TIEMPO_MAX = 45;
+const CLAVE = "sumas-v2";
 
-// ---- Elementos de la página ----
-const pregunta = document.getElementById("pregunta");
-const entrada = document.getElementById("entrada");
-const aviso = document.getElementById("aviso");
-const boton = document.getElementById("boton");
-const txtTiempo = document.getElementById("txt-tiempo");
-const txtPuntos = document.getElementById("txt-puntos");
-
-// Número entero al azar entre min y max (ambos incluidos)
-function entero(min, max) {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
-function nuevaPregunta() {
-  const op = ["+", "-", "×"][entero(0, 2)];
-  let a = entero(2, 12);
-  let b = entero(2, 12);
-  if (op === "-" && b > a) [a, b] = [b, a];   // intercambia para evitar resultados negativos
-  respuesta = op === "+" ? a + b : op === "-" ? a - b : a * b;
-  pregunta.textContent = a + " " + op + " " + b + " = ?";
-  entrada.value = "";
-  entrada.focus();
-}
-
-function comprobar() {
-  if (entrada.value === "") return;
-  if (Number(entrada.value) === respuesta) {
-    puntos++;
-    txtPuntos.textContent = puntos;
-    aviso.textContent = "¡Bien!";
+// ---- Niveles ----
+const NIVELES = [
+  { n: "Calentamiento", d: "+ y − hasta 20" },
+  { n: "Tablas",        d: "+, − y × hasta 12" },
+  { n: "Ritmo",         d: "con ÷ y dos cifras" },
+  { n: "Cracks",        d: "tres cifras" },
+  { n: "Enteros",       d: "con negativos" }
+];
+const entero = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const par = (v) => v < 0 ? "(−" + (-v) + ")" : String(v);        // los negativos van entre paréntesis
+const num = (v) => v < 0 ? "−" + (-v) : String(v);
+function generar(nivel) {
+  let a, b, op, res;
+  if (nivel === 1) {
+    op = Math.random() < 0.5 ? "+" : "−";
+    if (op === "+") { a = entero(2, 12); b = entero(2, 12); res = a + b; }
+    else { a = entero(5, 20); b = entero(2, a - 1); res = a - b; }
+  } else if (nivel === 2) {
+    op = ["+", "−", "×"][entero(0, 2)];
+    a = entero(2, 12); b = entero(2, 12);
+    if (op === "−" && b > a) [a, b] = [b, a];
+    res = op === "+" ? a + b : op === "−" ? a - b : a * b;
+  } else if (nivel === 3) {
+    op = ["+", "−", "×", "÷"][entero(0, 3)];
+    if (op === "+") { a = entero(10, 99); b = entero(10, 99); res = a + b; }
+    else if (op === "−") { a = entero(20, 99); b = entero(10, a - 1); res = a - b; }
+    else if (op === "×") { a = entero(2, 12); b = entero(2, 12); res = a * b; }
+    else { b = entero(2, 12); res = entero(2, 12); a = b * res; }
+  } else if (nivel === 4) {
+    op = ["+", "−", "×", "÷"][entero(0, 3)];
+    if (op === "+") { a = entero(100, 999); b = entero(100, 999); res = a + b; }
+    else if (op === "−") { a = entero(200, 999); b = entero(100, a - 1); res = a - b; }
+    else if (op === "×") { a = entero(11, 25); b = entero(3, 12); res = a * b; }
+    else { b = entero(3, 15); res = entero(6, 30); a = b * res; }
   } else {
-    aviso.textContent = "Era " + respuesta + ".";
+    op = ["+", "−", "×", "÷"][entero(0, 3)];
+    const nz = (lo, hi) => { let v = 0; while (v === 0) v = entero(lo, hi); return v; };
+    if (op === "+") { a = nz(-20, 20); b = nz(-20, 20); res = a + b; }
+    else if (op === "−") { a = nz(-20, 20); b = nz(-20, 20); res = a - b; }
+    else if (op === "×") { a = nz(-12, 12); b = nz(-12, 12); res = a * b; }
+    else { b = nz(-12, 12); res = nz(-12, 12); a = b * res; }
+    return { txt: num(a) + " " + op + " " + par(b), res };
   }
-  nuevaPregunta();
+  return { txt: a + " " + op + " " + b, res };
 }
 
+// ---- Datos guardados ----
+let datos = { rec: {}, racha: 0, nivel: 1, mudo: false };
+try { Object.assign(datos, JSON.parse(localStorage.getItem(CLAVE)) || {}); } catch (e) { /* sin almacenamiento */ }
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (e) { /* nada */ } };
+
+// ---- Elementos ----
+const $ = id => document.getElementById(id);
+const pregunta = $("pregunta"), entrada = $("entrada"), aviso = $("aviso"), boton = $("boton"), tarjeta = $("tarjeta");
+const tactil = window.matchMedia("(pointer:coarse)").matches;
+
+// ---- Estado de la ronda ----
+let nivel = Math.min(5, Math.max(1, datos.nivel | 0 || 1));
+let jugando = false, puntos = 0, aciertos = 0, intentos = 0, racha = 0, mejorRacha = 0, respuesta = 0, anterior = "";
+let fin = 0, reloj = null;
+
+// ---- Sonido (se genera con Web Audio, sin archivos) ----
+let ac = null;
+function tono(f, dur, tipo, vol, t0) {
+  if (datos.mudo) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime + (t0 || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = tipo || "sine"; o.frequency.value = f; g.gain.setValueAtTime(vol || .12, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) { /* sin audio */ }
+}
+const ESCALA = [0, 2, 4, 7, 9];
+const notaRacha = r => 440 * Math.pow(2, (ESCALA[r % 5] + 12 * Math.min(2, Math.floor(r / 5))) / 12);
+const sonBien = r => tono(notaRacha(r), .16, "triangle", .14);
+const sonMal = () => { tono(150, .28, "sawtooth", .1); tono(110, .3, "sawtooth", .08, .08); };
+const sonBonus = () => [0, 4, 7, 12].forEach((s, i) => tono(660 * Math.pow(2, s / 12), .14, "triangle", .11, i * .07));
+const sonFin = () => [12, 7, 4, 0].forEach((s, i) => tono(523 * Math.pow(2, s / 12), .22, "triangle", .12, i * .12));
+function pintarSonido() { $("b-sonido").textContent = datos.mudo ? "🔇" : "🔊"; $("b-sonido").setAttribute("aria-label", datos.mudo ? "Sonido desactivado" : "Sonido activado"); }
+$("b-sonido").addEventListener("click", () => { datos.mudo = !datos.mudo; guardar(); pintarSonido(); if (!datos.mudo) sonBien(0); });
+
+// ---- Interfaz ----
+const multiplicador = r => Math.min(4, 1 + Math.floor(r / BONUS_RACHA));
+function pintarMarcador() {
+  $("txt-puntos").textContent = puntos;
+  $("txt-racha").textContent = racha;
+  const m = multiplicador(racha);
+  $("mult").textContent = m > 1 ? "×" + m + " puntos" : "";
+  $("d-racha").classList.toggle("caliente", m > 1);
+  $("txt-record").textContent = datos.rec[nivel] || 0;
+  $("chip-nivel").textContent = "Nivel " + nivel + " · " + NIVELES[nivel - 1].n;
+}
+function pintarNiveles() {
+  $("niveles").innerHTML = NIVELES.map((n, i) =>
+    '<button type="button" data-n="' + (i + 1) + '" aria-pressed="' + (i + 1 === nivel) + '"' + (jugando ? " disabled" : "") + ' title="' + n.d + '">Nivel ' + (i + 1) + '<small>' + n.n + '</small></button>').join("");
+}
+$("niveles").addEventListener("click", e => {
+  const b = e.target.closest("button[data-n]"); if (!b || jugando) return;
+  nivel = +b.dataset.n; datos.nivel = nivel; guardar(); pintarNiveles(); pintarMarcador(); pintarTeclado();
+});
+function pintarTeclado() {
+  const teclas = ["7", "8", "9", "4", "5", "6", "1", "2", "3", nivel === 5 ? "−" : "", "0", "⌫"];
+  $("teclado").innerHTML = teclas.map(k => k === "" ? "<span></span>" :
+    '<button type="button" data-k="' + k + '"' + (k === "⌫" ? ' class="borrar" aria-label="Borrar"' : "") + '>' + k + '</button>').join("");
+}
+$("teclado").addEventListener("pointerdown", e => {
+  const b = e.target.closest("button[data-k]"); if (!b || !jugando) return;
+  e.preventDefault();
+  const k = b.dataset.k;
+  if (k === "⌫") entrada.value = entrada.value.slice(0, -1);
+  else if (k === "−") { if (entrada.value === "") entrada.value = "-"; }
+  else entrada.value += k;
+  revisar();
+});
+function flota(texto) {
+  const s = document.createElement("span"); s.className = "flota"; s.textContent = texto; tarjeta.appendChild(s); setTimeout(() => s.remove(), 900);
+}
+function destello(clase) { tarjeta.classList.remove("ok", "mal"); void tarjeta.offsetWidth; tarjeta.classList.add(clase); setTimeout(() => tarjeta.classList.remove(clase), 320); }
+
+// ---- Juego ----
+function nuevaPregunta() {
+  let p; do { p = generar(nivel); } while (p.txt === anterior);
+  anterior = p.txt; respuesta = p.res;
+  pregunta.textContent = p.txt;
+  entrada.value = ""; if (!tactil) entrada.focus();
+}
+// Se comprueba solo en cuanto se escribe el último dígito: no hace falta pulsar Intro
+function revisar() {
+  const v = entrada.value.replace(/[^0-9-]/g, "");
+  if (v !== entrada.value) entrada.value = v;
+  if (v === "" || v === "-") return;
+  if (v.length >= String(respuesta).length) comprobar(v);
+}
+function comprobar(v) {
+  if (!jugando) return;
+  intentos++;
+  if (Number(v) === respuesta) {
+    aciertos++; racha++; mejorRacha = Math.max(mejorRacha, racha);
+    const m = multiplicador(racha); puntos += m;
+    aviso.textContent = "¡Bien!"; destello("ok"); sonBien(racha - 1);
+    $("d-racha").classList.remove("pop"); void $("d-racha").offsetWidth; $("d-racha").classList.add("pop");
+    if (racha % BONUS_RACHA === 0) {
+      fin = Math.min(fin + SEGUNDOS_BONUS * 1000, performance.now() + TIEMPO_MAX * 1000);
+      flota("+" + SEGUNDOS_BONUS + " s"); setTimeout(sonBonus, 120);
+    }
+  } else {
+    if (racha >= 5) flota("Racha perdida");
+    racha = 0; aviso.textContent = "Era " + num(respuesta) + "."; destello("mal"); sonMal();
+  }
+  pintarMarcador(); nuevaPregunta();
+}
+function pintarTiempo() {
+  const rest = Math.max(0, fin - performance.now()) / 1000;
+  $("txt-tiempo").textContent = Math.ceil(rest);
+  $("barra").style.transform = "scaleX(" + Math.min(1, rest / DURACION) + ")";
+  $("d-tiempo").classList.toggle("urgente", rest <= 8);
+  if (rest <= 0) terminar();
+}
 function empezar() {
-  puntos = 0;
-  tiempo = DURACION;
-  txtPuntos.textContent = puntos;
-  txtTiempo.textContent = tiempo;
-  entrada.disabled = false;
-  boton.hidden = true;
-  aviso.textContent = "";
-  nuevaPregunta();
-  // setInterval ejecuta la función cada 1000 ms (1 segundo)
-  reloj = setInterval(() => {
-    tiempo--;
-    txtTiempo.textContent = tiempo;
-    if (tiempo <= 0) terminar();
-  }, 1000);
+  puntos = aciertos = intentos = racha = mejorRacha = 0; anterior = ""; jugando = true;
+  fin = performance.now() + DURACION * 1000;
+  entrada.disabled = false; boton.hidden = true; aviso.textContent = "";
+  pintarNiveles(); pintarMarcador(); pintarTiempo(); nuevaPregunta();
+  clearInterval(reloj); reloj = setInterval(pintarTiempo, 100);
 }
-
 function terminar() {
-  clearInterval(reloj);
-  entrada.disabled = true;
-  record = Math.max(record, puntos);
-  pregunta.textContent = "¡Tiempo!";
-  aviso.textContent = "Aciertos: " + puntos + ". Récord: " + record + ".";
-  boton.textContent = "Jugar de nuevo";
-  boton.hidden = false;
-  setTimeout(() => PantallaJuego.mostrar({ tipo: "fin", titulo: "¡Tiempo!", texto: ["Aciertos: " + puntos + ".", "Récord: " + record + "."],
-    boton: "Jugar de nuevo", alCerrar: () => boton.click() }), 500);
+  clearInterval(reloj); jugando = false; entrada.disabled = true; entrada.value = "";
+  const antes = datos.rec[nivel] || 0, nuevoRecord = puntos > antes;
+  if (nuevoRecord) datos.rec[nivel] = puntos;
+  datos.racha = Math.max(datos.racha || 0, mejorRacha); guardar();
+  const precision = intentos ? Math.round(100 * aciertos / intentos) : 0;
+  const recomienda = nivel < 5 && intentos >= 8 && precision >= 85;
+  pregunta.textContent = "¡Tiempo!"; aviso.textContent = ""; $("txt-tiempo").textContent = "0";
+  pintarNiveles(); pintarMarcador(); boton.hidden = false; boton.textContent = "Jugar otra vez"; sonFin();
+  const texto = ["Aciertos: " + aciertos + " de " + intentos + " (" + precision + " %).", "Puntos: " + puntos + " · Mejor racha: " + mejorRacha + "."];
+  texto.push(nuevoRecord && puntos > 0 ? "¡Nuevo récord del nivel " + nivel + "!" : "Récord del nivel " + nivel + ": " + (datos.rec[nivel] || 0) + ".");
+  if (nivel < 5) texto.push(recomienda ? "Vas muy bien: te recomiendo subir de nivel." : "¿Seguimos en este nivel o subimos?");
+  const subir = () => { nivel++; datos.nivel = nivel; guardar(); pintarNiveles(); pintarTeclado(); empezar(); };
+  const seguir = () => empezar();
+  setTimeout(() => {
+    if (nivel === 5) PantallaJuego.mostrar({ tipo: "fin", titulo: "¡Tiempo!", texto, boton: "Jugar otra vez", alCerrar: seguir });
+    else PantallaJuego.mostrar({ tipo: "fin", titulo: "¡Tiempo!", texto,
+      boton: recomienda ? "Subir al nivel " + (nivel + 1) : "Seguir en el nivel " + nivel, alCerrar: recomienda ? subir : seguir,
+      boton2: recomienda ? "Seguir en el nivel " + nivel : "Subir al nivel " + (nivel + 1), alCerrar2: recomienda ? seguir : subir });
+  }, 500);
 }
 
-entrada.addEventListener("keydown", e => { if (e.key === "Enter") comprobar(); });
+entrada.addEventListener("input", revisar);
+entrada.addEventListener("keydown", e => { if (e.key === "Enter" && entrada.value !== "" && entrada.value !== "-") comprobar(entrada.value); });
+if (tactil) { entrada.readOnly = true; entrada.setAttribute("inputmode", "none"); }
 boton.addEventListener("click", empezar);
+pintarSonido(); pintarNiveles(); pintarTeclado(); pintarMarcador();
 
-PantallaJuego.mostrar({ titulo: "Sumas rápidas", texto: ["Resuelve cuantas sumas puedas en 30 segundos.", "Escribe el resultado y pulsa Intro."],
-  boton: "Jugar", alCerrar: () => boton.click() });
+PantallaJuego.mostrar({ titulo: TITULO, texto: ["Resuelve cuantas operaciones puedas en 30 segundos. Se comprueba solo al escribir la última cifra.",
+  "Cada 5 aciertos seguidos ganas segundos extra y puntos dobles. Si fallas, la racha se pierde.", "Al acabar, tú decides si subes de nivel."],
+  boton: "Jugar", alCerrar: empezar });
 </script>
 </body>
 </html>
