@@ -74,6 +74,15 @@
   .sello.no { color:#b0301c; } .sello.si { color:#1f6f9a; }
   .sello.puesto { opacity:.92; animation:estampa .3s cubic-bezier(.2,.9,.3,1.3); }
   @keyframes estampa { from { opacity:0; transform:rotate(-8deg) scale(2.2); } to { opacity:.92; transform:rotate(-8deg) scale(1); } }
+  #res { width:100%; box-sizing:border-box; padding:12px 16px 14px; border-radius:6px; color:#2a2118;
+         background:linear-gradient(#fbf3c8, #f3e6a3); box-shadow:0 3px 10px rgba(0,0,0,.35); transform:rotate(-.6deg); }
+  #res.entra { animation:nota .45s cubic-bezier(.2,.9,.3,1.2); }
+  @keyframes nota { from { opacity:0; transform:translateY(-14px) rotate(-.6deg) scale(.96); } to { opacity:1; transform:rotate(-.6deg); } }
+  #res[hidden] { display:none; }
+  .r-cab { display:flex; justify-content:space-between; gap:8px; font:700 .68rem/1 Georgia, serif; letter-spacing:.14em;
+           text-transform:uppercase; color:#8a2f23; padding-bottom:6px; border-bottom:1px solid rgba(42,33,24,.3); }
+  .r-cab small { color:#6b5d48; font:inherit; }
+  #r-texto { margin:8px 0 0; font-size:1.05rem; line-height:1.4; font-style:italic; color:#3a3024; }
   #consecuencia { min-height:3.2em; margin:0; text-align:center; font-size:1.02rem; font-style:italic; max-width:94%; }
   .opciones { display:flex; gap:10px; width:100%; }
   .opciones button { flex:1; padding:12px 8px; font:inherit; font-size:1.05rem; font-weight:700; cursor:pointer;
@@ -93,7 +102,7 @@
     #panel { width:340px; flex:0 0 340px; }
   }
   @media (prefers-reduced-motion: reduce) { .nivel, #carta, .punto { transition:none; } .med.alerta .circ { animation:none; }
-    #visita.entra, #visita.sale, #papel.abre, .sello.puesto { animation:none; } }
+    #visita.entra, #visita.sale, #papel.abre, .sello.puesto, #res.entra { animation:none; } }
 </style>
 <link rel="stylesheet" href="../../marco-juego.css">
 <script src="../../pantalla-juego.js"></script>
@@ -126,6 +135,7 @@
           <div class="sello" id="sello"></div>
         </div>
       </div>
+      <div id="res" hidden><div class="r-cab"><span>Consecuencia</span><small id="r-sem"></small></div><p id="r-texto"></p></div>
       <div class="opciones">
         <button id="b-i"></button><button id="b-d"></button><button id="b-nueva" hidden>Nueva visita ›</button>
       </div>
@@ -330,7 +340,7 @@ async function mostrarCarta() {
   const r = ++ronda;
   actual = elegirCarta(vistas, flags, Math.random, semana);
   bloqueado = true; esperaNueva = false; $("b-i").disabled = $("b-d").disabled = true;
-  $("b-i").hidden = $("b-d").hidden = false; $("b-nueva").hidden = true; $("consecuencia").textContent = "";
+  $("b-i").hidden = $("b-d").hidden = false; $("b-nueva").hidden = true; $("res").hidden = true; $("consecuencia").textContent = "";
   $("c-rol").textContent = PERSONAJES[actual.w].n;
   $("c-num").textContent = "Petición n.º " + (semana + 1);
   $("c-sem").textContent = "Curso " + (Math.floor(semana / SEMANAS_CURSO) + 1) + " · Semana " + (semana % SEMANAS_CURSO + 1);
@@ -365,20 +375,14 @@ async function decidir(lado) {
   finTexto = comprobarFinal(med); if (finTexto) fin = true;
   if (semana > record) { record = semana; try { localStorage.setItem(CLAVE, String(record)); } catch (e) { /* nada */ } }
   pintarMedidores();
-  if (!(await esperar(1300, r))) return;
-  // La hoja de la petición se retira y llega la hoja con la consecuencia; la visita sigue en el despacho
-  const dir = lado === "i" ? -1 : 1;
-  carta.style.transform = "translateX(" + dir * 130 + "%) rotate(" + dir * 14 + "deg)"; carta.style.opacity = 0;
-  if (!(await esperar(380, r))) return;
-  $("c-num").textContent = "Consecuencia"; $("c-rol").textContent = op[0];
-  $("c-sem").textContent = "Curso " + (Math.floor((semana - 1) / SEMANAS_CURSO) + 1) + " · Semana " + ((semana - 1) % SEMANAS_CURSO + 1);
-  $("c-texto").textContent = op[1]; $("c-pie").textContent = "Fin de la visita";
-  sello.className = "sello"; sello.textContent = "";
-  carta.style.transition = "none"; carta.style.opacity = 1; carta.style.transform = ""; void carta.offsetWidth; carta.style.transition = "";
-  reiniciar(papel, "abre");
+  if (!(await esperar(1000, r))) return;
+  // La petición se queda sobre la mesa con su sello y debajo llega la nota con la consecuencia
+  $("r-sem").textContent = "Curso " + (Math.floor((semana - 1) / SEMANAS_CURSO) + 1) + " · Semana " + ((semana - 1) % SEMANAS_CURSO + 1);
+  $("r-texto").textContent = op[1];
   $("b-i").hidden = $("b-d").hidden = true;
+  reiniciar($("res"), "entra"); $("res").hidden = false;
   const nb = $("b-nueva"); nb.textContent = finTexto ? "Ver el final ›" : "Nueva visita ›"; nb.hidden = false;
-  esperaNueva = true; nb.focus({ preventScroll: true });
+  esperaNueva = true; nb.focus({ preventScroll: true }); nb.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 // La visita se queda hasta que se pide otra
 async function nuevaVisita() {
