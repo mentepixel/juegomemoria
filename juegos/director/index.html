@@ -32,9 +32,11 @@
   #escena { position:relative; width:min(100%, 640px); aspect-ratio:4 / 3; border-radius:14px; overflow:hidden;
             background:#27505a; box-shadow:0 10px 26px rgba(0,0,0,.55), 0 0 0 3px #0d1f1b; }
   .capa { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; user-select:none; }
-  #visita { position:absolute; left:50%; bottom:23%; width:36%; margin-left:-18%; opacity:0; pointer-events:none; }
+  #visita { position:absolute; left:50%; bottom:21%; width:36%; margin-left:-18%; opacity:0; pointer-events:none; }
   #visita img { width:100%; height:auto; display:block; filter:drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
   #visita svg { width:74%; height:auto; display:block; margin:0 auto; filter:drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
+  #visita img.reac { animation:reac .35s ease-out; }
+  @keyframes reac { 40% { transform:scale(1.05) translateY(-1%); } }
   #visita.entra { opacity:1; animation:llega .75s cubic-bezier(.2,.9,.3,1.12); }
   #visita.sale  { opacity:0; animation:se-va .5s ease-in; }
   @keyframes llega { from { opacity:0; transform:translateY(38%); } 55% { opacity:1; } to { opacity:1; transform:none; } }
@@ -105,7 +107,8 @@
   </div>
   <div id="despacho">
     <div id="escena">
-      <img class="capa" src="../../img/director/despacho-fondo.svg" alt="">
+      <img class="capa" src="../../img/director/despacho-ventana.svg" alt="">
+      <img class="capa" src="../../img/director/despacho-fondo.webp" alt="">
       <div id="visita"></div>
       <img class="capa" src="../../img/director/despacho-mesa.svg" alt="">
     </div>
@@ -271,13 +274,18 @@ function avatar(clave) {
 
 // Retratos: qué cara se usa para cada cargo (número de img/director/recorte-NN.webp).
 // Los cargos que no aparecen aquí usan el dibujo sencillo de siempre.
-const RETRATOS = { jefa: 10, conserje: 11, ampa: 4, delegado: 1, mates: 6, edfisica: 3, inspector: 9, periodista: 12,
-                   alumna: 2, informatico: 7, concejal: 5, cantina: 8 };
+const RETRATOS = { jefa: 11, conserje: 12, ampa: 4, delegado: 3, mates: 6, edfisica: 10, inspector: 5, periodista: 9,
+                   alumna: 2, informatico: 7, concejal: 8, cantina: 1, orienta: 9, biblio: 4 };
 function retrato(clave) {
   const n = RETRATOS[clave];
   return n ? '<img src="../../img/director/recorte-' + String(n).padStart(2, "0") + '.webp" alt="' + PERSONAJES[clave].n + '">' : avatar(clave).replace(/<rect width="100" height="100"[^>]*\/>/, "");   // sin fondo de color, como los recortes
 }
 
+// Reacción de la visita al decidir: enfadada si se deniega, contenta si se acepta (solo los cargos con retrato propio)
+function expresion(clave, tipo) {
+  const n = RETRATOS[clave];
+  return n ? '<img class="reac" src="../../img/director/' + tipo + '-' + String(n).padStart(2, "0") + '.webp" alt="' + PERSONAJES[clave].n + '">' : null;
+}
 const ICONOS = [
   '<circle cx="12" cy="8" r="4"/><path d="M4 21 C4 13 20 13 20 21Z"/>',
   '<path d="M3 5 H11 V19 H3Z M13 5 H21 V19 H13Z"/>',
@@ -331,6 +339,7 @@ async function mostrarCarta() {
   sello.className = "sello"; sello.textContent = "";
   reiniciar(papel, null);
   visita.innerHTML = retrato(actual.w);
+  if (RETRATOS[actual.w]) ["enfadado", "contento"].forEach(t => { new Image().src = "../../img/director/" + t + "-" + String(RETRATOS[actual.w]).padStart(2, "0") + ".webp"; });   // precarga
   reiniciar(visita, "entra");
   if (!(await esperar(560, r))) return;
   reiniciar(papel, "abre");
@@ -348,12 +357,13 @@ async function decidir(lado) {
   $("c-pie").textContent = "Registrado · Semana " + (semana % SEMANAS_CURSO + 1);
   med = aplicarEfectos(med, op[2]);
   const f = lado === "i" ? actual.fi : actual.fd; if (f) flags[f] = true;
+  const ex = expresion(actual.w, lado === "i" ? "enfadado" : "contento"); if (ex) visita.innerHTML = ex;
   semana++;
   $("consecuencia").textContent = op[1];
   const texto = comprobarFinal(med);
   if (semana > record) { record = semana; try { localStorage.setItem(CLAVE, String(record)); } catch (e) { /* nada */ } }
   pintarMedidores();
-  if (!(await esperar(520, r))) return;
+  if (!(await esperar(780, r))) return;
   // La hoja se retira hacia el lado elegido y la visita se marcha
   const dir = lado === "i" ? -1 : 1;
   carta.style.transform = "translateX(" + dir * 130 + "%) rotate(" + dir * 14 + "deg)"; carta.style.opacity = 0;
