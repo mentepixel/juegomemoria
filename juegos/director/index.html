@@ -78,6 +78,8 @@
   .opciones { display:flex; gap:10px; width:100%; }
   .opciones button { flex:1; padding:12px 8px; font:inherit; font-size:1.05rem; font-weight:700; cursor:pointer;
                      color:#fff; border:0; border-radius:12px; min-height:52px; }
+  #b-nueva { background:#c98a1c; box-shadow:0 4px 0 #86580d; }
+  #b-nueva[hidden] { display:none; }
   #b-i { background:#b0412b; box-shadow:0 4px 0 #75281a; }
   #b-d { background:#23866a; box-shadow:0 4px 0 #165740; }
   .opciones button:active { transform:translateY(2px); }
@@ -107,10 +109,10 @@
   </div>
   <div id="despacho">
     <div id="escena">
-      <img class="capa" src="../../img/director/despacho-ventana.svg" alt="">
-      <img class="capa" src="../../img/director/despacho-fondo.webp" alt="">
+      <img class="capa" src="../../img/director/despacho-ventana.svg?v=3" alt="">
+      <img class="capa" src="../../img/director/despacho-fondo.webp?v=3" alt="">
       <div id="visita"></div>
-      <img class="capa" src="../../img/director/despacho-mesa.svg" alt="">
+      <img class="capa" src="../../img/director/despacho-mesa.svg?v=3" alt="">
     </div>
     <div id="panel">
       <div id="papel">
@@ -125,7 +127,7 @@
         </div>
       </div>
       <div class="opciones">
-        <button id="b-i"></button><button id="b-d"></button>
+        <button id="b-i"></button><button id="b-d"></button><button id="b-nueva" hidden>Nueva visita ›</button>
       </div>
       <p id="consecuencia" role="status"></p>
     </div>
@@ -295,7 +297,7 @@ const ICONOS = [
 const CLAVE = "cartas-director-v1";
 const $ = id => document.getElementById(id);
 const carta = $("carta"), papel = $("papel"), visita = $("visita"), sello = $("sello");
-let med, semana, flags, vistas, actual, bloqueado = true, fin, ronda = 0, record = 0;
+let med, semana, flags, vistas, actual, bloqueado = true, fin, ronda = 0, record = 0, finTexto = null, esperaNueva = false;
 try { record = parseInt(localStorage.getItem(CLAVE), 10) || 0; } catch (e) { /* sin almacenamiento */ }
 const esperar = (ms, r) => new Promise(ok => setTimeout(() => ok(r === ronda), ms));   // true si sigue siendo la misma ronda
 
@@ -327,7 +329,8 @@ function reiniciar(el, clase) { el.className = ""; void el.offsetWidth; if (clas
 async function mostrarCarta() {
   const r = ++ronda;
   actual = elegirCarta(vistas, flags, Math.random, semana);
-  bloqueado = true; $("b-i").disabled = $("b-d").disabled = true;
+  bloqueado = true; esperaNueva = false; $("b-i").disabled = $("b-d").disabled = true;
+  $("b-i").hidden = $("b-d").hidden = false; $("b-nueva").hidden = true; $("consecuencia").textContent = "";
   $("c-rol").textContent = PERSONAJES[actual.w].n;
   $("c-num").textContent = "Petición n.º " + (semana + 1);
   $("c-sem").textContent = "Curso " + (Math.floor(semana / SEMANAS_CURSO) + 1) + " · Semana " + (semana % SEMANAS_CURSO + 1);
@@ -352,24 +355,39 @@ async function decidir(lado) {
   bloqueado = true; $("b-i").disabled = $("b-d").disabled = true;
   const op = actual[lado];
   $("etq-i").style.opacity = $("etq-d").style.opacity = 0; previa(null);
-  // Se estampa la decisión sobre la hoja
+  // Se estampa la decisión sobre la hoja y la visita reacciona
   sello.textContent = op[0]; sello.className = "sello " + (lado === "i" ? "no" : "si") + " puesto";
   $("c-pie").textContent = "Registrado · Semana " + (semana % SEMANAS_CURSO + 1);
   med = aplicarEfectos(med, op[2]);
   const f = lado === "i" ? actual.fi : actual.fd; if (f) flags[f] = true;
   const ex = expresion(actual.w, lado === "i" ? "enfadado" : "contento"); if (ex) visita.innerHTML = ex;
   semana++;
-  $("consecuencia").textContent = op[1];
-  const texto = comprobarFinal(med);
+  finTexto = comprobarFinal(med); if (finTexto) fin = true;
   if (semana > record) { record = semana; try { localStorage.setItem(CLAVE, String(record)); } catch (e) { /* nada */ } }
   pintarMedidores();
-  if (!(await esperar(780, r))) return;
-  // La hoja se retira hacia el lado elegido y la visita se marcha
+  if (!(await esperar(1300, r))) return;
+  // La hoja de la petición se retira y llega la hoja con la consecuencia; la visita sigue en el despacho
   const dir = lado === "i" ? -1 : 1;
   carta.style.transform = "translateX(" + dir * 130 + "%) rotate(" + dir * 14 + "deg)"; carta.style.opacity = 0;
+  if (!(await esperar(380, r))) return;
+  $("c-num").textContent = "Consecuencia"; $("c-rol").textContent = op[0];
+  $("c-sem").textContent = "Curso " + (Math.floor((semana - 1) / SEMANAS_CURSO) + 1) + " · Semana " + ((semana - 1) % SEMANAS_CURSO + 1);
+  $("c-texto").textContent = op[1]; $("c-pie").textContent = "Fin de la visita";
+  sello.className = "sello"; sello.textContent = "";
+  carta.style.transition = "none"; carta.style.opacity = 1; carta.style.transform = ""; void carta.offsetWidth; carta.style.transition = "";
+  reiniciar(papel, "abre");
+  $("b-i").hidden = $("b-d").hidden = true;
+  const nb = $("b-nueva"); nb.textContent = finTexto ? "Ver el final ›" : "Nueva visita ›"; nb.hidden = false;
+  esperaNueva = true; nb.focus({ preventScroll: true });
+}
+// La visita se queda hasta que se pide otra
+async function nuevaVisita() {
+  if (!esperaNueva) return;
+  esperaNueva = false; $("b-nueva").hidden = true;
+  const r = ronda;
   reiniciar(visita, "sale");
-  if (texto) { fin = true; if (await esperar(700, r)) terminar(texto); return; }
-  if (await esperar(1000, r)) mostrarCarta();
+  if (!(await esperar(500, r))) return;
+  if (finTexto) terminar(finTexto); else mostrarCarta();
 }
 function terminar(texto) {
   PantallaJuego.mostrar({ tipo: "fin", titulo: "Fin del mandato",
@@ -379,7 +397,7 @@ function terminar(texto) {
 function nuevaPartida() {
   ronda++;
   med = [50, 50, 50, 50]; semana = 0; flags = {}; vistas = new Set(); fin = false;
-  $("consecuencia").textContent = ""; pintarMedidores(); mostrarCarta();
+  finTexto = null; esperaNueva = false; $("consecuencia").textContent = ""; pintarMedidores(); mostrarCarta();
 }
 
 // Arrastrar la hoja con ratón o dedo
@@ -406,8 +424,10 @@ carta.addEventListener("pointerup", soltar);
 carta.addEventListener("pointercancel", soltar);
 $("b-i").addEventListener("click", () => decidir("i"));
 $("b-d").addEventListener("click", () => decidir("d"));
+$("b-nueva").addEventListener("click", nuevaVisita);
 document.addEventListener("keydown", e => {
   if (typeof PantallaJuego !== "undefined" && PantallaJuego.abierta) return;
+  if (esperaNueva) { if (e.key === "ArrowRight" || e.key === "ArrowLeft") nuevaVisita(); return; }
   if (e.key === "ArrowLeft") decidir("i"); else if (e.key === "ArrowRight") decidir("d");
 });
 nuevaPartida();
