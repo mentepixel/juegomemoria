@@ -24,7 +24,7 @@
   #prog { position:absolute; left:0; bottom:0; height:5px; width:0; background:var(--turquesa); transition:width .3s; }
   #d-obj.logrado b { color:var(--dorado); } #d-obj.logrado #prog { background:var(--dorado); }
   #d-bonus b { color:var(--dorado); }
-  #aviso { grid-area:aviso; min-height:1.5em; margin:0; text-align:center; color:#d6e1fb; width:var(--lado); }
+  #aviso { grid-area:aviso; min-height:3em; margin:0; text-align:center; color:#d6e1fb; width:var(--lado); }
   /* Tablero */
   #tablero { grid-area:tablero; position:relative; width:var(--lado); height:var(--lado); background:rgba(5,18,36,.8); border:3px solid #4a76a8; border-radius:10px;
              box-shadow:0 0 0 3px #0b2038, 0 10px 28px rgba(0,0,0,.5); overflow:hidden; touch-action:manipulation; user-select:none; -webkit-user-select:none; cursor:pointer; }
@@ -231,8 +231,6 @@ async function nuevaPartida() {
 function seleccionar(reg, r, c) {
   deseleccionar(); sel = reg;
   for (const [y, x] of reg) elDe[ids[y][x]].classList.add("sel");
-  const pts = puntosRegion(reg.length);
-  aviso.textContent = "Región de " + reg.length + " fichas: +" + pts + " puntos. Púlsala otra vez para quitarla.";
   sonSel();
 }
 
