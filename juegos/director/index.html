@@ -37,8 +37,26 @@
   #visita svg { width:74%; height:auto; display:block; margin:0 auto; filter:drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
   #puerta-abierta { opacity:0; transition:opacity .25s; }
   #puerta-abierta.abierta { opacity:1; }
-  #visita img.reac { animation:reac .35s ease-out; }
-  @keyframes reac { 40% { transform:scale(1.05) translateY(-1%); } }
+  /* reacción de la visita: contenta = dos saltitos con un balanceo; enfadada = se hincha y tiembla */
+  #visita img.reac { transform-origin:50% 100%; }
+  #visita img.reac.contento { animation:salto .8s ease-out; }
+  @keyframes salto {
+    0% { transform:none; }
+    14% { transform:translateY(-4.5%) rotate(-1.2deg) scale(1.02, 1.04); }
+    28% { transform:translateY(0) scale(1.03, .97); }
+    46% { transform:translateY(-2.6%) rotate(1deg) scale(1.01, 1.025); }
+    62% { transform:translateY(0) scale(1.015, .985); }
+    100% { transform:none; } }
+  #visita img.reac.enfadado { animation:tiembla .75s ease-out; }
+  @keyframes tiembla {
+    0% { transform:none; }
+    10% { transform:scale(1.05) translateX(-1.6%) rotate(-1.2deg); }
+    20% { transform:scale(1.06) translateX(1.6%) rotate(1.2deg); }
+    30% { transform:scale(1.06) translateX(-1.3%) rotate(-1deg); }
+    42% { transform:scale(1.05) translateX(1.1%) rotate(.8deg); }
+    56% { transform:scale(1.04) translateX(-.7%) rotate(-.5deg); }
+    72% { transform:scale(1.025) translateX(.4%); }
+    100% { transform:none; } }
   #visita.entra { opacity:1; animation:llega .75s cubic-bezier(.2,.9,.3,1.12); }
   #visita.sale  { opacity:0; animation:se-va .5s ease-in; }
   @keyframes llega { from { opacity:0; transform:translateY(38%); } 55% { opacity:1; } to { opacity:1; transform:none; } }
@@ -104,7 +122,7 @@
     #panel { width:340px; flex:0 0 340px; }
   }
   @media (prefers-reduced-motion: reduce) { .nivel, #carta, .punto { transition:none; } .med.alerta .circ { animation:none; }
-    #visita.entra, #visita.sale, #papel.abre, .sello.puesto, #res.entra { animation:none; } }
+    #visita.entra, #visita.sale, #papel.abre, .sello.puesto, #res.entra, #visita img.reac { animation:none; } }
 </style>
 <link rel="stylesheet" href="../../marco-juego.css">
 <script src="../../pantalla-juego.js"></script>
@@ -300,7 +318,7 @@ function retrato(clave) {
 // Reacción de la visita al decidir: enfadada si se deniega, contenta si se acepta (solo los cargos con retrato propio)
 function expresion(clave, tipo) {
   const n = RETRATOS[clave];
-  return n ? '<img class="reac" src="../../img/director/' + tipo + '-' + String(n).padStart(2, "0") + '.webp" alt="' + PERSONAJES[clave].n + '">' : null;
+  return n ? '<img class="reac ' + tipo + '" src="../../img/director/' + tipo + '-' + String(n).padStart(2, "0") + '.webp" alt="' + PERSONAJES[clave].n + '">' : null;
 }
 const ICONOS = [
   '<circle cx="12" cy="8" r="4"/><path d="M4 21 C4 13 20 13 20 21Z"/>',
