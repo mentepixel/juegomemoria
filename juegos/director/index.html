@@ -35,6 +35,8 @@
   #visita { position:absolute; left:50%; bottom:21%; width:36%; margin-left:-18%; opacity:0; pointer-events:none; }
   #visita img { width:100%; height:auto; display:block; filter:drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
   #visita svg { width:74%; height:auto; display:block; margin:0 auto; filter:drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
+  #puerta-abierta { opacity:0; transition:opacity .25s; }
+  #puerta-abierta.abierta { opacity:1; }
   #visita img.reac { animation:reac .35s ease-out; }
   @keyframes reac { 40% { transform:scale(1.05) translateY(-1%); } }
   #visita.entra { opacity:1; animation:llega .75s cubic-bezier(.2,.9,.3,1.12); }
@@ -118,8 +120,9 @@
   </div>
   <div id="despacho">
     <div id="escena">
-      <img class="capa" src="../../img/director/despacho-ventana.svg?v=3" alt="">
-      <img class="capa" src="../../img/director/despacho-fondo.webp?v=3" alt="">
+      <img class="capa" src="../../img/director/despacho-ventana.svg?v=5" alt="">
+      <img class="capa" src="../../img/director/despacho-fondo.webp?v=5" alt="">
+      <img class="capa" id="puerta-abierta" src="../../img/director/despacho-fondo-abierto.webp?v=5" alt="">
       <div id="visita"></div>
       <img class="capa" src="../../img/director/despacho-mesa.webp?v=4" alt="">
     </div>
@@ -336,8 +339,15 @@ function previa(lado) {
 function reiniciar(el, clase) { el.className = ""; void el.offsetWidth; if (clase) el.classList.add(clase); }
 
 // Llega una visita: entra por detrás de la mesa, despliega su petición y espera la decisión
+// La puerta del despacho se abre un momento cuando llega o se va una visita
+let tPuerta = 0;
+function abrirPuerta() {
+  const p = $("puerta-abierta"); p.classList.add("abierta");
+  clearTimeout(tPuerta); tPuerta = setTimeout(() => p.classList.remove("abierta"), 1300);
+}
 async function mostrarCarta() {
   const r = ++ronda;
+  abrirPuerta();
   actual = elegirCarta(vistas, flags, Math.random, semana);
   bloqueado = true; esperaNueva = false; $("b-i").disabled = $("b-d").disabled = true;
   $("b-i").hidden = $("b-d").hidden = false; $("b-nueva").hidden = true; $("res").hidden = true; $("consecuencia").textContent = "";
@@ -389,6 +399,7 @@ async function nuevaVisita() {
   if (!esperaNueva) return;
   esperaNueva = false; $("b-nueva").hidden = true;
   const r = ronda;
+  abrirPuerta();
   reiniciar(visita, "sale");
   if (!(await esperar(500, r))) return;
   if (finTexto) terminar(finTexto); else mostrarCarta();
