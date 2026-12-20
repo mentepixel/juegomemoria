@@ -96,6 +96,63 @@
   .opciones button:active { transform:translateY(2px); }
   .opciones button:disabled { opacity:.5; }
   .opciones button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+  /* La ventana del despacho: vista del patio según el presupuesto; al pinchar se abre grande */
+  #ventana { position:absolute; left:9.32%; top:13.81%; width:13.81%; height:25.78%; overflow:hidden; pointer-events:none; }
+  #ventana img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 50%; opacity:0; transition:opacity 1s ease; }
+  #ventana img.v { opacity:1; }
+  #ver-ventana { position:absolute; left:9.32%; top:13.81%; width:13.81%; height:25.78%; z-index:6; padding:0; border:0; margin:0;
+                 background:transparent; cursor:zoom-in; border-radius:4px; -webkit-tap-highlight-color:transparent; }
+  #ver-ventana:hover, #ver-ventana:focus-visible { outline:2px solid rgba(255,255,255,.9); outline-offset:1px; }
+  #ver-ventana .lupa { position:absolute; right:5%; top:3%; width:clamp(14px, 38%, 26px); aspect-ratio:1; border-radius:50%;
+                       background:rgba(20,30,28,.72); display:grid; place-items:center; opacity:.85; }
+  #ver-ventana .lupa svg { width:62%; height:62%; fill:none; stroke:#fff; stroke-width:2.4; stroke-linecap:round; }
+  #ver-ventana.aviso { animation:pulso 1.1s ease-out 3; }
+  @keyframes pulso { 0% { box-shadow:0 0 0 0 rgba(255,255,255,.9); } 100% { box-shadow:0 0 0 12px rgba(255,255,255,0); } }
+  #vista-grande { position:fixed; top:44px; left:0; right:0; bottom:0; z-index:950; background:rgba(8,18,15,.9); display:flex; align-items:center; justify-content:center;
+                  padding:14px; cursor:zoom-out; animation:fundido .25s ease; }
+  @keyframes fundido { from { opacity:0; } }
+  #vista-grande figure { margin:0; display:flex; flex-direction:column; align-items:center; gap:12px;
+                         width:min(96vw, calc((100vh - 170px) * 4 / 3), 1100px); }
+  #vg-img { width:100%; aspect-ratio:4 / 3; object-fit:cover; display:block; border-radius:10px; background:#27505a;
+            box-shadow:0 14px 40px rgba(0,0,0,.6), 0 0 0 4px #f6eed7; }
+  #vista-grande figcaption { text-align:center; font-size:1.05rem; font-style:italic; color:#f5f1e3; }
+  #vg-cerrar { position:absolute; top:10px; right:12px; padding:8px 14px; font:700 .95rem Georgia, serif; color:#fff; cursor:pointer;
+               background:rgba(255,255,255,.14); border:2px solid rgba(255,255,255,.55); border-radius:10px; }
+
+  /* Informe periódico (solo con ?informe=4 o ?informe=12 en la dirección) */
+  #informe { position:fixed; top:44px; left:0; right:0; bottom:0; z-index:940; background:rgba(8,18,15,.86); display:flex; overflow:auto; padding:12px; animation:fundido .3s ease; }
+  .inf-hoja { margin:auto; width:min(100%, 880px); color:#2a2118; border-radius:6px; padding:18px 20px 20px;
+              background:linear-gradient(100deg, rgba(255,255,255,.55), rgba(255,255,255,0) 35%), #f6eed7;
+              box-shadow:0 2px 0 rgba(255,255,255,.5) inset, 0 12px 34px rgba(0,0,0,.55), -3px 0 0 #dcc58f inset; }
+  .inf-hoja .cab { padding-left:0; }
+  .inf-hoja h2 { margin:12px 0 12px; font-size:1.5rem; line-height:1.1; color:#1d1710; letter-spacing:-.01em; }
+  .inf-cuerpo { display:grid; grid-template-columns:1fr; gap:16px; }
+  @media (min-width:720px) { .inf-cuerpo { grid-template-columns:320px 1fr; align-items:start; } }
+  .inf-ventana { position:relative; display:block; width:100%; padding:0; border:0; background:none; cursor:zoom-in; border-radius:8px; overflow:hidden;
+                 box-shadow:0 0 0 3px #2a2118, 0 5px 12px rgba(0,0,0,.35); -webkit-tap-highlight-color:transparent; }
+  .inf-ventana img { width:100%; aspect-ratio:4 / 3; object-fit:cover; display:block; background:#27505a; }
+  .inf-ventana span { position:absolute; left:0; right:0; bottom:0; padding:5px 9px; text-align:left; font:italic .85rem/1.25 Georgia, serif;
+                      color:#fff; background:rgba(15,20,18,.62); }
+  .inf-fila { display:grid; grid-template-columns:34px 1fr auto auto; gap:8px 10px; align-items:center; padding:7px 0; border-bottom:1px dashed rgba(42,33,24,.3); }
+  .inf-ic { width:32px; height:32px; border-radius:50%; background:var(--col); display:grid; place-items:center; box-shadow:0 2px 0 rgba(0,0,0,.25); }
+  .inf-ic svg { width:20px; height:20px; fill:#1b2a49; }
+  .inf-nm { display:flex; justify-content:space-between; font-size:.98rem; }
+  .inf-fila.alerta .inf-nm span { color:#b0301c; font-weight:700; }
+  .inf-barra { position:relative; height:9px; margin-top:5px; border-radius:5px; background:rgba(42,33,24,.16); }
+  .inf-barra i { position:absolute; left:0; top:0; bottom:0; border-radius:5px; }
+  .inf-barra em { position:absolute; top:-3px; bottom:-3px; width:2px; margin-left:-1px; background:#2a2118; }
+  .spark { width:84px; height:26px; display:block; }
+  .inf-d { min-width:56px; text-align:right; font:700 .88rem Georgia, serif; white-space:nowrap; }
+  .inf-d.sube { color:#1f6f4a; } .inf-d.baja { color:#b0301c; } .inf-d.igual { color:#6b5d48; }
+  .inf-clave { margin:6px 0 0; font-size:.74rem; color:#6b5d48; }
+  #inf-nota { margin:12px 0 0; padding:10px 14px 12px; border-radius:5px; background:linear-gradient(#fbf3c8, #f3e6a3);
+              box-shadow:0 2px 8px rgba(0,0,0,.28); transform:rotate(-.4deg); font-size:1.05rem; line-height:1.4; font-style:italic; }
+  #inf-nota small { display:block; margin-bottom:4px; font:700 .68rem/1 Georgia, serif; letter-spacing:.14em; text-transform:uppercase; font-style:normal; color:#8a2f23; }
+  #inf-seguir { display:block; margin:16px auto 0; min-width:210px; padding:12px 24px; font:700 1.05rem Georgia, serif; color:#fff; cursor:pointer;
+                border:0; border-radius:12px; background:#c98a1c; box-shadow:0 4px 0 #86580d; }
+  #inf-seguir:active { transform:translateY(2px); }
+  #inf-seguir:focus-visible { outline:3px solid #2a2118; outline-offset:3px; }
+  @media (max-width:420px) { .spark { width:64px; } .inf-d { min-width:48px; } .inf-hoja { padding:16px 14px 18px; } }
   /* tablet y ordenador en horizontal: el despacho a la izquierda y la petición a la derecha */
   @media (min-width:760px) and (min-aspect-ratio:1/1) {
     h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
@@ -103,7 +160,7 @@
     #escena { flex:0 1 auto; width:min(calc(100vw - 420px), calc((100vh - 140px) * 4 / 3), 820px); }
     #panel { width:340px; flex:0 0 340px; }
   }
-  @media (prefers-reduced-motion: reduce) { .nivel, #carta, .punto { transition:none; } .med.alerta .circ { animation:none; }
+  @media (prefers-reduced-motion: reduce) { .nivel, #carta, .punto, #ventana img { transition:none; } #ver-ventana.aviso, #vista-grande, #informe { animation:none; } .med.alerta .circ { animation:none; }
     #visita.entra, #visita.sale, #papel.abre, .sello.puesto, #res.entra { animation:none; } }
 </style>
 <link rel="stylesheet" href="../../marco-juego.css">
@@ -120,11 +177,12 @@
   </div>
   <div id="despacho">
     <div id="escena">
-      <img class="capa" src="../../img/director/despacho-ventana.svg?v=5" alt="">
+      <div id="ventana" aria-hidden="true"></div>
       <img class="capa" src="../../img/director/despacho-fondo.webp?v=5" alt="">
       <img class="capa" id="puerta-abierta" src="../../img/director/despacho-fondo-abierto.webp?v=5" alt="">
       <div id="visita"></div>
       <img class="capa" src="../../img/director/despacho-mesa.webp?v=4" alt="">
+      <button id="ver-ventana" type="button" aria-label="Ver el patio por la ventana"><span class="lupa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15 L21 21"/></svg></span></button>
     </div>
     <div id="panel">
       <div id="papel">
@@ -146,6 +204,25 @@
     </div>
   </div>
 </main>
+<div id="vista-grande" hidden role="dialog" aria-modal="true" aria-label="El patio del instituto">
+  <figure><img id="vg-img" alt="El patio del instituto visto desde el despacho"><figcaption id="vg-texto"></figcaption></figure>
+  <button id="vg-cerrar" type="button">Cerrar ✕</button>
+</div>
+<div id="informe" hidden role="dialog" aria-modal="true" aria-labelledby="inf-titulo">
+  <div class="inf-hoja">
+    <div class="cab"><span>Jefatura</span><small id="inf-sub"></small></div>
+    <h2 id="inf-titulo"></h2>
+    <div class="inf-cuerpo">
+      <button class="inf-ventana" id="inf-ventana" type="button" aria-label="Ver el patio más grande"><img id="inf-img" alt=""><span id="inf-patio"></span></button>
+      <div>
+        <div id="inf-filas"></div>
+        <p class="inf-clave">La marca negra señala dónde estaba cada medidor en el informe anterior.</p>
+        <p id="inf-nota"></p>
+      </div>
+    </div>
+    <button id="inf-seguir" type="button">Seguir ›</button>
+  </div>
+</div>
 
 <script>
 // ==LOGICA==
@@ -180,6 +257,7 @@ const PERSONAJES = {
   orienta:    { n: "Orientadora",               piel: "#8d5a3b", pelo: "#1c1c1c", e: "rizado", ropa: "#2a9d8f", fondo: "#fdffb6" },
   biblio:     { n: "Bibliotecaria",             piel: "#e8b48f", pelo: "#b5b5b5", e: "mono",   ropa: "#7b2cbf", fondo: "#ffd6a5", g: 1 },
   concejal:   { n: "Concejal de Educación",     piel: "#d9a07a", pelo: "#555555", e: "corto",  ropa: "#1b2a49", fondo: "#caffbf", corbata: 1 },
+  alumno:     { n: "Alumno",                    piel: "#f1c9a5", pelo: "#5a3a1e", e: "corto",  ropa: "#3d5a80", fondo: "#bde0fe" },
   alumna:     { n: "Alumna",                    piel: "#f1c9a5", pelo: "#2b2b2b", e: "largo",  ropa: "#ff6fae", fondo: "#bde0fe" },
   informatico:{ n: "Profe de Informática",      piel: "#e8b48f", pelo: "#5a3a1e", e: "rizado", ropa: "#333333", fondo: "#cdb4db", g: 1 }
 };
@@ -191,7 +269,7 @@ const c = (w, t, l1, r1, f1, l2, r2, f2, x) => Object.assign({ w, t, i: [l1, r1,
 const MAZO = [
   c("jefa", "Han desaparecido tres proyectores. El alumnado jura que se los llevaron unos extraterrestres. ¿Compramos otros?", "Esperar", "Se da clase con linternas y mucho teatro. Un alumno rinde homenaje a los extraterrestres.", [1, -8, 0, 6], "Comprar", "Proyectores nuevos, con candado. El único ovni sospechoso era el carrito de la limpieza.", [1, 10, 0, -13], { a: 1 }),
   c("conserje", "La caldera hace ruidos de ultratumba.  Los chavales de 1.º B han organizado una votación para ponerle nombre y todo... Me da que no aguantará todo el invierno..", "Confiaremos", "Al final consigue aguantar un invierno más… y ya tiene hasta club de fans.", [1, 0, -4, 8], "Arreglar", "Caldera nueva: calorcito, facturas y un funeral improvisado antes de que la manden al desguace.", [2, 4, 2, -14], { a: 1 }),
-  c("ampa", "El AMPA quiere una paella gigante para la fiesta. El alumnado propone un concurso de sushi.", "Rechazar", "Ni paella ni sushi. La pizarra se llena de quejas escritas con rotulador.", [-4, 0, -12, 5], "Aceptar", "Paella para 400 y un concurso de sushi con atún de lata. Éxito discutible.", [5, 3, 12, -10], { a: 1, fd: "paella" }),
+  c("ampa", "Queremos hacer una paella gigante para la jornada de bienvenida. Además los alumnos han propuesto un concurso de sushi. ¡Será una gran fiesta!", "Rechazar", "Ni paella ni sushi. La pizarra se llena de quejas escritas con rotulador. Los padres te miran mal si se encuentran contigo en el parking.", [-4, 0, -12, 5], "Aceptar", "Paella para 400 y un concurso de sushi con atún de lata. ¿Qué podría salir mal? Éxito discutible.", [5, 3, 12, -10], { a: 1, fd: "paella" }),
   c("delegado", "NECESITAMOS usar el móvil en el recreo: sin él, ¿cómo vamos a socializar?", "Sigue prohibido.", "Surge un sistema secreto de comunicación por golpes en las tuberías.", [-11, 4, 2, 0], "Permitido", "Silencio total. Un alumno lleva tres días intentando desbloquear una mandarina.", [7, -6, -6, 0], { fd: "movil" }),
   c("mates", "El departamento de matemáticas propone organizar una semana de olimpiada matemática. Sin participación voluntaria.", "No creo", "El alumnado respira aliviado.", [-5, -8, 0, 3], "Buena idea", "Todo el claustro implicado. Hasta el profe de gimnasia hace cuentas. Los alumnos amenazan con una semana SIN matemáticas si esto se repite.", [8, 10, 3, -7]),
   c("edfisica", "Está lloviendo un montón y el gimnasio no puede tener más goteras. Propongo una ginkana de cubos y trapos para hoy.", "No", "Charcos olímpicos y los alumnos haciendo parkour por los pasillos.", [-6, -3, 0, 5], "Adelante con la ginkana", "Asombrosamente sale bien. Alumnos contentos y el personal de limpieza preguntando si la próxima puede ser por los baños.", [5, 4, -2, -7], { a: 1 }),
@@ -199,30 +277,30 @@ const MAZO = [
   c("periodista", "Un periodista quiere entrevistarte. Ha oído que en el centro circula un mercado de cromos.", "Declinar", "«Sin comentarios» en portada… y rumor de mafia de cromos.", [0, 0, -8, 0], "Aceptar", "Sales con cara de póker. Titular: «La dirección sabe más de cromos que de política escolar».", [1, 4, 7, 0], { a: 1 }),
   c("cantina", "La cantina quiere subir 20 céntimos el bocadillo. El alumnado amenaza con el contrabando de galletas.", "Negarse", "La cantina recorta raciones y aparecen galletas de contrabando en los estuches.", [2, 0, 2, -4], "Aceptar", "Subida aprobada. Las quejas, en un informe de 14 páginas con gráficos.", [-8, 0, -6, 8], { a: 1 }),
   c("orienta", "Este año, para las charlas sobre el futuro profesional, el alumnado ha pedido una: «Cómo hacerse rico sin estudiar».", "Ni de broma.", "Sin charlas, pero con un negocio de pulseras en el recreo.", [-10, 3, -4, 0], "Adelante", "Sala llena. Algunos alumnos tomas apuntes por primera vez en su vida.", [6, -8, 7, -1], { a: 1 }),
-  c("biblio", "La biblioteca está llena. El alumnado propone convertir el aula de castigo en sala de estudio: «Ya estamos acostumbrados».", "No", "Los pasillos se convierten en biblioteca. Con eco incluido.", [-8, 3, 0, 0], "Sí", "Sala nueva, con un cartel: «Aquí se estudia por voluntad propia».", [5, -6, 2, -1], { a: 1 }),
-  c("concejal", "El ayuntamiento paga si celebras un acto oficial. El concejal quiere un discurso de 40 minutos.", "Rechazar", "Sin acto y sin dinero. El concejal pone cara de lunes.", [1, 3, -3, -2], "Aceptar", "Discurso de 40 minutos. Tres alumnos se duermen en directo. Uno sale en la tele.", [-3, -4, 2, 14], { a: 1 }),
+  c("biblio", "La biblioteca está llena a todas horas y hay gente estudiando en el pasillo. ¿Y si convertimos el aula de castigo en sala de estudio?", "No", "Los pasillos se convierten, definitivamente, en biblioteca. Con eco incluido.", [-8, 3, 0, 0], "Sí", "Sala nueva, con un cartel de advertencia en la puerta: «Aquí se estudia por voluntad propia».", [5, -6, 2, -1], { a: 1 }),
+  c("concejal", "Acto oficial a cambio de una subvención. Mi discurso va a durar 40 minutos, pero los vale.", "Rechazar", "Sin acto y sin dinero. El concejal se queda con tu cara.", [1, 3, -3, -2], "Aceptar", "Por una vez, lo prometido es deuda: discurso de 40 minutos. Tres alumnos se duermen en directo. Salen en la tele sin pixelar.", [-3, -4, 2, 14], { a: 1 }),
   c("alumna", "Una alumna propone un huerto escolar: «Comida gratis, y las plantas no ponen deberes».", "No", "El patio sigue de cemento. Ella entrega un trabajo sobre «injusticia agraria».", [-8, 0, -3, 4], "Sí", "Palas, tierra y una plaga de caracoles con nombre propio.", [7, 4, 4, -5], { fd: "huerto" }),
   c("informatico", "Los routers fallan otra vez. Pero no es necesario llamar al servicio técnico. Tengo un alumno que promete arreglarlo a cambio de una pizza.", "No. Mejor llamamos al técnico.", "Alumno ofendido y presupuesto tiritando. Pero los routers funcionan.", [2, 2, 4, -10], "De acuerdo.", "El alumno arregla los routers, arregla el wifi… y, de paso, también los horarios. Nadie sabe cómo.", [3, 8, 2, 0], { a: 1 }),
   c("ampa", "Desde el AMPA exigimos limitar los deberes a una hora al día como MÁXIMO. Fines de semana incluidos.", "Denegado", "Las familias protestan, los alumnos también; el claustro respira.", [-6, 6, -10, 0], "Concedido.", "Familias felices. Y en el barrio ya no queda una plaza libre para extraescolares.", [6, -8, 9, 0]),
   c("jefa", "Tenemos un dilema con la excursión de fin de trimestre de 1º de ESO: el alumnado quiere parque de atracciones; el profesorado, museo.", "Parque", "Montaña rusa para todos. La jefa de estudios baja con otro peinado.", [8, -4, 2, -7], "Museo", "Cultura, silencio y un alumno despidiéndose de los dinosaurios como si fuera un funeral.", [-4, 6, 1, -2]),
   c("conserje", "Alguien ha pintado un grafiti enorme en la fachada. Es bueno y tiene más seguidores que la cuenta del instituto.", "Borrarlo", "La fachada, otra vez gris. El artista anuncia una gira por los baños.", [-9, 3, 2, -3], "Dejarlo", "Ya es la foto oficial del centro. El artista pide derechos de imagen.", [6, -2, -3, 0], { a: 1, fd: "grafiti" }),
-  c("delegado", "Los delegados proponen un día sin deberes. Lo llaman «huelga de lápices caídos».", "Denegar", "Los lápices caen… estratégicamente, por todo el pasillo.", [-7, 4, 1, 0], "Conceder", "Un día de paz. El lunes, todo el mundo recuerda cómo se escribe.", [6, -6, 2, 0]),
-  c("mates", "Una alumna ha resuelto un problema «imposible». Pide como premio suspender todos los exámenes de junio.", "Diploma", "Diploma enmarcado y una mirada de «esto no queda así».", [1, 3, 1, -1], "Un examen menos", "Aprobado. Aparece una cola de gente que «también sabía la solución».", [7, -4, 3, 0], { a: 1 }),
+  c("delegado", "Hemos decidido por unanimidad una «huelga de lápices caídos». El próximo miércoles, relax total.", "Denegar", "Al final los lápices sí caen… pero por todo el pasillo.", [-7, 4, 1, 0], "Conceder", "Un día de paz. El jueves, todo el mundo todo el mundo vuelve a recordar para qué sirve un lápiz.", [6, -6, 2, 0]),
+  c("mates", "Una alumna ha resuelto un problema de matemáticas «imposible». Le hemos prometido, como premio, que le convaliden todos los exámenes de mates de este curso.", "Diploma.", "Diploma enmarcado y una foto con los profes. Con mirada de «esto no queda así» incluida.", [1, 3, 1, -1], "Exámenes aprobados", "Aprobado. Aparecen un montón de alumnos que «también sabían la solución». La cola va de tu despacho al patio.", [-7, -4, 3, 0], { a: 1 }),
   c("edfisica", "Torneo de baloncesto entre clases. 4.º B asegura que el árbitro está comprado.", "Sin árbitro", "Torneo anárquico: se pita por votación y alguien llora en el banquillo.", [1, -6, -3, 3], "Pagar árbitro", "Torneo glorioso. 4.º B pide revisión con VAR: un móvil en una escoba.", [6, 3, 2, -8], { a: 1 }),
   c("alumna", "El huerto ha dado 200 tomates. Un alumno quiere venderlos por internet; otro, usarlos de munición.", "Regalarlos", "Todo el barrio con tomates. Cuatro alumnos, con la sudadera manchada.", [3, 3, 8, -1], "Venderlos", "Mercadillo con cartel: «tomates de autor». Recaudación modesta.", [4, 0, 4, 9], { a: 1, r: "huerto" }),
-  c("concejal", "Los vecinos se quejan del humo de la paella. Uno asegura que su casa huele a chiringuito desde hace tres días.", "Ignorar", "El ayuntamiento anota la queja con letra muy pequeña.", [0, 0, -8, 3], "Disculparse", "Pastel de disculpas y paz. El vecino pide ración.", [0, 0, 5, -4], { a: 1, r: "paella" }),
+  c("concejal", "Me han llegado quejas vecinales por el humo de la paella de la AMPA. Hay quien asegura que su casa huele a chiringuito desde hace tres días. Me veo obligado a preguntar si teníais los permisos en regla...", "Ignorar quejas", "El ayuntamiento anota la queja vecinal... esperemos que con letra muy pequeña.", [0, 0, -8, 3], "Disculparse", "Pastel de disculpas y paz. Por lo menos, de momento.", [0, 0, 5, -4], { a: 1, r: "paella" }),
   c("jefa", "Un profesor pide cambiar su horario para llevar a su hijo al médico. El alumnado aprovecha: «¿Y los exámenes?»", "Denegar", "El horario sigue igual. El ánimo, bajo tierra.", [-2, -12, 0, 0], "Aceptar", "Todo se reorganiza. Los exámenes, no: buen intento.", [1, 10, 1, 0]),
   c("ampa", "Una familia exige reunión urgente: su hijo ha suspendido. Dicen que el examen era injusto y que Mercurio estaba retrógrado.", "Aplazar", "La reunión sigue pendiente. Mercurio, también.", [0, 3, -9, 0], "Atender", "Una hora de reunión, un café frío y un horóscopo para el profesor.", [0, -4, 8, 0], { a: 1 }),
   c("inspector", "Inspección pide actualizar el plan de convivencia. Un alumno propone: «No empezar guerras por grupos de WhatsApp».", "Mínimo", "Plan entregado con prisas. La norma de WhatsApp se cuela en el anexo.", [-3, -2, -3, 6], "Hacerlo bien", "Plan trabajado por todos, con una sección sobre emojis de calavera.", [5, -8, 5, -2]),
   c("periodista", "Un periodista pregunta por la nota media del centro. El delegado dice que bajaría si contaran los lunes.", "Esquivar", "Respuesta digna de político. Titular: «La dirección no sabe, no contesta».", [0, 3, -6, 0], "Dar datos", "Transparencia total. Gusta a unos, pica a otros y los lunes siguen sin contar.", [1, -2, 7, 0], { a: 1 }),
-  c("cantina", "La cantina plantea un menú saludable. El alumnado recoge firmas para declarar las patatas fritas patrimonio cultural.", "Saludable", "Fruta en todas las bandejas. Las patatas se esconden en los estuches.", [-5, 3, 7, -3], "Fritas", "Récord de ventas y manchas de grasa en los exámenes.", [5, 0, -10, 6], { a: 1 }),
+  c("alumno", "Nos ha llegado el rumor de que la cantina plantea un menú saludable. Por si acaso, hemos recogido firmas para que las patatas fritas se queden.", "Menú Saludable", "Fruta en todas las bandejas. Las patatas fritas se llevan de contrabando en los estuches.", [-5, 3, 7, -3], "Patatas Fritas", "Récord de ventas y manchas de grasa en todos los exámenes del trimestre.", [5, -2, -10, 6], { a: 1 }),
   c("concejal", "Los vecinos quieren usar el pabellón los fines de semana. El alumnado pregunta si pueden quedarse a dormir.", "Rechazar", "El pabellón descansa. Alguien deja un saco de dormir como protesta.", [0, 2, -3, -1], "Aceptar", "El pabellón vive, el alquiler entra y los sacos de dormir, también.", [1, -4, 4, 10], { a: 1 }),
   c("conserje", "Hay 17 sudaderas negras olvidadas. Todas iguales; nadie reconoce la suya.", "Regalar", "Moda «sudadera misteriosa»: medio instituto de negro y orgulloso.", [3, 0, 3, 0], "Mercadillo", "Pocas ventas y muchas discusiones: «¡Esa es la mía, tiene un hilo suelto!»", [1, 0, 1, 6], { a: 1 }),
   c("orienta", "Los alumnos están muy estresados últimamente. Proponen una semana sin exámenes.", "Mantener exámenes", "Los nervios siguen aumentando… en la cafetería se reparten tazas de tila para todos.", [-9, 5, 2, 0], "De acuerdo.", "Menos nervios y un calendario hecho trizas. Los profesores se plantean proporner una semana sin alumnado.", [7, -8, 3, 0], { a: 1 }),
   c("biblio", "Nos donan 300 libros de 1974. Algunos aún llevan el precio en pesetas.", "Rechazar", "Los libros se van a otra biblioteca. Un alumno llora por una enciclopedia.", [-3, 0, -3, 0], "Aceptar", "Estanterías llenas, estornudos por la alergia y un concurso: «Adivina cuántas pesetas costó».", [2, 4, 3, -1], { a: 1 }),
   c("alumna", "Pensamos que es buena idea tener una radio escolar.", "No", "Los alumnos organizan un recreo silencioso de protesta. Los profesores empiezan a preocuparse porque nadie habla. Silencio en el recreo… roto por un rumor persistente.", [-8, 3, 0, 3], "Sí", "Su primer programa: «Lo que de verdad pasa en la sala de profesores». Música, noticias y una pifia en directo que se oye hasta en Secretaría.", [7, -6, -3, -6], { a: 2, fd: "radio" }),
   c("informatico", "Alguien ha instalado un videojuego en todos los ordenadores del aula.", "Sancionar", "Ordenadores limpios, ánimos por los suelos y un alumno llorando en silencio.", [-9, 5, 0, 0], "Torneo", "Torneo en el recreo con normas claras. Gana la profe de mates (sorpresa).", [6, -4, 1, 0], { a: 1 }),
-  c("alumna", "¿Podemos hacer un concierto en el patio el viernes?", "No", "El viernes será como siempre. Con un suspiro colectivo.", [-8, 3, 0, 0], "Sí", "Guitarras, aplausos y una queja vecinal en forma de villancico.", [7, -4, 2, -3]),
+  c("alumna", "¿Podemos hacer un concierto en el patio el viernes? Nosotros nos encargamos de todo, lo juro.", "No", "El viernes será como siempre. Con un suspiro colectivo.", [-8, 3, 0, 0], "Sí", "Guitarras, aplausos y una queja vecinal en forma de villancico. Además de un cristal roto y dos altavoces que nadie recuerda haber visto.", [7, -4, 2, -5]),
   c("mates", "Propongo exámenes con calculadora… y con cabeza.", "Rechazar", "El alumnado sigue sumando a mano. La calculadora llora en un cajón.", [-3, -6, 0, 0], "Aprobar", "Menos cuentas y más razonamiento. Un alumno entrega: «La calculadora decidió por mí».", [3, 8, 1, 0], { a: 1 }),
   c("edfisica", "El sol del mediodía convierte el patio en un horno. Un alumno no puede correr los martes por «motivos de agenda».", "Aguantar", "Alumnado cocido al sol y un justificante firmado por «la agenda».", [-8, 0, -4, 3], "Toldos", "Sombra para todos. El alumno de la agenda ya corre los martes.", [5, 4, 3, -12], { a: 1 }),
   c("jefa", "Curso de formación gratuito por la tarde para todo el claustro.", "Descartar", "El claustro respira y desconfía.", [-1, 6, 0, 0], "Apuntar", "Formación, ideas nuevas y ojeras de otro planeta.", [1, -8, 0, 4]),
@@ -230,7 +308,7 @@ const MAZO = [
   c("inspector", "Auditoría energética: si ahorras, hay premio.", "Ignorar", "La factura sigue su camino con alegría.", [0, 3, 0, -7], "Ahorrar", "Luces apagadas, gorros en clase y un termómetro con voz de ultratumba.", [-6, -4, -3, 12], { a: 1 }),
   c("concejal", "¿Pintar la fachada o plantar árboles en el patio? El alumnado propone gastar el dinero en una máquina de pizzas.", "Pintar", "Fachada nueva, patio de cemento y la máquina sigue siendo un sueño.", [0, 3, 5, -7], "Árboles", "Sombra, pájaros y hojas. La máquina de pizzas se queda en el mural.", [5, 0, 3, -6]),
   c("delegado", "Un alumno ha creado una cuenta que puntúa los chistes del profesorado. Ya tiene 2.000 seguidores.", "Cerrarla", "La cuenta renace como «Chistes oficiales de Secretaría».", [-7, 5, 1, 0], "Dejarla", "El profesorado mejora sus chistes… y reclama derechos de autor.", [6, -8, -2, 0], { a: 2 }),
-  c("jefa", "Un grupo ha montado un mercado negro de apuntes. Los de Física se venden a precio de oro.", "Prohibirlo", "Pasan a venderse en clave: «¿Tienes el tema 7?» y un guiño.", [-6, 4, 0, 2], "Regularlo", "Fotocopiadora oficial. Los apuntes de Física, a precio de ganga… con IVA.", [3, -4, 2, 6], { a: 2 }),
+  c("jefa", "Hemos descubierto un mercado negro de apuntes. Y de algún que otro examen. Los de Física se venden a precio de oro. Hay que desmantelarlo ya.", "Regularlo", "Si no puedes con tus enemigos, únete a ellos. Fotocopiadora oficial y precio regulado. Los apuntes de Física, a precio de ganga… y además con IVA.", [6, -4, 2, 6], "Prohibirlo", "El mercado se traslada a otro lugar. Los apuntes pasan a venderse en clave: «¿Tienes el tema 7?» y un guiño.", [-3, 4, 2, 0], { a: 2 }),
   c("mates", "Un alumno entrega el examen en blanco. Por detrás: «La verdadera respuesta está en tu corazón».", "Suspender", "Recurso de alzada firmado con corazoncitos.", [-6, 4, -4, 0], "Aprobar", "Poesía 1, Matemáticas 0. La semana siguiente llegan 12 exámenes en verso.", [5, -6, 2, 0], { a: 2 }),
   c("conserje", "Han cambiado los carteles: el laboratorio es ahora Hogwarts y el despacho de dirección, Mordor.", "Restaurar", "Los carteles vuelven. El despacho, en secreto, sigue siendo Mordor.", [-5, 3, 1, -1], "Dejarlos", "Las visitas se hacen fotos en Mordor. Tú sales con cara de anillo.", [5, -2, -4, 3], { a: 2 }),
   c("orienta", "Un alumno quiere dejar los estudios para ser influencer. Tiene 17 seguidores, pero mucha fe.", "Disuadirlo", "Sigue con fe. Ahora llama «contenido» a sus deberes.", [-5, 2, 4, 0], "Apoyarlo", "Primer vídeo: «Un día en el insti». 17 likes y un comentario de la jefa de estudios.", [5, -2, -6, 0], { a: 2 }),
@@ -291,7 +369,7 @@ function avatar(clave) {
 // Retratos: qué cara se usa para cada cargo (número de img/director/recorte-NN.webp).
 // Los cargos que no aparecen aquí usan el dibujo sencillo de siempre.
 const RETRATOS = { jefa: 11, conserje: 12, ampa: 4, delegado: 3, mates: 6, edfisica: 10, inspector: 5, periodista: 9,
-                   alumna: 2, informatico: 7, concejal: 8, cantina: 1, orienta: 9, biblio: 4 };
+                   alumna: 2, alumno: 1, informatico: 7, concejal: 8, cantina: 4, orienta: 9, biblio: 4 };
 function retrato(clave) {
   const n = RETRATOS[clave];
   return n ? '<img src="../../img/director/recorte-' + String(n).padStart(2, "0") + '.webp" alt="' + PERSONAJES[clave].n + '">' : avatar(clave).replace(/<rect width="100" height="100"[^>]*\/>/, "");   // sin fondo de color, como los recortes
@@ -301,6 +379,35 @@ function retrato(clave) {
 function expresion(clave, tipo) {
   const n = RETRATOS[clave];
   return n ? '<img class="reac" src="../../img/director/' + tipo + '-' + String(n).padStart(2, "0") + '.webp" alt="' + PERSONAJES[clave].n + '">' : null;
+}
+// Vista del patio por la ventana: depende del presupuesto (de mejor a peor estado)
+const UMBRALES_PATIO = [68, 40, 25, 12];   // presupuesto ≥68: 1.º · ≥40: 2.º · ≥25: 3.º · ≥12: 4.º · menos: 5.º
+const PATIO_TEXTOS = ["El patio está impecable.", "Todo en orden, de momento.", "Se empieza a notar el desgaste.", "El centro se cae a trozos.", "Esto ya es una ruina."];
+const estadoPatio = p => { let k = 0; while (k < UMBRALES_PATIO.length && p < UMBRALES_PATIO[k]) k++; return k; };
+const urlPatio = k => "../../img/director/ventana-" + (k + 1) + ".webp?v=1";
+
+// Informe periódico: ?informe=4 (cada mes) o ?informe=12 (cada evaluación). Sin parámetro, no hay informes.
+const INFORME_CADA = (() => { const n = parseInt(new URLSearchParams(location.search).get("informe"), 10); return n > 0 ? n : 0; })();
+const MESES = ["septiembre", "octubre", "noviembre", "diciembre", "enero", "febrero", "marzo", "abril", "mayo"];
+// Frase de la jefa de estudios en el informe: por medidor, según suba, baje o esté en zona de riesgo
+const TITULARES = [
+  { baja: "El alumnado anda desanimado: en el patio se oyen más bostezos que balones.", sube: "El alumnado está de buen humor. Sospechosamente de buen humor.",
+    muyBajo: "Hay corrillos en el patio y pancartas a medio pintar. El alumnado está muy descontento.", muyAlto: "El alumnado te adora. Alguien ha propuesto ponerle tu nombre al instituto." },
+  { baja: "En la sala de profesores el café se acaba antes y las conversaciones se hacen más bajito.", sube: "El claustro respira: esta vez nadie ha dejado notas pasivo-agresivas en la fotocopiadora.",
+    muyBajo: "El claustro está al borde del motín: ya hay una lista de firmas y una tarta sospechosamente grande.", muyAlto: "El claustro está encantado. Tanto, que ya opina sobre cómo decorar tu despacho." },
+  { baja: "Han llegado más correos de las familias. Algunos, en mayúsculas.", sube: "Las familias están contentas: el grupo de WhatsApp lleva días sin audios de siete minutos.",
+    muyBajo: "Las familias se están organizando. Alguien ha alquilado un megáfono.", muyAlto: "La AMPA te trata como a un amigo de toda la vida. Te traen tortilla a la hora del café." },
+  { baja: "La administrativa mira las cuentas y suspira. Mucho.", sube: "Hay dinero en caja. La administrativa ha sonreído por primera vez en meses.",
+    muyBajo: "Las cuentas están en números rojos. Hasta las gomas de borrar se compran a plazos.", muyAlto: "Caja llena y edificio que cruje. Quizá convenga gastar algo." }
+];
+function titularInforme(med, previo, unidad) {
+  let k = -1, dist = 0;
+  med.forEach((v, i) => { const d = Math.max(25 - v, v - 75); if (d > dist) { dist = d; k = i; } });
+  if (k >= 0) return TITULARES[k][med[k] < 50 ? "muyBajo" : "muyAlto"];
+  let kk = 0, mx = -1;
+  med.forEach((v, i) => { const d = Math.abs(v - previo[i]); if (d > mx) { mx = d; kk = i; } });
+  if (mx < 3) return unidad.charAt(0).toUpperCase() + unidad.slice(1) + " tranquilo: nada que destacar. Disfrútalo mientras dure.";
+  return TITULARES[kk][med[kk] > previo[kk] ? "sube" : "baja"];
 }
 const ICONOS = [
   '<circle cx="12" cy="8" r="4"/><path d="M4 21 C4 13 20 13 20 21Z"/>',
@@ -312,9 +419,12 @@ const CLAVE = "cartas-director-v1";
 const $ = id => document.getElementById(id);
 const carta = $("carta"), papel = $("papel"), visita = $("visita"), sello = $("sello");
 let med, semana, flags, vistas, actual, bloqueado = true, fin, ronda = 0, record = 0, finTexto = null, esperaNueva = false;
+let hist = [], previo = [], patioActual = null, informeAbierto = false;
 try { record = parseInt(localStorage.getItem(CLAVE), 10) || 0; } catch (e) { /* sin almacenamiento */ }
 const esperar = (ms, r) => new Promise(ok => setTimeout(() => ok(r === ronda), ms));   // true si sigue siendo la misma ronda
 
+// Ventana: una imagen por estado, superpuestas; solo se ve la del estado actual
+$("ventana").innerHTML = PATIO_TEXTOS.map((t, k) => '<img src="' + urlPatio(k) + '" alt="" decoding="async">').join("");
 // Medidores
 $("medidores").innerHTML = NOMBRES.map((n, i) =>
   '<div class="med" id="m' + i + '" style="--col:' + COLORES[i] + '"><span class="punto" id="p' + i + '"></span>' +
@@ -329,7 +439,21 @@ function pintarMedidores() {
   });
   $("v-semana").textContent = "Curso " + (Math.floor(semana / SEMANAS_CURSO) + 1) + " · Semana " + (semana % SEMANAS_CURSO + 1);
   $("v-record").textContent = "Récord: " + record + " semanas";
+  pintarPatio();
 }
+function pintarPatio() {
+  const k = estadoPatio(med[3]);
+  [...$("ventana").children].forEach((im, j) => im.classList.toggle("v", j === k));
+  if (patioActual !== null && k !== patioActual) { const b = $("ver-ventana"); b.classList.remove("aviso"); void b.offsetWidth; b.classList.add("aviso"); }
+  patioActual = k;
+}
+function abrirVista() {
+  const k = estadoPatio(med[3]);
+  $("vg-img").src = urlPatio(k);
+  $("vg-texto").textContent = PATIO_TEXTOS[k] + " · Presupuesto " + med[3] + " de 100";
+  $("vista-grande").hidden = false; $("vg-cerrar").focus({ preventScroll: true });
+}
+function cerrarVista() { $("vista-grande").hidden = true; }
 function previa(lado) {
   const fx = lado ? actual[lado][2] : [0, 0, 0, 0];
   fx.forEach((v, i) => {
@@ -379,7 +503,7 @@ async function decidir(lado) {
   // Se estampa la decisión sobre la hoja y la visita reacciona
   sello.textContent = op[0]; sello.className = "sello " + (lado === "i" ? "no" : "si") + " puesto";
   $("c-pie").textContent = "Registrado · Semana " + (semana % SEMANAS_CURSO + 1);
-  med = aplicarEfectos(med, op[2]);
+  med = aplicarEfectos(med, op[2]); hist.push(med.slice());
   const f = lado === "i" ? actual.fi : actual.fd; if (f) flags[f] = true;
   const ex = expresion(actual.w, lado === "i" ? "enfadado" : "contento"); if (ex) visita.innerHTML = ex;
   semana++;
@@ -403,16 +527,53 @@ async function nuevaVisita() {
   abrirPuerta();
   reiniciar(visita, "sale");
   if (!(await esperar(500, r))) return;
-  if (finTexto) terminar(finTexto); else mostrarCarta();
+  if (finTexto) terminar(finTexto); else if (INFORME_CADA && semana % INFORME_CADA === 0) abrirInforme(); else mostrarCarta();
 }
 function terminar(texto) {
   PantallaJuego.mostrar({ tipo: "fin", titulo: "Fin del mandato",
     texto: [texto, "Has aguantado " + semana + " semanas (" + Math.floor(semana / SEMANAS_CURSO) + " cursos completos). Récord: " + record + "."],
     boton: "Nuevo mandato", alCerrar: nuevaPartida });
 }
+// Informe periódico: medidores, cambios desde el informe anterior, evolución y vista del patio
+function spark(serie, col) {
+  const W = 84, H = 26, n = serie.length;
+  const x = i => n < 2 ? W - 2 : 2 + i * (W - 4) / (n - 1), y = v => H - 2 - v * (H - 4) / 100;
+  const pts = serie.map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join(" ");
+  return '<svg class="spark" viewBox="0 0 ' + W + " " + H + '" aria-hidden="true"><line x1="0" x2="' + W + '" y1="' + y(50) + '" y2="' + y(50) +
+    '" stroke="#b9ab86" stroke-width="1" stroke-dasharray="2 3"/><polyline points="' + pts + '" fill="none" stroke="' + col +
+    '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="' + x(n - 1).toFixed(1) + '" cy="' + y(serie[n - 1]).toFixed(1) + '" r="2.8" fill="' + col + '"/></svg>';
+}
+function abrirInforme() {
+  const nInf = semana / INFORME_CADA, porCurso = SEMANAS_CURSO / INFORME_CADA;
+  const kc = (nInf - 1) % porCurso, curso = Math.floor((semana - 1) / SEMANAS_CURSO) + 1;
+  const ultimo = Number.isInteger(porCurso) && kc === porCurso - 1;
+  let titulo, unidad = "periodo";
+  if (INFORME_CADA === 4 && Number.isInteger(porCurso) && porCurso === MESES.length) { titulo = ultimo ? "Informe de fin de curso" : "Informe de " + MESES[kc]; unidad = "mes"; }
+  else if (INFORME_CADA === 12 && porCurso === 3) { titulo = ultimo ? "Informe de la 3.ª evaluación (fin de curso)" : "Informe de la " + (kc + 1) + ".ª evaluación"; unidad = "trimestre"; }
+  else titulo = "Informe n.º " + nInf;
+  $("inf-titulo").textContent = titulo;
+  $("inf-sub").textContent = "Curso " + curso + " · semanas " + (semana - INFORME_CADA + 1 - (curso - 1) * SEMANAS_CURSO) + " a " + (semana - (curso - 1) * SEMANAS_CURSO);
+  $("inf-filas").innerHTML = NOMBRES.map((nm, i) => {
+    const v = med[i], d = v - previo[i], riesgo = v <= 15 || v >= 85;
+    return '<div class="inf-fila' + (riesgo ? " alerta" : "") + '"><span class="inf-ic" style="--col:' + COLORES[i] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONOS[i] + '</svg></span>' +
+      '<div><div class="inf-nm"><b>' + nm + '</b><span>' + (riesgo ? "⚠ " : "") + v + '</span></div><div class="inf-barra"><i style="width:' + v + '%;background:' + COLORES[i] + '"></i><em style="left:' + previo[i] + '%"></em></div></div>' +
+      spark(hist.map(h => h[i]), COLORES[i]) +
+      '<span class="inf-d ' + (d > 0 ? "sube" : d < 0 ? "baja" : "igual") + '" aria-label="' + (d > 0 ? "sube " : d < 0 ? "baja " : "sin cambios ") + Math.abs(d) + '">' + (d > 0 ? "▲ +" : d < 0 ? "▼ −" : "= ") + Math.abs(d) + '</span></div>';
+  }).join("");
+  const k = estadoPatio(med[3]);
+  $("inf-img").src = urlPatio(k); $("inf-patio").textContent = PATIO_TEXTOS[k];
+  $("inf-nota").innerHTML = "<small>Nota de la jefa de estudios</small>" + titularInforme(med, previo, unidad);
+  previo = med.slice();
+  informeAbierto = true; $("informe").hidden = false; $("informe").scrollTop = 0; $("inf-seguir").focus({ preventScroll: true });
+}
+function seguirInforme() {
+  if (!informeAbierto) return;
+  informeAbierto = false; $("informe").hidden = true; mostrarCarta();
+}
 function nuevaPartida() {
   ronda++;
   med = [50, 50, 50, 50]; semana = 0; flags = {}; vistas = new Set(); fin = false;
+  hist = [med.slice()]; previo = med.slice(); patioActual = null; informeAbierto = false; $("informe").hidden = true; cerrarVista();
   finTexto = null; esperaNueva = false; $("consecuencia").textContent = ""; pintarMedidores(); mostrarCarta();
 }
 
@@ -441,8 +602,14 @@ carta.addEventListener("pointercancel", soltar);
 $("b-i").addEventListener("click", () => decidir("i"));
 $("b-d").addEventListener("click", () => decidir("d"));
 $("b-nueva").addEventListener("click", nuevaVisita);
+$("ver-ventana").addEventListener("click", abrirVista);
+$("vista-grande").addEventListener("click", cerrarVista);
+$("inf-ventana").addEventListener("click", abrirVista);
+$("inf-seguir").addEventListener("click", seguirInforme);
 document.addEventListener("keydown", e => {
+  if (!$("vista-grande").hidden) { if (e.key === "Escape" || e.key === "Enter" || e.key === " ") { e.preventDefault(); cerrarVista(); } return; }
   if (typeof PantallaJuego !== "undefined" && PantallaJuego.abierta) return;
+  if (informeAbierto) { if (e.key === "ArrowRight") seguirInforme(); return; }
   if (esperaNueva) { if (e.key === "ArrowRight" || e.key === "ArrowLeft") nuevaVisita(); return; }
   if (e.key === "ArrowLeft") decidir("i"); else if (e.key === "ArrowRight") decidir("d");
 });
