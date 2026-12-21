@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fusión de gominolas</title>
+<style>
+  :root { --tinta:#5a2a6e; --rosa:#ff3fb0; --crema:#fff7fd; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  html, body { height:100%; }
+  body { margin:0; font-family:"Trebuchet MS", Verdana, sans-serif; color:var(--tinta); overflow:hidden; user-select:none; -webkit-user-select:none;
+         background:
+           radial-gradient(ellipse at 15% 10%, #fff1fb 0, transparent 45%),
+           radial-gradient(ellipse at 85% 20%, #e4f1ff 0, transparent 50%),
+           radial-gradient(ellipse at 50% 100%, #ffe0ef 0, transparent 55%),
+           linear-gradient(160deg, #ffd3f1 0%, #d7cbff 45%, #bfe4ff 100%); }
+  /* Burbujas de fondo que flotan despacio */
+  .bokeh { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
+  .bokeh i { position:absolute; bottom:-120px; border-radius:50%; opacity:.55; animation:flota linear infinite;
+             background:radial-gradient(circle at 32% 28%, rgba(255,255,255,.95), rgba(255,255,255,.28) 32%, var(--c) 72%, rgba(255,255,255,0) 100%);
+             box-shadow:inset 0 0 18px rgba(255,255,255,.55); }
+  @keyframes flota { from { transform:translateY(0) translateX(0); } 50% { transform:translateY(-62vh) translateX(18px); } to { transform:translateY(-130vh) translateX(-10px); } }
+  #juego { position:relative; z-index:1; height:calc(100% - 44px); max-width:900px; margin:0 auto; padding:6px 10px 8px; display:flex; flex-direction:column; gap:6px; }
+  #barra { display:flex; align-items:center; gap:8px; justify-content:center; flex-wrap:nowrap; }
+  .panel { background:linear-gradient(rgba(255,255,255,.85), rgba(255,255,255,.5)); border:2px solid #fff; border-radius:18px; padding:4px 14px 5px; text-align:center; min-width:84px;
+           box-shadow:0 4px 0 rgba(160,90,200,.25), 0 8px 18px rgba(130,60,170,.18), inset 0 -3px 6px rgba(255,160,230,.25); }
+  .panel small { display:block; font:700 .66rem "Trebuchet MS", sans-serif; letter-spacing:.12em; text-transform:uppercase; color:#b25fcb; }
+  .panel b { display:block; font:900 1.55rem/1.05 "Trebuchet MS", sans-serif; color:#ff2fa0; text-shadow:0 2px 0 #fff, 0 3px 6px rgba(255,47,160,.3); font-variant-numeric:tabular-nums; }
+  #rec-p b { color:#7e3ff2; text-shadow:0 2px 0 #fff, 0 3px 6px rgba(126,63,242,.3); }
+  #pts.sube { animation:sube .3s ease-out; }
+  @keyframes sube { 40% { transform:scale(1.3); } }
+  #sig-p { padding:3px 12px 3px; min-width:76px; }
+  #sig { display:block; margin:-2px auto -4px; width:54px; height:54px; }
+  .btn { font:700 .8rem "Trebuchet MS", sans-serif; min-width:58px; padding:6px 8px 5px; border:0; border-radius:16px; background:linear-gradient(#fff,#ffe9f8); color:var(--tinta); cursor:pointer;
+         box-shadow:0 4px 0 #d9a3e6, 0 7px 14px rgba(130,60,170,.2); display:flex; flex-direction:column; align-items:center; gap:0; line-height:1.1; }
+  .btn span { font-size:1.15rem; }
+  .btn:active { transform:translateY(3px); box-shadow:0 1px 0 #d9a3e6; }
+  button:focus-visible { outline:3px solid #2a7be0; outline-offset:2px; }
+  #zona { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; }
+  #c { display:block; touch-action:none; cursor:grab; filter:drop-shadow(0 14px 22px rgba(120,50,160,.25)); transition:filter .8s; }
+  #c.fin { filter:grayscale(.85) brightness(.92) drop-shadow(0 14px 22px rgba(60,40,80,.3)); cursor:default; }
+  @media (max-width:520px) { .panel { min-width:64px; padding:3px 8px 4px; } .panel b { font-size:1.25rem; } .btn { min-width:48px; font-size:.7rem; } #barra { gap:5px; } }
+  @media (prefers-reduced-motion:reduce) { .bokeh i { animation:none; } }
+</style>
+<link rel="stylesheet" href="../../marco-juego.css">
+<script src="../../pantalla-juego.js"></script>
+</head>
+<body>
+<nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
+<div class="marco-hueco" aria-hidden="true"></div>
+<div class="bokeh" aria-hidden="true" id="bokeh"></div>
+<main id="juego">
+  <header id="barra">
+    <div class="panel"><small>Puntos</small><b id="pts">0</b></div>
+    <div class="panel" id="rec-p"><small>Récord</small><b id="rec">0</b></div>
+    <div class="panel" id="sig-p"><small>Siguiente</small><canvas id="sig" width="96" height="96"></canvas></div>
+    <button class="btn" id="b-reiniciar" title="Empezar de nuevo"><span>⟳</span>Reiniciar</button>
+    <button class="btn" id="b-sonido" title="Sonido"><span>🔊</span>Sonido</button>
+  </header>
+  <div id="zona"><canvas id="c" aria-label="Tarro de gominolas: suelta gominolas iguales para fusionarlas"></canvas></div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const TITULO = "Fusión de gominolas";
+
+/* ============================ Constantes ============================ */
+const W = 600, H = 840;                        // tamaño lógico del lienzo
+const L = 50, R = 550, B = 735, RC = 64;       // tarro: paredes, suelo y radio de las esquinas de abajo
+const TOPJ = 128, HOLDY = 68, LINE = 192;     // borde del cristal, altura de la gominola que sostienes y línea de peligro
+const G = 2300;                                // gravedad (px/s²)
+const RADIOS = [17, 24, 32, 40, 50, 61, 73, 86, 100, 114, 130];
+const PUNTOS = [1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66];
+const COLORES = ["#ff5fc8", "#ff9a1f", "#ffe91a", "#8dff1f", "#1fe08a", "#19d9ff", "#3f7bff", "#a24dff", "#ff2fa0", "#ff3b3b", "#ffc928"];
+const NOMBRES = ["Chicle", "Naranja", "Limón", "Lima", "Menta", "Hielo", "Arándano", "Uva", "Frambuesa", "Cereza", "Reina"];
+const SEMITONOS = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 19];
+const PIEZAS_ENTRADA = [0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 4];   // las que pueden caer desde arriba
+
+/* ============================ Datos guardados ============================ */
+let datos = { rec: 0, mudo: false };
+try { const d = JSON.parse(localStorage.getItem("gominolas.v1") || "null"); if (d) datos = Object.assign(datos, d); } catch (e) { /* sin almacenamiento */ }
+function guardar() { try { localStorage.setItem("gominolas.v1", JSON.stringify(datos)); } catch (e) { /* nada */ } }
+
+/* ============================ Utilidades de color ============================ */
+function rgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+function mezcla(a, b, t) { const A = rgb(a), Bc = rgb(b); return "rgb(" + A.map((v, i) => Math.round(v + (Bc[i] - v) * t)).join(",") + ")"; }
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function semilla(n) { let s = n * 9301 + 49297; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+
+/* ============================ Sonido sintetizado ============================ */
+let ac = null;
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (ac.state === "suspended") ac.resume(); return ac; }
+function tono(f, d, tipo, v, t0, f2) {
+  if (datos.mudo) return; const a = audio(); if (!a) return;
+  const t = a.currentTime + (t0 || 0), o = a.createOscillator(), g = a.createGain();
+  o.type = tipo; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .03);
+}
+const nota = s => 262 * Math.pow(2, s / 12);
+const sonSuelta = () => tono(520, .09, "sine", .13, 0, 300);
+const sonGolpe = v => { const f = 150 + Math.random() * 60; tono(f, .07, "sine", clamp(v / 2400, .02, .13), 0, f * .6); };
+function sonFusion(lv, combo) {
+  const f = nota(SEMITONOS[Math.min(lv, 10)]);
+  tono(f, .26, "sine", .2, 0, f * 1.3); tono(f * 2, .18, "triangle", .07, .04); tono(f * 3, .1, "sine", .03, .07);
+  if (combo > 1) for (let i = 0; i < Math.min(combo, 5); i++) tono(nota(SEMITONOS[Math.min(lv, 10)] + 4 + i * 3) * 2, .12, "triangle", .06, .09 + i * .06);
+}
+const sonReina = () => [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => tono(nota(s) * 1.5, .3, "triangle", .1, i * .09));
+const sonFin = () => [7, 4, 2, -3].forEach((s, i) => tono(nota(s), .34, "sawtooth", .07, i * .2));
+const sonAviso = () => tono(880, .09, "square", .04, 0, 660);
+
+/* ============================ Lienzo y escala ============================ */
+const cv = $("c"), cx = cv.getContext("2d");
+let K = 1, CS = 1;                 // K = píxeles de pantalla por unidad lógica; CS = unidades CSS por unidad lógica
+const sprites = {}, PAD = RADIOS.map(r => Math.ceil(r * .26) + 5);
+let capaFondo = null, capaFrente = null;
+
+function ajustar() {
+  const z = $("zona"), w = z.clientWidth, h = z.clientHeight;
+  CS = Math.max(.2, Math.min(w / W, h / H));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  cv.style.width = Math.floor(W * CS) + "px"; cv.style.height = Math.floor(H * CS) + "px";
+  K = CS * dpr; cv.width = Math.round(W * K); cv.height = Math.round(H * K);
+  for (const k in sprites) delete sprites[k];
+  crearCapas(); pintarSiguiente();
+}
+
+/* ============================ Aspecto de las gominolas ============================ */
+function elipse(g, x, y, rx, ry, rot) { g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, 7); }
+
+function dibujarCuerpo(g, lv, r) {
+  const c = COLORES[lv], luz = mezcla(c, "#ffffff", .62), claro = mezcla(c, "#ffffff", .28), osc = mezcla(c, "#40003a", .36), mosc = mezcla(c, "#40003a", .18);
+  // Cuerpo de gelatina: más claro en el centro (la luz lo atraviesa) y más oscuro y saturado en el borde
+  let gr = g.createRadialGradient(-r * .12, -r * .16, r * .04, 0, r * .04, r * 1.02);
+  gr.addColorStop(0, luz); gr.addColorStop(.38, claro); gr.addColorStop(.78, c); gr.addColorStop(1, osc);
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+  g.save(); g.beginPath(); g.arc(0, 0, r - .5, 0, 7); g.clip();
+  // Resplandor interior abajo: la luz que atraviesa la gelatina
+  gr = g.createRadialGradient(r * .08, r * .62, 0, r * .08, r * .62, r * .78);
+  gr.addColorStop(0, mezcla(c, "#ffffff", .78)); gr.addColorStop(.5, "rgba(255,255,255,.18)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.globalAlpha = .62; g.fillStyle = gr; g.fillRect(-r, -r, 2 * r, 2 * r); g.globalAlpha = 1;
+  // Sombra suave arriba a la derecha para dar volumen
+  gr = g.createRadialGradient(r * .45, -r * .4, 0, r * .45, -r * .4, r * .9);
+  gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+  // Azúcar
+  const al = semilla(lv + 3), n = Math.floor(r * .55);
+  for (let i = 0; i < n; i++) {
+    const a = al() * 6.283, d = Math.sqrt(al()) * r * .9, s = (.5 + al() * 1.1) * (r > 40 ? 1.3 : 1);
+    g.fillStyle = "rgba(255,255,255," + (.3 + al() * .45) + ")"; g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, s, 0, 7); g.fill();
+  }
+  g.restore();
+  // Borde: línea oscura y un reborde claro justo dentro
+  const lw = Math.max(1.6, r * .05);
+  g.lineWidth = lw; g.strokeStyle = mosc; g.beginPath(); g.arc(0, 0, r - lw / 2, 0, 7); g.stroke();
+  g.lineWidth = Math.max(1, r * .035); g.strokeStyle = "rgba(255,255,255,.3)"; g.beginPath(); g.arc(0, 0, r - lw - r * .03, 0, 7); g.stroke();
+  // Brillo grande de arriba a la izquierda
+  g.save(); g.translate(-r * .4, -r * .5); g.rotate(-.72);
+  gr = g.createLinearGradient(-r * .4, 0, r * .4, 0); gr.addColorStop(0, "rgba(255,255,255,.98)"); gr.addColorStop(1, "rgba(255,255,255,.12)");
+  g.fillStyle = gr; elipse(g, 0, 0, r * .36, r * .15); g.fill(); g.restore();
+  g.fillStyle = "rgba(255,255,255,.9)"; g.beginPath(); g.arc(-r * .7, -r * .12, Math.max(1.4, r * .065), 0, 7); g.fill();
+  g.fillStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.arc(-r * .62, r * .05, Math.max(1, r * .035), 0, 7); g.fill();
+  // Luz de rebote abajo a la derecha
+  g.lineCap = "round"; g.lineWidth = Math.max(1.6, r * .07); g.strokeStyle = "rgba(255,255,255,.42)";
+  g.beginPath(); g.arc(0, 0, r * .84, .2 * Math.PI, .5 * Math.PI); g.stroke();
+}
+
+function estrella4(g, x, y, R, rot) {
+  g.beginPath();
+  for (let i = 0; i < 8; i++) { const a = rot + i * Math.PI / 4, rr = i % 2 ? R * .26 : R; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  g.closePath();
+}
+
+function accesorio(g, lv, r) {
+  if (lv === 2) {                                    // brote de hoja
+    g.save(); g.translate(r * .04, -r * .96);
+    g.strokeStyle = "#1d8f3c"; g.lineWidth = Math.max(1.4, r * .05); g.lineCap = "round"; g.beginPath(); g.moveTo(0, r * .1); g.quadraticCurveTo(-r * .03, -r * .1, r * .04, -r * .2); g.stroke();
+    for (const s of [-1, 1]) {
+      g.save(); g.translate(r * .04, -r * .2); g.rotate(s * .75 - .1);
+      const gr = g.createLinearGradient(0, 0, 0, -r * .36); gr.addColorStop(0, "#1fbf4a"); gr.addColorStop(1, "#8dff5a");
+      g.fillStyle = gr; g.strokeStyle = "#1d8f3c"; g.lineWidth = Math.max(1, r * .035);
+      g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-r * .2, -r * .2, 0, -r * .38); g.quadraticCurveTo(r * .2, -r * .2, 0, 0); g.fill(); g.stroke(); g.restore();
+    }
+    g.restore();
+  } else if (lv === 4) {                             // lazo
+    g.save(); g.translate(r * .56, -r * .7); g.rotate(.5);
+    for (const s of [-1, 1]) {
+      const gr = g.createLinearGradient(0, 0, s * r * .34, 0); gr.addColorStop(0, "#ffffff"); gr.addColorStop(1, "#ffd1ee");
+      g.fillStyle = gr; g.strokeStyle = "#e08ac4"; g.lineWidth = Math.max(1, r * .03);
+      g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(s * r * .22, -r * .26, s * r * .36, -r * .12); g.quadraticCurveTo(s * r * .42, r * .02, s * r * .36, r * .14); g.quadraticCurveTo(s * r * .22, r * .26, 0, 0); g.fill(); g.stroke();
+    }
+    g.fillStyle = "#ff6fc6"; g.strokeStyle = "#e08ac4"; g.beginPath(); g.arc(0, 0, r * .085, 0, 7); g.fill(); g.stroke(); g.restore();
+  } else if (lv === 6) {                             // estrellita brillante
+    g.save(); g.shadowColor = "rgba(255,255,255,.9)"; g.shadowBlur = r * .12; g.fillStyle = "#fff";
+    estrella4(g, r * .56, -r * .5, r * .22, 0); g.fill(); estrella4(g, r * .78, -r * .27, r * .1, .3); g.fill(); g.restore();
+  } else if (lv === 10) {                            // corona
+    g.save(); g.translate(0, -r * .98);
+    const w = r * .46, h = r * .4, gr = g.createLinearGradient(0, -h, 0, r * .06); gr.addColorStop(0, "#fff7a8"); gr.addColorStop(.5, "#ffd23a"); gr.addColorStop(1, "#e6900f");
+    g.fillStyle = gr; g.strokeStyle = "#b96a00"; g.lineWidth = Math.max(1.4, r * .03); g.lineJoin = "round";
+    g.beginPath(); g.moveTo(-w, r * .06); g.lineTo(-w, -h * .55); g.lineTo(-w * .5, -h * .15); g.lineTo(0, -h); g.lineTo(w * .5, -h * .15); g.lineTo(w, -h * .55); g.lineTo(w, r * .06);
+    g.quadraticCurveTo(0, r * .13, -w, r * .06); g.closePath(); g.fill(); g.stroke();
+    for (const [x, y, col] of [[-w * .55, -h * .02, "#ff3b7a"], [0, -h * .05, "#3fa0ff"], [w * .55, -h * .02, "#3be08a"]]) { g.fillStyle = col; g.beginPath(); g.arc(x, y, r * .05, 0, 7); g.fill(); g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 1; g.stroke(); }
+    for (const [x, y] of [[-w, -h * .55], [0, -h], [w, -h * .55]]) { g.fillStyle = "#fff6b0"; g.beginPath(); g.arc(x, y, r * .05, 0, 7); g.fill(); g.strokeStyle = "#b96a00"; g.stroke(); }
+    g.restore();
+  }
+}
+
+function crearSprite(lv) {
+  const r = RADIOS[lv], p = PAD[lv], lado = Math.ceil(2 * (r + p) * K), c = document.createElement("canvas");
+  c.width = c.height = lado; const g = c.getContext("2d");
+  g.scale(lado / (2 * (r + p)), lado / (2 * (r + p))); g.translate(r + p, r + p);
+  dibujarCuerpo(g, lv, r); c._p = p; return c;
+}
+const sprite = lv => sprites[lv] || (sprites[lv] = crearSprite(lv));
+
+// Cara: ojos con brillos que miran, mejillas y boca según el humor
+function cara(g, r, lv, m) {
+  const ex = r * .31, ey = -r * .02, er = Math.max(2.6, r * (lv < 3 ? .16 : .13));
+  const tinta = "#34123f";
+  g.save(); g.lineCap = "round";
+  g.fillStyle = "rgba(255,70,130,.34)"; elipse(g, -r * .55, r * .27, r * .15, r * .09); g.fill(); elipse(g, r * .55, r * .27, r * .15, r * .09); g.fill();
+  const feliz = m.humor === "feliz", asombro = m.humor === "o", triste = m.humor === "triste", cerrado = m.bl > .5;
+  for (const s of [-1, 1]) {
+    const x = s * ex, y = ey;
+    if (feliz || cerrado || triste) {
+      g.strokeStyle = tinta; g.lineWidth = Math.max(1.7, r * .06); g.beginPath();
+      if (feliz) g.arc(x, y + er * .55, er * .95, Math.PI * 1.1, Math.PI * 1.9);
+      else if (triste) { g.moveTo(x - er * s * -.9, y - er * .1); g.quadraticCurveTo(x, y + er * .9, x + er * s * -.9 * -1, y + er * .2); }
+      else { g.moveTo(x - er, y + er * .1); g.quadraticCurveTo(x, y + er * .75, x + er, y + er * .1); }
+      g.stroke();
+    } else {
+      const k = asombro ? 1.2 : 1, ox = x + m.lx * er * .3, oy = y + m.ly * er * .3;
+      g.fillStyle = tinta; elipse(g, ox, oy, er * .94 * k, er * 1.14 * k); g.fill();
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(ox - er * .34, oy - er * .42, er * .4, 0, 7); g.fill(); g.beginPath(); g.arc(ox + er * .3, oy + er * .34, er * .19, 0, 7); g.fill();
+    }
+  }
+  const my = r * .3, mw = r * .2;
+  g.strokeStyle = tinta; g.lineWidth = Math.max(1.7, r * .055);
+  if (feliz) {
+    g.fillStyle = "#4a1238"; g.beginPath(); g.moveTo(-mw, my - mw * .12); g.quadraticCurveTo(0, my - mw * .05, mw, my - mw * .12); g.quadraticCurveTo(mw * .8, my + mw * 1.15, 0, my + mw * 1.15); g.quadraticCurveTo(-mw * .8, my + mw * 1.15, -mw, my - mw * .12); g.fill();
+    g.fillStyle = "#ff7aa8"; elipse(g, 0, my + mw * .88, mw * .5, mw * .28); g.fill();
+  } else if (asombro) {
+    g.fillStyle = "#4a1238"; elipse(g, 0, my + mw * .3, mw * .42, mw * .58); g.fill(); g.fillStyle = "#ff7aa8"; elipse(g, 0, my + mw * .55, mw * .26, mw * .2); g.fill();
+  } else if (triste) {
+    g.beginPath(); g.moveTo(-mw * .8, my + mw * .55); g.quadraticCurveTo(0, my - mw * .35, mw * .8, my + mw * .55); g.stroke();
+  } else {
+    g.beginPath(); g.moveTo(-mw * .8, my); g.quadraticCurveTo(0, my + mw * 1.05, mw * .8, my); g.stroke();
+  }
+  g.restore();
+}
+
+/* Dibuja una gominola completa (cuerpo + cara + adorno) con su deformación */
+function pintarBola(g, b, esc) {
+  const p = sprite(b.lv), r = b.r, pad = p._p, e = (b.pop || 1) * (esc || 1);
+  const sq = clamp(b.sq + (b.estira || 0), -.3, .3);
+  g.save(); g.translate(b.x, b.y); g.rotate(b.tilt || 0); g.scale((1 + sq) * e, (1 - sq * 1.1) * e);
+  g.drawImage(p, -(r + pad), -(r + pad), 2 * (r + pad), 2 * (r + pad));
+  cara(g, r, b.lv, b); accesorio(g, b.lv, r);
+  g.restore();
+}
+
+/* ============================ Tarro de cristal ============================ */
+function trazoTarro(g, off, cerrar) {
+  g.beginPath(); g.moveTo(L - off, TOPJ); g.lineTo(L - off, B - RC); g.arc(L + RC, B - RC, RC + off, Math.PI, Math.PI / 2, true);
+  g.lineTo(R - RC, B + off); g.arc(R - RC, B - RC, RC + off, Math.PI / 2, 0, true); g.lineTo(R + off, TOPJ);
+  if (cerrar) g.closePath();
+}
+
+function crearCapas() {
+  const mk = () => { const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height; const g = c.getContext("2d"); g.scale(K, K); return [c, g]; };
+  let g; [capaFondo, g] = mk();
+  // Sombra y peana de caramelo
+  let gr = g.createRadialGradient(W / 2, B + 38, 10, W / 2, B + 38, 300); gr.addColorStop(0, "rgba(110,40,150,.34)"); gr.addColorStop(1, "rgba(110,40,150,0)");
+  g.fillStyle = gr; g.save(); g.translate(0, B + 38); g.scale(1, .09); g.translate(0, -(B + 38)); g.beginPath(); g.arc(W / 2, B + 38, 300, 0, 7); g.fill(); g.restore();
+  // Interior del tarro: tinte rosado translúcido con rayas de caramelo muy suaves
+  g.save(); trazoTarro(g, 0, true); g.clip();
+  gr = g.createLinearGradient(0, TOPJ, 0, B); gr.addColorStop(0, "rgba(255,255,255,.46)"); gr.addColorStop(.7, "rgba(255,238,252,.3)"); gr.addColorStop(1, "rgba(255,170,230,.34)");
+  g.fillStyle = gr; g.fillRect(L - 20, TOPJ - 10, R - L + 40, B - TOPJ + 40);
+  g.fillStyle = "rgba(255,255,255,.1)";
+  for (let x = -H; x < W + H; x += 64) { g.beginPath(); g.moveTo(x, TOPJ); g.lineTo(x + 28, TOPJ); g.lineTo(x + 28 - (B - TOPJ) * .6, B); g.lineTo(x - (B - TOPJ) * .6, B); g.fill(); }
+  gr = g.createRadialGradient(W / 2, B - 40, 20, W / 2, B - 40, 330); gr.addColorStop(0, "rgba(255,120,210,.22)"); gr.addColorStop(1, "rgba(255,120,210,0)");
+  g.fillStyle = gr; g.fillRect(L, TOPJ, R - L, B - TOPJ + 20);
+  g.restore();
+
+  [capaFrente, g] = mk();
+  // Peana (plato)
+  gr = g.createLinearGradient(0, B + 6, 0, B + 40); gr.addColorStop(0, "#fff"); gr.addColorStop(.35, "#ffd3f0"); gr.addColorStop(1, "#e98fd2");
+  g.fillStyle = gr; g.beginPath(); g.roundRect(L - 34, B + 8, R - L + 68, 32, 16); g.fill();
+  g.strokeStyle = "rgba(190,80,170,.5)"; g.lineWidth = 2; g.stroke();
+  g.fillStyle = "rgba(255,255,255,.8)"; g.beginPath(); g.roundRect(L - 20, B + 11, R - L + 40, 6, 3); g.fill();
+  // Cristal: pared gruesa con degradado
+  trazoTarro(g, 8, false); gr = g.createLinearGradient(L - 16, 0, R + 16, 0);
+  gr.addColorStop(0, "rgba(255,255,255,.95)"); gr.addColorStop(.12, "rgba(206,224,255,.7)"); gr.addColorStop(.5, "rgba(220,210,255,.55)"); gr.addColorStop(.88, "rgba(206,224,255,.7)"); gr.addColorStop(1, "rgba(255,255,255,.95)");
+  g.strokeStyle = gr; g.lineWidth = 16; g.lineJoin = "round"; g.stroke();
+  trazoTarro(g, 0, false); g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 2.5; g.stroke();
+  trazoTarro(g, 16, false); g.strokeStyle = "rgba(150,110,210,.4)"; g.lineWidth = 2; g.stroke();
+  // Reflejos largos en las paredes
+  g.lineCap = "round"; g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 5; g.beginPath(); g.moveTo(L - 5, TOPJ + 34); g.lineTo(L - 5, B - RC - 70); g.stroke();
+  g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.7)"; g.beginPath(); g.moveTo(L - 5, B - RC - 40); g.lineTo(L - 5, B - RC - 22); g.stroke();
+  g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 4; g.beginPath(); g.moveTo(R + 5, TOPJ + 40); g.lineTo(R + 5, B - RC - 90); g.stroke();
+  g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 4; g.beginPath(); g.arc(L + RC, B - RC, RC + 5, Math.PI * .78, Math.PI * .98); g.stroke();
+  // Labios del borde
+  for (const x of [L - 8, R + 8]) {
+    const lg = g.createLinearGradient(x - 18, 0, x + 18, 0); lg.addColorStop(0, "rgba(255,255,255,.95)"); lg.addColorStop(.5, "rgba(228,214,255,.9)"); lg.addColorStop(1, "rgba(255,255,255,.95)");
+    g.fillStyle = lg; g.strokeStyle = "rgba(150,110,210,.45)"; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x - 19, TOPJ - 9, 38, 17, 8); g.fill(); g.stroke();
+  }
+  // Destello diagonal sobre el cristal frontal
+  g.save(); trazoTarro(g, 0, true); g.clip();
+  gr = g.createLinearGradient(L, 0, L + 200, 0); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(.5, "rgba(255,255,255,.17)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr; g.beginPath(); g.moveTo(L + 70, TOPJ); g.lineTo(L + 250, TOPJ); g.lineTo(L + 60, B + 20); g.lineTo(L - 120, B + 20); g.fill();
+  g.fillStyle = "rgba(255,255,255,.09)"; g.beginPath(); g.moveTo(L + 290, TOPJ); g.lineTo(L + 330, TOPJ); g.lineTo(L + 130, B + 20); g.lineTo(L + 90, B + 20); g.fill();
+  g.restore();
+}
+
+/* ============================ Estado del juego ============================ */
+let bolas = [], parts = [], textos = [], anillos = [];
+let puntos = 0, estado = "inicio", cur = null, sig = 0, esperaT = 0, xObj = W / 2, shake = 0, overT = 0, finT = 0;
+let combo = 0, comboT = 0, nivelMax = 0, aviso = 0, tiempo = 0, impactoFrame = 0;
+const teclas = {};
+
+function crearBola(lv, x, y) {
+  return { lv, r: RADIOS[lv], m: RADIOS[lv] * RADIOS[lv], x, y, px: x, py: y, vx: 0, vy: 0, sq: 0, sqv: 0, estira: 0, tilt: 0, pop: .3, popv: 0, edad: 0,
+           bl: 0, blT: rnd(1, 4), lx: 0, ly: 0, lxO: 0, lyO: 0, lT: rnd(1, 3), humor: "sonrisa", humorT: 0, sobre: false, muerta: false };
+}
+const nuevaPieza = () => PIEZAS_ENTRADA[Math.floor(Math.random() * PIEZAS_ENTRADA.length)];
+
+function pintarSiguiente() {
+  const c = $("sig"), g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+  const r = RADIOS[sig], dr = 18 + sig * 3.2, f = dr / r;
+  g.save(); g.translate(48, 52); g.scale(f, f); g.translate(-48, -52);
+  pintarBola(g, { lv: sig, r, x: 48, y: 52, sq: 0, estira: 0, tilt: 0, bl: 0, lx: 0, ly: .5, humor: "sonrisa", pop: 1 }, 1); g.restore();
+}
+
+function reiniciar() {
+  PantallaJuego.cerrar();
+  bolas = []; parts = []; textos = []; anillos = []; puntos = 0; combo = 0; comboT = 0; overT = 0; finT = 0; nivelMax = 0; aviso = 0; shake = 0;
+  cv.classList.remove("fin");
+  sig = nuevaPieza(); cur = crearBola(nuevaPieza(), xObj, HOLDY); estado = "jugando"; esperaT = 0;
+  pintarSiguiente(); pintarPuntos(true);
+}
+
+function pintarPuntos(sinAnim) {
+  const e = $("pts"); e.textContent = puntos.toLocaleString("es-ES");
+  if (!sinAnim) { e.classList.remove("sube"); void e.offsetWidth; e.classList.add("sube"); }
+  $("rec").textContent = Math.max(datos.rec, puntos).toLocaleString("es-ES");
+}
+
+function soltar() {
+  if (estado !== "jugando" || !cur || esperaT > 0) return;
+  const b = cur; b.x = clamp(xObj, L + b.r, R - b.r); b.px = b.x; b.y = HOLDY; b.py = b.y; b.vy = 60; b.edad = 0; b.suelta = true; b.humor = "o"; b.humorT = .5;
+  bolas.push(b); cur = null; esperaT = .5; sonSuelta(); audio();
+}
+
+/* ============================ Física (posiciones, subpasos) ============================ */
+function paso(dt) {
+  const SUB = 4, h = dt / SUB;
+  for (let s = 0; s < SUB; s++) {
+    for (const b of bolas) { b.vy += G * h; b.vx *= .9992; b.vy *= .9992; b.px = b.x; b.py = b.y; b.x += b.vx * h; b.y += b.vy * h; }
+    const contactos = [];
+    for (let it = 0; it < 5; it++) {
+      const primera = it === 0;
+      for (let i = 0; i < bolas.length; i++) {
+        const a = bolas[i];
+        for (let j = i + 1; j < bolas.length; j++) {
+          const c = bolas[j], dx = a.x - c.x, dy = a.y - c.y, mn = a.r + c.r;
+          if (Math.abs(dx) > mn || Math.abs(dy) > mn) continue;
+          const d2 = dx * dx + dy * dy; if (d2 >= mn * mn) continue;
+          const d = Math.sqrt(d2) || .001, nx = dx / d, ny = dy / d, ov = mn - d, ma = a.m, mc = c.m, t = ma + mc;
+          if (primera) contactos.push({ a, c, nx, ny, vn: -((a.vx - c.vx) * nx + (a.vy - c.vy) * ny) });
+          a.x += nx * ov * mc / t; a.y += ny * ov * mc / t; c.x -= nx * ov * ma / t; c.y -= ny * ov * ma / t;
+        }
+      }
+      for (const b of bolas) {
+        const r = b.r;
+        if (b.x < L + RC && b.y > B - RC) {                                   // esquina redondeada izquierda
+          const cx0 = L + RC, cy0 = B - RC, dx = b.x - cx0, dy = b.y - cy0, d = Math.hypot(dx, dy), mx = RC - r;
+          if (d > mx) { const nx = -dx / d, ny = -dy / d; if (primera) contactos.push({ a: b, c: null, nx, ny, vn: -(b.vx * nx + b.vy * ny) }); b.x = cx0 + dx / d * mx; b.y = cy0 + dy / d * mx; }
+        } else if (b.x > R - RC && b.y > B - RC) {                            // esquina derecha
+          const cx0 = R - RC, cy0 = B - RC, dx = b.x - cx0, dy = b.y - cy0, d = Math.hypot(dx, dy), mx = RC - r;
+          if (d > mx) { const nx = -dx / d, ny = -dy / d; if (primera) contactos.push({ a: b, c: null, nx, ny, vn: -(b.vx * nx + b.vy * ny) }); b.x = cx0 + dx / d * mx; b.y = cy0 + dy / d * mx; }
+        } else {
+          if (b.x - r < L) { if (primera) contactos.push({ a: b, c: null, nx: 1, ny: 0, vn: -b.vx }); b.x = L + r; }
+          else if (b.x + r > R) { if (primera) contactos.push({ a: b, c: null, nx: -1, ny: 0, vn: b.vx }); b.x = R - r; }
+          if (b.y + r > B) { if (primera) contactos.push({ a: b, c: null, nx: 0, ny: -1, vn: b.vy }); b.y = B - r; }
+        }
+      }
+      if (primera) paso.cont = contactos;
+    }
+    for (const b of bolas) { b.vx = (b.x - b.px) / h; b.vy = (b.y - b.py) / h; }
+    // Rebote suave, rozamiento y reacción de gelatina en los contactos
+    for (const k of paso.cont || []) {
+      const { a, c, nx, ny } = k, vn = k.vn;
+      if (vn > 110) {
+        const e = .2;
+        if (c) { const t = a.m + c.m; a.vx += nx * vn * e * c.m / t; a.vy += ny * vn * e * c.m / t; c.vx -= nx * vn * e * a.m / t; c.vy -= ny * vn * e * a.m / t; }
+        else { a.vx += nx * vn * e; a.vy += ny * vn * e; }
+        const q = clamp(vn * .0032, 0, 1.5); a.sqv += q * (nx * nx < .5 ? 1 : -1); if (c) c.sqv += q * (nx * nx < .5 ? 1 : -1);
+        if (vn > impactoFrame) impactoFrame = vn;
+      }
+      const tx = -ny, ty = nx;
+      if (c) { const vr = (a.vx - c.vx) * tx + (a.vy - c.vy) * ty, f = vr * .1, t = a.m + c.m; a.vx -= tx * f * c.m / t; a.vy -= ty * f * c.m / t; c.vx += tx * f * a.m / t; c.vy += ty * f * a.m / t; }
+      else { const vr = a.vx * tx + a.vy * ty; a.vx -= tx * vr * .06; a.vy -= ty * vr * .06; }
+    }
+    for (const b of bolas) { if (b.vx * b.vx + b.vy * b.vy < 600) { b.vx *= .55; b.vy *= .55; } }
+  }
+}
+
+/* ============================ Fusiones y efectos ============================ */
+function fusionar() {
+  let hecho = false;
+  for (let i = 0; i < bolas.length; i++) {
+    const a = bolas[i]; if (a.muerta) continue;
+    for (let j = i + 1; j < bolas.length; j++) {
+      const c = bolas[j]; if (c.muerta || c.lv !== a.lv) continue;
+      const d = Math.hypot(a.x - c.x, a.y - c.y); if (d > a.r + c.r + 2.5) continue;
+      a.muerta = c.muerta = true; hecho = true;
+      const x = (a.x * a.m + c.x * c.m) / (a.m + c.m), y = (a.y * a.m + c.y * c.m) / (a.m + c.m);
+      combo = comboT > 0 ? combo + 1 : 1; comboT = .8;
+      if (a.lv === 10) { reina(x, y); break; }
+      const lv = a.lv + 1, n = crearBola(lv, x, y);
+      n.vx = (a.vx + c.vx) / 2; n.vy = (a.vy + c.vy) / 2 - 90; n.humor = "feliz"; n.humorT = 1.1; n.popv = 3; n.suelta = true; n.edad = 1;
+      bolas.push(n);
+      const gana = PUNTOS[lv] * (combo > 1 ? combo : 1); puntos += gana; nivelMax = Math.max(nivelMax, lv);
+      efectosFusion(x, y, lv, gana);
+      for (const o of bolas) {                                         // onda de choque que empuja a las vecinas
+        if (o.muerta || o === n) continue; const dx = o.x - x, dy = o.y - y, dd = Math.hypot(dx, dy) || 1, al = n.r * 1.9 + o.r;
+        if (dd < al) { const f = (1 - dd / al) * 330 * (1 + lv * .05); o.vx += dx / dd * f; o.vy += dy / dd * f * (dy < 0 ? .5 : 1); o.sqv += .5; }
+      }
+      sonFusion(lv, combo); pintarPuntos();
+      break;
+    }
+  }
+  if (hecho) bolas = bolas.filter(b => !b.muerta);
+}
+
+function efectosFusion(x, y, lv, gana) {
+  const col = COLORES[lv], n = 10 + lv * 3;
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, 6.283), v = rnd(120, 340 + lv * 30);
+    parts.push({ t: "est", x: x + Math.cos(a) * RADIOS[lv] * .5, y: y + Math.sin(a) * RADIOS[lv] * .5, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, vida: rnd(.5, 1), max: 1, s: rnd(5, 9 + lv * 1.2), rot: rnd(0, 3), col: i % 3 ? "#ffffff" : col, g: 380 });
+  }
+  for (let i = 0; i < 6 + lv; i++) {
+    const a = rnd(0, 6.283), v = rnd(140, 380);
+    parts.push({ t: "gota", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 140, vida: rnd(.55, 1.1), max: 1, s: rnd(3, 6.5 + lv * .4), col, g: 1500 });
+  }
+  anillos.push({ x, y, r: RADIOS[lv] * .6, vida: .45, max: .45, col, ancho: 5 + lv * .6 });
+  anillos.push({ x, y, r: RADIOS[lv] * .3, vida: .3, max: .3, col: "#ffffff", ancho: 3 });
+  textos.push({ x, y: y - RADIOS[lv] - 6, txt: "+" + gana, vida: 1.1, max: 1.1, col: col, s: 26 + lv * 2.2 });
+  if (combo > 1) textos.push({ x, y: y - RADIOS[lv] - 40 - lv * 2, txt: "¡Combo ×" + combo + "!", vida: 1.3, max: 1.3, col: "#ff2fa0", s: 22 + Math.min(combo, 6) * 3 });
+  shake = Math.max(shake, 2 + lv * .9);
+}
+
+function reina(x, y) {
+  puntos += 500; pintarPuntos(); sonReina(); shake = 16; combo = 0;
+  const cols = COLORES;
+  for (let i = 0; i < 110; i++) {
+    const a = rnd(0, 6.283), v = rnd(180, 760);
+    parts.push({ t: i % 4 ? "est" : "gota", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 260, vida: rnd(1, 2), max: 2, s: rnd(5, 12), rot: rnd(0, 3), col: cols[i % cols.length], g: 700 });
+  }
+  for (let k = 0; k < 4; k++) anillos.push({ x, y, r: 30 + k * 18, vida: .6 + k * .12, max: .6 + k * .12, col: cols[(k * 3) % 11], ancho: 9 });
+  textos.push({ x: W / 2, y: y - 90, txt: "¡GOMINOLA REINA!", vida: 2.2, max: 2.2, col: "#ff2fa0", s: 44 });
+  textos.push({ x: W / 2, y: y - 40, txt: "+500", vida: 2, max: 2, col: "#ffb000", s: 34 });
+}
+
+/* ============================ Actualización ============================ */
+function actualizar(dt) {
+  tiempo += dt;
+  if (shake > 0) shake = Math.max(0, shake - dt * 28);
+  if (comboT > 0) { comboT -= dt; if (comboT <= 0) combo = 0; }
+  if (estado === "jugando" || estado === "fin") {
+    impactoFrame = 0; paso(dt); fusionar();
+    if (impactoFrame > 200) sonGolpe(impactoFrame);
+  }
+  for (const b of bolas) {
+    b.edad += dt;
+    b.sqv += (-300 * b.sq - 15 * b.sqv) * dt; b.sq = clamp(b.sq + b.sqv * dt, -.3, .3);
+    b.popv += (280 * (1 - b.pop) - 15 * b.popv) * dt; b.pop += b.popv * dt;
+    b.estira += ((b.vy > 300 && !b.apoyada ? -clamp((b.vy - 300) / 9000, 0, .13) : 0) - b.estira) * Math.min(1, dt * 14);
+    b.tilt += (clamp(b.vx / 2600, -.28, .28) - b.tilt) * Math.min(1, dt * 8);
+    animarCara(b, dt);
+    if (estado === "fin") b.humor = "triste";
+    else if (b.humorT > 0) { b.humorT -= dt; b.humor = b.humorT > 0 ? b.humor : "sonrisa"; }
+    else if (b.sobre) b.humor = "o"; else if (b.vy > 520) b.humor = "o"; else b.humor = "sonrisa";
+  }
+  if (estado === "jugando") {
+    if (cur) {
+      if (teclas.ArrowLeft) xObj -= 430 * dt; if (teclas.ArrowRight) xObj += 430 * dt;
+      xObj = clamp(xObj, L + cur.r, R - cur.r);
+      cur.x += (xObj - cur.x) * Math.min(1, dt * 22); cur.y = HOLDY + Math.sin(tiempo * 3) * 3; cur.tilt = clamp((xObj - cur.x) / 60, -.25, .25);
+      cur.sqv += (-300 * cur.sq - 15 * cur.sqv) * dt; cur.sq = clamp(cur.sq + cur.sqv * dt, -.3, .3) + Math.sin(tiempo * 3) * .0008;
+      cur.popv += (280 * (1 - cur.pop) - 15 * cur.popv) * dt; cur.pop += cur.popv * dt; cur.lx = 0; cur.ly = 1; cur.humor = "sonrisa";
+      animarCara(cur, dt, true);
+    } else if (esperaT > 0) {
+      esperaT -= dt;
+      if (esperaT <= 0) { cur = crearBola(sig, xObj, HOLDY); sig = nuevaPieza(); pintarSiguiente(); }
+    }
+    // Línea de peligro
+    let max = 0;
+    for (const b of bolas) { b.sobre = b.edad > 1.1 && b.y - b.r < LINE && b.vx * b.vx + b.vy * b.vy < 5000; if (b.sobre) max = 1; }
+    if (max) { overT += dt; aviso += dt; if (Math.floor(aviso * 3) !== Math.floor((aviso - dt) * 3)) sonAviso(); } else { overT = Math.max(0, overT - dt * 2); aviso = 0; }
+    if (overT > 2.6) terminar();
+  } else if (estado === "fin") {
+    finT += dt;
+    if (finT > 1.4 && !PantallaJuego.abierta && !terminar.mostrada) { terminar.mostrada = true; mostrarFin(); }
+  }
+  // Partículas
+  for (const p of parts) { p.vida -= dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .992; if (p.rot !== undefined) p.rot += dt * 3; }
+  parts = parts.filter(p => p.vida > 0 && p.y < H + 40);
+  for (const a of anillos) { a.vida -= dt; a.r += dt * (260 - (a.max - a.vida) * 200); }
+  anillos = anillos.filter(a => a.vida > 0);
+  for (const t of textos) { t.vida -= dt; t.y -= dt * 38; }
+  textos = textos.filter(t => t.vida > 0);
+}
+
+function animarCara(b, dt, mira) {
+  b.blT -= dt; if (b.blT < 0) { b.bl = 1; b.blT = rnd(2, 5); }
+  if (b.bl > 0) b.bl = Math.max(0, b.bl - dt * 7);
+  if (!mira) { b.lT -= dt; if (b.lT < 0) { b.lT = rnd(1, 3.5); b.lxO = rnd(-1, 1); b.lyO = rnd(-.6, .8); } b.lx += (b.lxO - b.lx) * Math.min(1, dt * 6); b.ly += (b.lyO - b.ly) * Math.min(1, dt * 6); }
+}
+
+function terminar() {
+  if (estado === "fin") return;
+  estado = "fin"; finT = 0; terminar.mostrada = false; cv.classList.add("fin"); sonFin(); shake = 8; cur = null;
+  const nuevo = puntos > datos.rec; if (nuevo) { datos.rec = puntos; guardar(); } terminar.nuevo = nuevo; pintarPuntos(true);
+}
+function mostrarFin() {
+  PantallaJuego.mostrar({ titulo: terminar.nuevo ? "¡Nuevo récord!" : "¡Se llenó el tarro!",
+    texto: ["Has conseguido " + puntos.toLocaleString("es-ES") + " puntos y has llegado a la gominola de " + NOMBRES[nivelMax].toLowerCase() + ".", terminar.nuevo ? "Es tu mejor marca. ¿Puedes superarla?" : "Tu récord es de " + datos.rec.toLocaleString("es-ES") + " puntos."],
+    boton: "Jugar otra vez", alCerrar: reiniciar, boton2: "Ver el tarro", alCerrar2: () => {} });
+}
+
+/* ============================ Dibujo ============================ */
+function dibujar() {
+  const g = cx; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+  g.setTransform(K, 0, 0, K, 0, 0);
+  const sx = shake ? rnd(-shake, shake) : 0, sy = shake ? rnd(-shake, shake) : 0;
+  g.save(); g.translate(sx, sy);
+  g.drawImage(capaFondo, 0, 0, W, H);
+  // Línea de peligro
+  const peligro = overT > 0, par = peligro ? .5 + .5 * Math.sin(tiempo * 12) : 0;
+  g.save(); g.setLineDash([14, 12]); g.lineCap = "round"; g.lineWidth = 4; g.strokeStyle = peligro ? "rgba(255,40,90," + (.45 + .5 * par) + ")" : "rgba(255,255,255,.75)";
+  g.beginPath(); g.moveTo(L + 8, LINE); g.lineTo(R - 8, LINE); g.stroke(); g.restore();
+  if (peligro) { g.font = "900 22px 'Trebuchet MS', sans-serif"; g.textAlign = "center"; g.fillStyle = "rgba(255,40,90," + (.5 + .5 * par) + ")"; g.strokeStyle = "#fff"; g.lineWidth = 5; g.strokeText("¡CUIDADO!", W / 2, LINE - 12); g.fillText("¡CUIDADO!", W / 2, LINE - 12); }
+  // Guía de caída
+  if (cur && estado === "jugando") {
+    let ys = B - cur.r; const x = clamp(xObj, L + cur.r, R - cur.r);
+    for (const b of bolas) { const dx = Math.abs(b.x - x), mn = b.r + cur.r; if (dx < mn) ys = Math.min(ys, b.y - Math.sqrt(mn * mn - dx * dx)); }
+    g.save(); g.setLineDash([2, 14]); g.lineCap = "round"; g.lineWidth = 5; g.strokeStyle = mezcla(COLORES[cur.lv], "#ffffff", .15); g.globalAlpha = .75;
+    g.beginPath(); g.moveTo(x, cur.y + cur.r); g.lineTo(x, ys - cur.r * .8); g.stroke(); g.restore();
+    g.save(); g.globalAlpha = .28; pintarBola(g, { lv: cur.lv, r: cur.r, x, y: ys, sq: 0, estira: 0, tilt: 0, bl: 0, lx: 0, ly: 1, humor: "sonrisa", pop: 1 }, 1); g.restore();
+  }
+  // Auras de las gominolas especiales
+  for (const b of bolas) if (b.lv >= 9) {
+    const pul = .5 + .5 * Math.sin(tiempo * 4 + b.x), rr = b.r * (1.25 + pul * .08), gr = g.createRadialGradient(b.x, b.y, b.r * .8, b.x, b.y, rr);
+    gr.addColorStop(0, b.lv === 10 ? "rgba(255,225,90,.55)" : "rgba(255,80,80,.35)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.beginPath(); g.arc(b.x, b.y, rr, 0, 7); g.fill();
+  }
+  for (const b of bolas) pintarBola(g, b);
+  if (cur) pintarBola(g, cur);
+  // Partículas
+  for (const p of parts) {
+    const a = clamp(p.vida / .5, 0, 1);
+    if (p.t === "est") { g.save(); g.globalAlpha = a; g.fillStyle = p.col; g.shadowColor = p.col; g.shadowBlur = 6; estrella4(g, p.x, p.y, p.s * (.5 + .5 * a), p.rot); g.fill(); g.restore(); }
+    else { g.save(); g.globalAlpha = a; const gr = g.createRadialGradient(p.x - p.s * .3, p.y - p.s * .3, 0, p.x, p.y, p.s); gr.addColorStop(0, "#fff"); gr.addColorStop(.4, p.col); gr.addColorStop(1, mezcla(p.col, "#40003a", .3)); g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, p.s, 0, 7); g.fill(); g.restore(); }
+  }
+  for (const a of anillos) { g.save(); g.globalAlpha = clamp(a.vida / a.max, 0, 1) * .85; g.strokeStyle = a.col; g.lineWidth = a.ancho * (a.vida / a.max); g.beginPath(); g.arc(a.x, a.y, a.r, 0, 7); g.stroke(); g.restore(); }
+  g.drawImage(capaFrente, 0, 0, W, H);
+  // Textos flotantes
+  g.textAlign = "center"; g.lineJoin = "round";
+  for (const t of textos) {
+    const k = t.vida / t.max, esc = k > .85 ? 1 + (k - .85) * 3 : 1;
+    g.save(); g.globalAlpha = clamp(k * 2, 0, 1); g.translate(t.x, t.y); g.scale(esc, esc); g.font = "900 " + t.s + "px 'Trebuchet MS', sans-serif";
+    g.lineWidth = Math.max(5, t.s * .24); g.strokeStyle = "#fff"; g.strokeText(t.txt, 0, 0);
+    g.lineWidth = 2; g.strokeStyle = "rgba(90,30,110,.55)"; g.fillStyle = t.col; g.fillText(t.txt, 0, 0); g.strokeText(t.txt, 0, 0); g.restore();
+  }
+  g.restore();
+  // Cadena de evolución, abajo
+  const y0 = H - 40, x0 = 62, dx = (W - 2 * x0) / 10;
+  g.fillStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.roundRect(26, y0 - 33, W - 52, 66, 33); g.fill(); g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 2; g.stroke();
+  for (let i = 0; i < 11; i++) {
+    const rr = 8 + i * 1.35, f = rr / RADIOS[i], p = sprite(i), pad = p._p, x = x0 + i * dx;
+    g.save(); g.translate(x, y0); g.scale(f, f);
+    if (i <= nivelMax && estado !== "inicio") { g.shadowColor = COLORES[i]; g.shadowBlur = 14 / f; }
+    g.drawImage(p, -(RADIOS[i] + pad), -(RADIOS[i] + pad), 2 * (RADIOS[i] + pad), 2 * (RADIOS[i] + pad)); cara(g, RADIOS[i], i, { bl: 0, lx: 0, ly: 0, humor: "sonrisa" }); accesorio(g, i, RADIOS[i]); g.restore();
+    if (i < 10) { g.fillStyle = "rgba(160,90,200,.7)"; g.font = "700 14px 'Trebuchet MS', sans-serif"; g.textAlign = "center"; g.fillText("›", x + dx / 2, y0 + 5); }
+  }
+}
+
+/* ============================ Bucle y entrada ============================ */
+let ultimo = 0;
+function bucle(t) {
+  const dt = Math.min(.033, (t - ultimo) / 1000 || .016); ultimo = t;
+  actualizar(dt); dibujar(); requestAnimationFrame(bucle);
+}
+
+function posX(ev) { const r = cv.getBoundingClientRect(); return (ev.clientX - r.left) / r.width * W; }
+cv.addEventListener("pointermove", ev => { if (estado === "jugando") xObj = posX(ev); });
+cv.addEventListener("pointerdown", ev => { audio(); if (estado === "jugando") { xObj = posX(ev); try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* nada */ } } });
+cv.addEventListener("pointerup", ev => { if (estado === "jugando" && !PantallaJuego.abierta) { xObj = posX(ev); soltar(); } });
+window.addEventListener("keydown", e => {
+  if (PantallaJuego.abierta) return;
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") { teclas[e.key] = true; e.preventDefault(); }
+  if (e.key === " " || e.key === "ArrowDown" || e.key === "Enter") { e.preventDefault(); if (!e.repeat) soltar(); }
+});
+window.addEventListener("keyup", e => { teclas[e.key] = false; });
+window.addEventListener("resize", ajustar);
+window.addEventListener("orientationchange", () => setTimeout(ajustar, 200));
+$("b-reiniciar").addEventListener("click", () => { if (estado === "inicio") return; reiniciar(); });
+function pintarSonido() { $("b-sonido").innerHTML = "<span>" + (datos.mudo ? "🔇" : "🔊") + "</span>" + (datos.mudo ? "Mudo" : "Sonido"); }
+$("b-sonido").addEventListener("click", () => { datos.mudo = !datos.mudo; guardar(); pintarSonido(); if (!datos.mudo) sonSuelta(); });
+
+// Burbujas de fondo
+(function () {
+  const cols = ["#ffa6e6", "#b9a2ff", "#9fd8ff", "#fff3a6", "#a6ffd6"], b = $("bokeh");
+  for (let i = 0; i < 16; i++) { const e = document.createElement("i"), s = 40 + Math.random() * 120; e.style.cssText = "left:" + Math.random() * 100 + "%;width:" + s + "px;height:" + s + "px;--c:" + cols[i % 5] + ";animation-duration:" + (28 + Math.random() * 40) + "s;animation-delay:-" + Math.random() * 60 + "s"; b.appendChild(e); }
+})();
+
+pintarSonido(); ajustar(); sig = nuevaPieza(); pintarSiguiente(); pintarPuntos(true);
+requestAnimationFrame(bucle);
+window.__gom = { terminar,  get bolas() { return bolas; }, crearBola, set nivelMax(v) { nivelMax = v; }, get estado() { return estado; }, soltar, reiniciar, get puntos() { return puntos; }, setCur(lv) { if (cur) { cur = crearBola(lv, cur.x, HOLDY); } }, xObj(x) { xObj = x; } };
+PantallaJuego.mostrar({ titulo: TITULO, texto: ["Mueve la gominola por arriba y suéltala dentro del tarro: con el ratón, con el dedo o con las flechas y la barra espaciadora.",
+  "Cuando dos gominolas iguales se tocan, se fusionan en otra más grande. ¡Encadena fusiones para conseguir combos!",
+  "Si el montón pasa la línea de arriba durante demasiado tiempo, se acaba la partida. Intenta llegar a la gominola reina."], boton: "Jugar", alCerrar: reiniciar });
+</script>
+</body>
+</html>
