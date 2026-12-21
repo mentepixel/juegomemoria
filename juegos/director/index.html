@@ -245,6 +245,7 @@ const FINALES = [
 ];
 
 const PERSONAJES = {
+  jefe:       { n: "Jefe de estudios",            piel: "#e8b48f", pelo: "#555555", e: "corto",  ropa: "#6d597a", fondo: "#fbd38d", g: 1, corbata: 1 },
   jefa:       { n: "Jefa de estudios",          piel: "#e8b48f", pelo: "#3b2a20", e: "mono",   ropa: "#2a9d8f", fondo: "#fbd38d", g: 1 },
   conserje:   { n: "Conserje",                  piel: "#c68863", pelo: "#8a8a8a", e: "corto",  ropa: "#e4572e", fondo: "#bde0fe" },
   ampa:       { n: "Presidenta de la AMPA",     piel: "#f1c9a5", pelo: "#b5651d", e: "rizado", ropa: "#f2b134", fondo: "#cdb4db" },
@@ -285,34 +286,34 @@ const MAZO = [
   c("jefa", "Tenemos un dilema con la excursión de fin de trimestre de 1º de ESO: el alumnado quiere parque de atracciones; el profesorado, museo.", "Parque", "Montaña rusa para todos. La jefa de estudios baja con otro peinado.", [8, -4, 2, -7], "Museo", "Cultura, silencio y un alumno despidiéndose de los dinosaurios como si fuera un funeral.", [-4, 6, 1, -2]),
   c("conserje", "Alguien ha pintado un grafiti enorme en la fachada. Es bueno y tiene más seguidores que la cuenta del instituto.", "Borrarlo", "La fachada, otra vez gris. El artista anuncia una gira por los baños.", [-9, 3, 2, -3], "Dejarlo", "Ya es la foto oficial del centro. El artista pide derechos de imagen.", [6, -2, -3, 0], { a: 1, fd: "grafiti" }),
   c("delegado", "Hemos decidido por unanimidad una «huelga de lápices caídos». El próximo miércoles, relax total.", "Denegar", "Al final los lápices sí caen… pero por todo el pasillo.", [-7, 4, 1, 0], "Conceder", "Un día de paz. El jueves, todo el mundo todo el mundo vuelve a recordar para qué sirve un lápiz.", [6, -6, 2, 0]),
-  c("mates", "Una alumna ha resuelto un problema de matemáticas «imposible». Le hemos prometido, como premio, que le convaliden todos los exámenes de mates de este curso.", "Diploma.", "Diploma enmarcado y una foto con los profes. Con mirada de «esto no queda así» incluida.", [1, 3, 1, -1], "Exámenes aprobados", "Aprobado. Aparecen un montón de alumnos que «también sabían la solución». La cola va de tu despacho al patio.", [-7, -4, 3, 0], { a: 1 }),
+  c("mates", "Una alumna ha resuelto un problema de matemáticas «imposible». Le hemos prometido, como premio, que le convaliden todos los exámenes de mates de este curso.", "Diploma.", "La alumna se lleva un diploma enmarcado y una foto con los profes. Con mirada de «esto no queda así» incluida.", [1, 3, 1, -1], "Exámenes aprobados", "Aprobado. Aparecen un montón de alumnos que «también sabían la solución». La cola va de tu despacho al patio.", [-4, -4, 3, 0], { a: 1 }),
   c("edfisica", "Torneo de baloncesto entre clases. 4.º B asegura que el árbitro está comprado.", "Sin árbitro", "Torneo anárquico: se pita por votación y alguien llora en el banquillo.", [1, -6, -3, 3], "Pagar árbitro", "Torneo glorioso. 4.º B pide revisión con VAR: un móvil en una escoba.", [6, 3, 2, -8], { a: 1 }),
   c("alumna", "El huerto ha dado 200 tomates. Un alumno quiere venderlos por internet; otro, usarlos de munición.", "Regalarlos", "Todo el barrio con tomates. Cuatro alumnos, con la sudadera manchada.", [3, 3, 8, -1], "Venderlos", "Mercadillo con cartel: «tomates de autor». Recaudación modesta.", [4, 0, 4, 9], { a: 1, r: "huerto" }),
   c("concejal", "Me han llegado quejas vecinales por el humo de la paella de la AMPA. Hay quien asegura que su casa huele a chiringuito desde hace tres días. Me veo obligado a preguntar si teníais los permisos en regla...", "Ignorar quejas", "El ayuntamiento anota la queja vecinal... esperemos que con letra muy pequeña.", [0, 0, -8, 3], "Disculparse", "Pastel de disculpas y paz. Por lo menos, de momento.", [0, 0, 5, -4], { a: 1, r: "paella" }),
   c("jefa", "Un profesor pide cambiar su horario para llevar a su hijo al médico. El alumnado aprovecha: «¿Y los exámenes?»", "Denegar", "El horario sigue igual. El ánimo, bajo tierra.", [-2, -12, 0, 0], "Aceptar", "Todo se reorganiza. Los exámenes, no: buen intento.", [1, 10, 1, 0]),
   c("ampa", "Una familia exige reunión urgente: su hijo ha suspendido. Dicen que el examen era injusto y que Mercurio estaba retrógrado.", "Aplazar", "La reunión sigue pendiente. Mercurio, también.", [0, 3, -9, 0], "Atender", "Una hora de reunión, un café frío y un horóscopo para el profesor.", [0, -4, 8, 0], { a: 1 }),
   c("inspector", "Inspección pide actualizar el plan de convivencia. Un alumno propone: «No empezar guerras por grupos de WhatsApp».", "Mínimo", "Plan entregado con prisas. La norma de WhatsApp se cuela en el anexo.", [-3, -2, -3, 6], "Hacerlo bien", "Plan trabajado por todos, con una sección sobre emojis de calavera.", [5, -8, 5, -2]),
-  c("periodista", "Un periodista pregunta por la nota media del centro. El delegado dice que bajaría si contaran los lunes.", "Esquivar", "Respuesta digna de político. Titular: «La dirección no sabe, no contesta».", [0, 3, -6, 0], "Dar datos", "Transparencia total. Gusta a unos, pica a otros y los lunes siguen sin contar.", [1, -2, 7, 0], { a: 1 }),
+  c("periodista", "Me ha llegado el rumor de que la nota media del centro está por los suelos. Y de que bajaría aún mas si contaran los exámenes hechos los lunes. ¿Alguna declaración al respecto?", "Sin comentarios.", "Respuesta digna de político. Titular de mañana: «La dirección no sabe, no contesta».", [0, 3, -6, 0], "Dar datos", "Transparencia total. Gusta a unos y molesta a otros, pero los lunes siguen sin contar.", [1, -2, 7, 0], { a: 1 }),
   c("alumno", "Nos ha llegado el rumor de que la cantina plantea un menú saludable. Por si acaso, hemos recogido firmas para que las patatas fritas se queden.", "Menú Saludable", "Fruta en todas las bandejas. Las patatas fritas se llevan de contrabando en los estuches.", [-5, 3, 7, -3], "Patatas Fritas", "Récord de ventas y manchas de grasa en todos los exámenes del trimestre.", [5, -2, -10, 6], { a: 1 }),
   c("concejal", "Los vecinos quieren usar el pabellón los fines de semana. El alumnado pregunta si pueden quedarse a dormir.", "Rechazar", "El pabellón descansa. Alguien deja un saco de dormir como protesta.", [0, 2, -3, -1], "Aceptar", "El pabellón vive, el alquiler entra y los sacos de dormir, también.", [1, -4, 4, 10], { a: 1 }),
-  c("conserje", "Hay 17 sudaderas negras olvidadas. Todas iguales; nadie reconoce la suya.", "Regalar", "Moda «sudadera misteriosa»: medio instituto de negro y orgulloso.", [3, 0, 3, 0], "Mercadillo", "Pocas ventas y muchas discusiones: «¡Esa es la mía, tiene un hilo suelto!»", [1, 0, 1, 6], { a: 1 }),
-  c("orienta", "Los alumnos están muy estresados últimamente. Proponen una semana sin exámenes.", "Mantener exámenes", "Los nervios siguen aumentando… en la cafetería se reparten tazas de tila para todos.", [-9, 5, 2, 0], "De acuerdo.", "Menos nervios y un calendario hecho trizas. Los profesores se plantean proporner una semana sin alumnado.", [7, -8, 3, 0], { a: 1 }),
+  c("conserje", "Hay 17 sudaderas negras olvidadas en objetos perdidos. Todas iguales; nadie reconoce la suya. ¿Qué hacemos con ellas? Sugiero un mercadillo a la hora del patio.", "Sortear", "Moda «sudadera misteriosa»: medio instituto de negro y orgulloso.", [3, 0, 3, 0], "Mercadillo", "Pocas ventas y muchas discusiones: «¡Esa es la mía, tiene un hilo suelto!»", [1, 0, 1, 6], { a: 1 }),
+  c("orienta", "Los alumnos están muy estresados últimamente. Proponen una semana sin exámenes.", "Mantener exámenes", "Los nervios siguen aumentando… en la cafetería se reparten tazas de tila para todos.", [-9, 5, 2, 0], "De acuerdo.", "Menos nervios y un calendario hecho trizas. Los profesores se plantean proponer una semana sin alumnado.", [7, -8, 3, 0], { a: 1 }),
   c("biblio", "Nos donan 300 libros de 1974. Algunos aún llevan el precio en pesetas.", "Rechazar", "Los libros se van a otra biblioteca. Un alumno llora por una enciclopedia.", [-3, 0, -3, 0], "Aceptar", "Estanterías llenas, estornudos por la alergia y un concurso: «Adivina cuántas pesetas costó».", [2, 4, 3, -1], { a: 1 }),
   c("alumna", "Pensamos que es buena idea tener una radio escolar.", "No", "Los alumnos organizan un recreo silencioso de protesta. Los profesores empiezan a preocuparse porque nadie habla. Silencio en el recreo… roto por un rumor persistente.", [-8, 3, 0, 3], "Sí", "Su primer programa: «Lo que de verdad pasa en la sala de profesores». Música, noticias y una pifia en directo que se oye hasta en Secretaría.", [7, -6, -3, -6], { a: 2, fd: "radio" }),
-  c("informatico", "Alguien ha instalado un videojuego en todos los ordenadores del aula.", "Sancionar", "Ordenadores limpios, ánimos por los suelos y un alumno llorando en silencio.", [-9, 5, 0, 0], "Torneo", "Torneo en el recreo con normas claras. Gana la profe de mates (sorpresa).", [6, -4, 1, 0], { a: 1 }),
+  c("informatico", "Alguien ha instalado un videojuego en todos los ordenadores del aula. Propongo un torneo y, si se descubre quién ha sido, un aprobado de por vida en competencia digital.", "Sancionar", "Ordenadores limpios, ánimos por los suelos y un alumno llorando en silencio.", [-9, 5, 0, 0], "Torneo", "Torneo en el recreo con normas claras y éxito de participación. Gana la profe de mates (sorpresa).", [6, -4, 1, 0], { a: 1 }),
   c("alumna", "¿Podemos hacer un concierto en el patio el viernes? Nosotros nos encargamos de todo, lo juro.", "No", "El viernes será como siempre. Con un suspiro colectivo.", [-8, 3, 0, 0], "Sí", "Guitarras, aplausos y una queja vecinal en forma de villancico. Además de un cristal roto y dos altavoces que nadie recuerda haber visto.", [7, -4, 2, -5]),
   c("mates", "Propongo exámenes con calculadora… y con cabeza.", "Rechazar", "El alumnado sigue sumando a mano. La calculadora llora en un cajón.", [-3, -6, 0, 0], "Aprobar", "Menos cuentas y más razonamiento. Un alumno entrega: «La calculadora decidió por mí».", [3, 8, 1, 0], { a: 1 }),
   c("edfisica", "El sol del mediodía convierte el patio en un horno. Un alumno no puede correr los martes por «motivos de agenda».", "Aguantar", "Alumnado cocido al sol y un justificante firmado por «la agenda».", [-8, 0, -4, 3], "Toldos", "Sombra para todos. El alumno de la agenda ya corre los martes.", [5, 4, 3, -12], { a: 1 }),
   c("jefa", "Curso de formación gratuito por la tarde para todo el claustro.", "Descartar", "El claustro respira y desconfía.", [-1, 6, 0, 0], "Apuntar", "Formación, ideas nuevas y ojeras de otro planeta.", [1, -8, 0, 4]),
   c("ampa", "Mercadillo solidario de libros usados en el patio.", "Rechazar", "Los libros acaban en cajas. El AMPA, en pie de guerra tranquila.", [-4, 0, -9, 0], "Organizar", "Libros que cambian de manos… y tres que vuelven con un «te lo presto».", [2, 0, 9, 6]),
   c("inspector", "Auditoría energética: si ahorras, hay premio.", "Ignorar", "La factura sigue su camino con alegría.", [0, 3, 0, -7], "Ahorrar", "Luces apagadas, gorros en clase y un termómetro con voz de ultratumba.", [-6, -4, -3, 12], { a: 1 }),
-  c("concejal", "¿Pintar la fachada o plantar árboles en el patio? El alumnado propone gastar el dinero en una máquina de pizzas.", "Pintar", "Fachada nueva, patio de cemento y la máquina sigue siendo un sueño.", [0, 3, 5, -7], "Árboles", "Sombra, pájaros y hojas. La máquina de pizzas se queda en el mural.", [5, 0, 3, -6]),
+  c("concejal", "Tenemos que decidir: pintar la fachada o plantar árboles en el patio. El presupuestos no da para las dos cosas. Y lo de la máquina de pizzas que piden los alumnos.... será broma ¿verdad?", "Pintar", "Fachada nueva, patio de cemento y la máquina sigue siendo un sueño.", [0, 3, 5, -7], "Árboles", "Sombra, pájaros y hojas. La máquina de pizzas se queda en el mural.", [5, 0, 3, -6]),
   c("delegado", "Un alumno ha creado una cuenta que puntúa los chistes del profesorado. Ya tiene 2.000 seguidores.", "Cerrarla", "La cuenta renace como «Chistes oficiales de Secretaría».", [-7, 5, 1, 0], "Dejarla", "El profesorado mejora sus chistes… y reclama derechos de autor.", [6, -8, -2, 0], { a: 2 }),
-  c("jefa", "Hemos descubierto un mercado negro de apuntes. Y de algún que otro examen. Los de Física se venden a precio de oro. Hay que desmantelarlo ya.", "Regularlo", "Si no puedes con tus enemigos, únete a ellos. Fotocopiadora oficial y precio regulado. Los apuntes de Física, a precio de ganga… y además con IVA.", [6, -4, 2, 6], "Prohibirlo", "El mercado se traslada a otro lugar. Los apuntes pasan a venderse en clave: «¿Tienes el tema 7?» y un guiño.", [-3, 4, 2, 0], { a: 2 }),
+  c("jefa", "Hemos descubierto un mercado negro de apuntes y de algún que otro examen. Los de Física se venden a precio de oro. Hay que desmantelarlo ya.", "Regularlo", "Si no puedes con tus enemigos, únete a ellos. Fotocopiadora oficial y precio regulado. Los apuntes de Física, a precio de ganga… y además con IVA.", [6, -4, 2, 6], "Prohibirlo", "El mercado se traslada a otro lugar. Los apuntes pasan a venderse en clave: «¿Tienes el tema 7?» y un guiño.", [-3, 4, 2, 0], { a: 2 }),
   c("mates", "Un alumno entrega el examen en blanco. Por detrás: «La verdadera respuesta está en tu corazón».", "Suspender", "Recurso de alzada firmado con corazoncitos.", [-6, 4, -4, 0], "Aprobar", "Poesía 1, Matemáticas 0. La semana siguiente llegan 12 exámenes en verso.", [5, -6, 2, 0], { a: 2 }),
   c("conserje", "Han cambiado los carteles: el laboratorio es ahora Hogwarts y el despacho de dirección, Mordor.", "Restaurar", "Los carteles vuelven. El despacho, en secreto, sigue siendo Mordor.", [-5, 3, 1, -1], "Dejarlos", "Las visitas se hacen fotos en Mordor. Tú sales con cara de anillo.", [5, -2, -4, 3], { a: 2 }),
-  c("orienta", "Un alumno quiere dejar los estudios para ser influencer. Tiene 17 seguidores, pero mucha fe.", "Disuadirlo", "Sigue con fe. Ahora llama «contenido» a sus deberes.", [-5, 2, 4, 0], "Apoyarlo", "Primer vídeo: «Un día en el insti». 17 likes y un comentario de la jefa de estudios.", [5, -2, -6, 0], { a: 2 }),
-  c("ampa", "Las familias piden prohibir el reguetón en las actividades escolares. El alumnado amenaza con independizarse.", "Prohibirlo", "El alumnado funda la República Independiente del Patio.", [-9, 3, 6, 0], "Mediar", "Una tarde de pasodobles y un corrillo secreto con auriculares.", [1, -2, -6, -1], { a: 2 }),
+  c("orienta", "Tengo un alumno que quiere dejar los estudios para ser influencer. Tiene 17 seguidores, pero mucha fe. Lo veo triunfando.", "Disuadirlo", "Sigue con su carrera. Con fe pero sin respaldo. Ahora llama «contenido» a sus deberes.", [-5, 2, 4, 0], "Apoyarlo", "Primer vídeo: «Un día en el insti». 17 likes y un comentario de la jefa de estudios.", [5, -2, -6, 0], { a: 2 }),
+  c("ampa", "Las familias creemos que se debe prohibir el reguetón en las actividades escolares.", "Prohibirlo", "El alumnado funda la República Independiente del patio y amenaza con independizarse.", [-9, 3, 6, 0], "Mediar", "Una tarde de pasodobles y un corrillo secreto con auriculares.", [1, -2, -6, -1], { a: 2 }),
   c("informatico", "Alguien ha puesto en todos los ordenadores, de fondo de pantalla, una foto tuya Sales cabeceando en una reunión... pero no está tan mal. Demuestra iniciativa y dominio de la tecnología. ¿Hacemos la vista gorda?", "Investigar", "Culpable: un tal «Anónimo». Pruebas: ninguna. Risas: todas.", [-3, 5, 0, -2], "Dejarla", "La foto se hace viral. Te piden pósters para venderlos en la cantina.", [5, -2, -5, 6], { a: 2 }),
   c("alumna", "Estamos a tope de exámenes y nos caemos de sueño. Queremos una máquina de bebidas energéticas. En plan, para aguantar despiertos todo el día.", "No", "El instituto sigue siendo aburrido, que es lo que quiere el profesorado.", [-7, 5, 2, 0], "Sí", "El instituto no se convierte todo el día en una rave tal y como los profesores temían. Solamente durante diez minutos en el recreo. Y termina cuando suena el timbre.", [7, -8, -6, 7], { a: 2 }),
   c("inspector", "Ha llegado una denuncia anónima: alguien pone notas al profesorado en Google Maps.", "Ignorar", "La nota media del claustro: 4,3 estrellas y «buen café».", [-2, 4, -3, 0], "Investigar", "La reseña de cinco estrellas era del conserje. Con foto.", [1, -4, 2, -1], { a: 2 }),
@@ -320,6 +321,10 @@ const MAZO = [
   c("conserje", "El artista del grafiti pide pintar también el gimnasio. A cambio, promete no tocar el despacho de dirección.", "No", "El gimnasio sigue gris. El despacho amanece con un bigote.", [-6, 2, -3, 0], "Sí", "Gimnasio espectacular. El despacho amanece con un bigote «a modo de firma».", [5, 3, 1, -2], { a: 1, r: "grafiti" }),
   c("delegado", "Con los móviles permitidos, el patio está en silencio. Piden cargadores en el recreo… y un enchufe por alumno.", "No", "Cola de móviles muertos y alumnado zombi: casi el patio de siempre.", [-6, 4, 0, 2], "Sí", "Regletas por todo el patio. El conserje, ascendido a técnico de redes.", [5, -4, -3, -6], { a: 1, r: "movil" }),
   c("alumna", "¡¡La radio es todo un éxito!! ¿Podemos tener un programa donde los alumnos dediquen canciones a compañeros y profesores?", "No", "Los alumnos crean un sección de “críticas anónimas a los profesores”", [-6, -4, 0, 0], "Sí", "Un alumno dedica una canción romántica a una profesora. Los padres presentan una queja.", [5, -1, -5, 0], { a: 1, r: "radio" }),
+  c("jefe", "Creo que deberíamos prohibir los pantalones cortos en los chicos fuera de la clase de gimnasia.", "No", "Empieza una moda nueva. Pantalones cortos con jersey de pijama.", [2, -4, -1, 0], "Sí", "Los alumnos, para protestar, van al instituto con falda.", [-3, -1, -3, 0], { a: 1, fd: "uniforme" }),
+  c("ampa", "¿Van los chicos con falda al instituto? Ni hablar. Desde el AMPA hemos preparado una propuesta para que todos los alumnos vayan correctamente vestidos. Un uniforme, vaya.", "No", "El AMPA decide diseñar, de todas formas una camiseta alternativa. La venden en un tenderete a la salida del centro. El alumnado la considera bastante más moderna que su ropa habitual.", [1, 1, 3, 0], "Sí", "El AMPA presenta un uniforme completo. Incluye americana, corbata y un jersey para los meses de verano. Los alumnos reciben la noticia con sudores fríos. Y no solo por el jersey", [-5, -4, 3, 0], { a: 1, r: "uniforme", fd: "uniforme2" }),
+  c("delegado", "No estamos nada de acuerdo con el uniforme. Queremos poder vestir como nos dé la gana, al menos los viernes.", "No", "Los alumnos convierten el viernes en el día de los “peinados extravagantes”: crestas, coletas imposibles y flequillos que desafían al reglamento. El peluquero de la esquina ya ha subido sus tarifas", [-3, -4, -3, 0], "Sí", "Se autoriza un día de ropa libre. Los alumnos lo celebran y empiezan a pedir que se amplíe a dos días.", [3, -1, -3, 0], { a: 1, r: "uniforme2" }),
+  c("alumna", "El uniforme es muy aburrido. Queremos que se permitan accesorios, chapas, pañuelos, zapatillas de colores y complementos personales.", "No", "Los alumnos empiezan a personalizar el uniforme por su cuenta. Alguien ha conseguido convertir la corbata en una cinta para el pelo.", [-2, 1, -1, 0], "Sí", "Se autorizan los complementos. En pocas semanas, distinguir el uniforme oficial de un disfraz se convierte en una tarea complicada.", [3, -3, -3, 0], { a: 1, r: "uniforme2" }),
 ];
 
 const limitar = v => Math.max(0, Math.min(100, v));
@@ -368,7 +373,7 @@ function avatar(clave) {
 
 // Retratos: qué cara se usa para cada cargo (número de img/director/recorte-NN.webp).
 // Los cargos que no aparecen aquí usan el dibujo sencillo de siempre.
-const RETRATOS = { jefa: 11, conserje: 12, ampa: 4, delegado: 3, mates: 6, edfisica: 10, inspector: 5, periodista: 9,
+const RETRATOS = { jefa: 11, jefe: 8, conserje: 12, ampa: 4, delegado: 3, mates: 6, edfisica: 10, inspector: 5, periodista: 9,
                    alumna: 2, alumno: 1, informatico: 7, concejal: 8, cantina: 4, orienta: 9, biblio: 4 };
 function retrato(clave) {
   const n = RETRATOS[clave];
@@ -384,30 +389,109 @@ function expresion(clave, tipo) {
 const UMBRALES_PATIO = [68, 40, 25, 12];   // presupuesto ≥68: 1.º · ≥40: 2.º · ≥25: 3.º · ≥12: 4.º · menos: 5.º
 const PATIO_TEXTOS = ["El patio está impecable.", "Todo en orden, de momento.", "Se empieza a notar el desgaste.", "El centro se cae a trozos.", "Esto ya es una ruina."];
 const estadoPatio = p => { let k = 0; while (k < UMBRALES_PATIO.length && p < UMBRALES_PATIO[k]) k++; return k; };
-const urlPatio = k => "../../img/director/ventana-" + (k + 1) + ".webp?v=1";
+const urlPatio = k => "../../img/director/ventana-" + (k + 1) + ".webp?v=2";
 
 // Informe periódico: ?informe=4 (cada mes) o ?informe=12 (cada evaluación). Sin parámetro, no hay informes.
 const INFORME_CADA = (() => { const n = parseInt(new URLSearchParams(location.search).get("informe"), 10); return n > 0 ? n : 0; })();
+const UMBRAL_MUY = 25;   // un medidor está «muy bajo» por debajo de 25 y «muy alto» por encima de 75 (las frases de riesgo tienen prioridad)
 const MESES = ["septiembre", "octubre", "noviembre", "diciembre", "enero", "febrero", "marzo", "abril", "mayo"];
 // Frase de la jefa de estudios en el informe: por medidor, según suba, baje o esté en zona de riesgo
 const TITULARES = [
-  { baja: "El alumnado anda desanimado: en el patio se oyen más bostezos que balones.", sube: "El alumnado está de buen humor. Sospechosamente de buen humor.",
-    muyBajo: "Hay corrillos en el patio y pancartas a medio pintar. El alumnado está muy descontento.", muyAlto: "El alumnado te adora. Alguien ha propuesto ponerle tu nombre al instituto." },
-  { baja: "En la sala de profesores el café se acaba antes y las conversaciones se hacen más bajito.", sube: "El claustro respira: esta vez nadie ha dejado notas pasivo-agresivas en la fotocopiadora.",
-    muyBajo: "El claustro está al borde del motín: ya hay una lista de firmas y una tarta sospechosamente grande.", muyAlto: "El claustro está encantado. Tanto, que ya opina sobre cómo decorar tu despacho." },
-  { baja: "Han llegado más correos de las familias. Algunos, en mayúsculas.", sube: "Las familias están contentas: el grupo de WhatsApp lleva días sin audios de siete minutos.",
-    muyBajo: "Las familias se están organizando. Alguien ha alquilado un megáfono.", muyAlto: "La AMPA te trata como a un amigo de toda la vida. Te traen tortilla a la hora del café." },
-  { baja: "La administrativa mira las cuentas y suspira. Mucho.", sube: "Hay dinero en caja. La administrativa ha sonreído por primera vez en meses.",
-    muyBajo: "Las cuentas están en números rojos. Hasta las gomas de borrar se compran a plazos.", muyAlto: "Caja llena y edificio que cruje. Quizá convenga gastar algo." }
+  { baja: [
+      "El alumnado anda desanimado: en el patio se oyen más bostezos que balones.",
+      "En el patio hay menos actividad que en un móvil sin batería.",
+      "Los alumnos vienen, se sientan y esperan. Nadie sabe muy bien qué esperan."
+    ],
+    sube: [
+      "El alumnado está de buen humor. Sospechosamente de buen humor.",
+      "El alumnado está encantado. Hasta han empezado a saludar al entrar.",
+      "Se respira optimismo en los pasillos. Alguien ha visto a un alumno recoger un papel del suelo."
+    ],
+    muyBajo: [
+      "Hay corrillos en el patio y pancartas a medio pintar. El alumnado está muy descontento.",
+      "Los alumnos están tan enfadados que han dejado de quejarse. Eso es lo preocupante."
+    ],
+    muyAlto: [
+      "El alumnado te adora. Alguien ha propuesto ponerle tu nombre al instituto.",
+      "El alumnado está entregado a tu gestión. Circula una propuesta para hacerte una estatua, aunque todavía discuten el material.",
+      "Te has convertido en una leyenda entre los alumnos. Algunos incluso dicen que tus reuniones son mejores que el recreo."
+    ] },
+  { baja: [
+      "En la sala de profesores el café se acaba antes y las conversaciones se hacen más bajito.",
+      "En la sala de profesores se respira tensión. La cafetera ha empezado a trabajar bajo presión.",
+      "El profesorado está perdiendo la paciencia. Las grapas de la fotocopiadora vuelven a ser objeto de debate."
+    ],
+    sube: [
+      "El claustro respira: esta vez nadie ha dejado notas pasivo-agresivas en la fotocopiadora.",
+      "El claustro está de buen humor. Incluso han conseguido terminar una reunión sin convocar otra.",
+      "Los profesores parecen satisfechos. Hoy alguien ha dicho \"no está mal\" y nadie ha pedido explicaciones."
+    ],
+    muyBajo: [
+      "El claustro está al borde del motín: ya hay una lista de firmas y una tarta sospechosamente grande.",
+      "El profesorado se organiza. Se rumorea que están preparando una excursión reivindicativa... sin alumnos.",
+      "La sala de profesores es un polvorín. Alguien ha escrito \"dimisión\" en la pizarra de guardias."
+    ],
+    muyAlto: [
+      "El claustro está encantado. Tanto, que ya opina sobre cómo decorar tu despacho.",
+      "El claustro está encantado contigo. Un profesor ha propuesto que presidas también las reuniones de su comunidad de vecinos.",
+      "Los profesores te adoran. Ya hay quien propone sustituir el recreo por una sesión de agradecimientos."
+    ] },
+  { baja: [
+      "Han llegado más correos de las familias. Algunos, en mayúsculas.",
+      "Las familias empiezan a impacientarse. El correo del centro ya tiene más actividad que el aula virtual.",
+      "Algunos padres han pedido explicaciones. Otros han pedido explicaciones de las explicaciones."
+    ],
+    sube: [
+      "Las familias están contentas: el grupo de WhatsApp lleva días sin audios de siete minutos.",
+      "Las familias están satisfechas. En el grupo de WhatsApp alguien ha escrito \"gracias\" y nadie ha contestado con un audio.",
+      "La confianza de las familias mejora. Incluso han dejado de preguntar si mañana hay clase."
+    ],
+    muyBajo: [
+      "Las familias se están organizando. Alguien ha alquilado un megáfono.",
+      "Las familias se han organizado. Ya no escriben individualmente: ahora hay comunicados oficiales.",
+      "La paciencia de los padres se ha agotado. Una madre ha llegado con una carpeta de anillas y cara de tenerlo todo documentado."
+    ],
+    muyAlto: [
+      "La AMPA te trata como a un amigo de toda la vida. Te traen tortilla a la hora del café.",
+      "La AMPA está encantada contigo. Te han invitado a una comida y ya te han reservado sitio en Navidad.",
+      "Las familias confían plenamente en tu gestión. Una madre te ha recomendado a su cuñado para dirigir otro instituto."
+    ] },
+  { baja: [
+      "La administrativa mira las cuentas y suspira. Mucho.",
+      "Las cuentas empiezan a preocupar. La administrativa ha dejado de imprimir los correos para ahorrar papel.",
+      "El presupuesto se resiente. La fotocopiadora ha recibido instrucciones de pensar antes de imprimir."
+    ],
+    sube: [
+      "Hay dinero en caja. La administrativa ha sonreído por primera vez en meses.",
+      "Las cuentas respiran. La administrativa ha comprado bolígrafos sin consultar primero el saldo.",
+      "Hay margen económico. Por primera vez, reparar algo no implica abrir un expediente."
+    ],
+    muyBajo: [
+      "Las cuentas están en números rojos. Hasta las gomas de borrar se compran a plazos.",
+      "La situación es crítica. El presupuesto ya no tiene números rojos: tiene una novela negra.",
+      "No queda dinero ni para lo imprescindible. El conserje está reparando una silla con cinta adhesiva y esperanza."
+    ],
+    muyAlto: [
+      "Caja llena y edificio que cruje. Quizá convenga gastar algo.",
+      "El presupuesto va viento en popa. Alguien ha sugerido comprar algo sin pedir tres presupuestos.",
+      "Hay tanto dinero disponible que la administrativa ha preguntado si puede gastarlo. Por curiosidad."
+    ] }
 ];
+let frasesUsadas = {};   // para no repetir frase dentro de la misma partida hasta agotar las variantes
+function frase(i, tipo) {
+  const v = TITULARES[i][tipo], u = frasesUsadas[i + tipo] || (frasesUsadas[i + tipo] = []);
+  let libres = v.map((_, j) => j).filter(j => !u.includes(j));
+  if (!libres.length) { u.length = 0; libres = v.map((_, j) => j); }
+  const j = libres[Math.floor(Math.random() * libres.length)]; u.push(j); return v[j];
+}
 function titularInforme(med, previo, unidad) {
   let k = -1, dist = 0;
-  med.forEach((v, i) => { const d = Math.max(25 - v, v - 75); if (d > dist) { dist = d; k = i; } });
-  if (k >= 0) return TITULARES[k][med[k] < 50 ? "muyBajo" : "muyAlto"];
+  med.forEach((v, i) => { const d = Math.max(UMBRAL_MUY - v, v - (100 - UMBRAL_MUY)); if (d > dist) { dist = d; k = i; } });
+  if (k >= 0) return frase(k, med[k] < 50 ? "muyBajo" : "muyAlto");
   let kk = 0, mx = -1;
   med.forEach((v, i) => { const d = Math.abs(v - previo[i]); if (d > mx) { mx = d; kk = i; } });
   if (mx < 3) return unidad.charAt(0).toUpperCase() + unidad.slice(1) + " tranquilo: nada que destacar. Disfrútalo mientras dure.";
-  return TITULARES[kk][med[kk] > previo[kk] ? "sube" : "baja"];
+  return frase(kk, med[kk] > previo[kk] ? "sube" : "baja");
 }
 const ICONOS = [
   '<circle cx="12" cy="8" r="4"/><path d="M4 21 C4 13 20 13 20 21Z"/>',
@@ -573,7 +657,7 @@ function seguirInforme() {
 function nuevaPartida() {
   ronda++;
   med = [50, 50, 50, 50]; semana = 0; flags = {}; vistas = new Set(); fin = false;
-  hist = [med.slice()]; previo = med.slice(); patioActual = null; informeAbierto = false; $("informe").hidden = true; cerrarVista();
+  hist = [med.slice()]; previo = med.slice(); frasesUsadas = {}; patioActual = null; informeAbierto = false; $("informe").hidden = true; cerrarVista();
   finTexto = null; esperaNueva = false; $("consecuencia").textContent = ""; pintarMedidores(); mostrarCarta();
 }
 
