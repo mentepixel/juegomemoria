@@ -89,10 +89,10 @@
   .carta-d .cinta small { display:block; font:700 .85rem "Trebuchet MS", sans-serif; color:#5f5f68; text-shadow:none; margin-top:2px; }
   .carta-d .b-fin { background:#8a8a92; color:#fff; box-shadow:0 4px 0 #5e5e66; flex:1; } .carta-d .b-fin span { color:#7de05e; }
   .niveles-v { width:min(520px,94vw); background:#fffaf0; border-radius:22px; padding:18px; box-shadow:0 12px 0 #d8cdb4, 0 24px 40px rgba(40,50,80,.35); animation:sube .35s cubic-bezier(.2,1.4,.4,1); }
-  .niveles-v h2 { margin:0 0 12px; font:700 1.3rem Georgia, serif; text-align:center; color:#2f7a22; }
+  .niveles-v h2 { margin:0 0 12px; font:700 1.3rem Georgia, serif; text-align:center; color:#5a3a8a; }
   .rejilla-n { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
   .rejilla-n button { font:700 1.35rem Georgia, serif; min-height:68px; border:0; border-radius:14px; background:linear-gradient(#8bf06a,#48d02c); color:#1f5a14; cursor:pointer; box-shadow:0 4px 0 #2d9a1b; }
-  .rejilla-n button small { display:block; font-size:.78rem; color:#fff8c8; letter-spacing:.05em; text-shadow:0 1px 0 #b8860a; }
+  .rejilla-n button small { display:block; font-size:.78rem; color:inherit; letter-spacing:.05em; opacity:.85; }
   .rejilla-n button:disabled { background:#d8dde6; color:#9aa3b3; box-shadow:0 4px 0 #b8c0ce; cursor:default; }
   .rejilla-n button.actual { outline:4px solid #f2a33a; }
   button:focus-visible { outline:3px solid #2a7be0; outline-offset:2px; }
@@ -440,7 +440,8 @@ function pantallaNiveles() {
   $("capa").hidden = false;
   $("capa").innerHTML = '<div class="ov"><div class="niveles-v"><h2>Elige un nivel</h2><div class="rejilla-n">' + NIVELES.map((d, k) => {
     const n = k + 1, e = datos.estrellas[n] || 0;
-    return '<button data-n="' + n + '" class="' + (n === nivelActual ? "actual" : "") + '"' + (abierto(n) ? "" : " disabled") + '>' + n + '<small>' + (abierto(n) ? "★".repeat(e) + "☆".repeat(3 - e) : "🔒") + '</small></button>';
+    const P = paletaDe(n), est = abierto(n) ? ' style="background:linear-gradient(' + P.l + ',' + P.m + ' 55%,' + P.d + ');box-shadow:0 4px 0 ' + P.s2 + ';color:' + (P.n === "violeta" ? "#fff" : "#2a2a10") + '"' : "";
+    return '<button data-n="' + n + '" class="' + (n === nivelActual ? "actual" : "") + '"' + est + (abierto(n) ? "" : " disabled") + '>' + n + '<small>' + (abierto(n) ? "★".repeat(e) + "☆".repeat(3 - e) : "🔒") + '</small></button>';
   }).join("") + '</div><div class="fila-b" style="margin-top:14px"><button class="b-fin" id="f-cerrar">Cerrar</button></div></div></div>';
   $("capa").querySelectorAll(".rejilla-n button").forEach(b => b.onclick = () => { cerrarCapa(); montar(+b.dataset.n); });
   $("f-cerrar").onclick = () => { cerrarCapa(); if (fase === "fin") { /* se queda como estaba */ } };
