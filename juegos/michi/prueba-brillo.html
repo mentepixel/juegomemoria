@@ -260,44 +260,66 @@ const GATO_SVG = `
   <path class="m-mareo" d="M-8,-20 Q-4,-23 0,-20 Q4,-17 8,-20" fill="none" stroke="#7a3b1a" stroke-width="1.8" stroke-linecap="round"/>
   <path d="M-30,-28 L-46,-31 M-30,-23 L-46,-22 M30,-28 L46,-31 M30,-23 L46,-22" stroke="#7a3b1a" stroke-width="1.3" stroke-linecap="round" opacity=".55"/>
 </g></g>`;
-function defs() {
-  // Tetones (los 7 botones de cada pieza): cilindro con tapa brillante y reflejo
+// Hexágono con las esquinas redondeadas (k = radio de la esquina)
+const hexR = (r, dy, k) => {
+  dy = dy || 0; const w = Math.sqrt(3) / 2 * r;
+  const P = [[0, -r], [w, -r / 2], [w, r / 2], [0, r], [-w, r / 2], [-w, -r / 2]].map(([x, y]) => [x, y + dy]);
+  let d = "";
+  for (let i = 0; i < 6; i++) {
+    const p0 = P[(i + 5) % 6], p1 = P[i], p2 = P[(i + 1) % 6];
+    const v1 = [p0[0] - p1[0], p0[1] - p1[1]], v2 = [p2[0] - p1[0], p2[1] - p1[1]], l1 = Math.hypot(v1[0], v1[1]), l2 = Math.hypot(v2[0], v2[1]);
+    d += (i ? "L" : "M") + (p1[0] + v1[0] / l1 * k).toFixed(1) + "," + (p1[1] + v1[1] / l1 * k).toFixed(1) + " Q" + p1[0].toFixed(1) + "," + p1[1].toFixed(1) + " " +
+         (p1[0] + v2[0] / l2 * k).toFixed(1) + "," + (p1[1] + v2[1] / l2 * k).toFixed(1) + " ";
+  }
+  return d + "Z";
+};
+// Colores flúor por tramos de niveles: l = luz, m = color vivo, d = fondo, s1/s2 = costado, e = borde, off1/off2 = pieza anulada
+const PALETAS = [
+  { n: "verde",    l: "#e4ff6a", m: "#3dff1c", d: "#10e02f", s1: "#19ec2c", s2: "#009a1e", e: "#00c81f", off1: "#3d6a42", off2: "#233d27" },
+  { n: "rosa",     l: "#ffc2f2", m: "#ff3fd8", d: "#f012b4", s1: "#ff2bc6", s2: "#a60077", e: "#e000a8", off1: "#6e3d60", off2: "#43233c" },
+  { n: "amarillo", l: "#ffffa0", m: "#fff200", d: "#ffd000", s1: "#ffe000", s2: "#c28f00", e: "#f0be00", off1: "#716c38", off2: "#45422a" },
+  { n: "violeta",  l: "#e2c2ff", m: "#ad47ff", d: "#7e12f0", s1: "#a02eff", s2: "#5200b0", e: "#8a24f0", off1: "#55427d", off2: "#33274f" }
+];
+const NIVELES_POR_TRAMO = 3;                      // cada 3 niveles cambia el color de las piezas
+const paletaDe = n => PALETAS[Math.floor((n - 1) / NIVELES_POR_TRAMO) % PALETAS.length];
+function defs(n) {
+  const P = paletaDe(n), K = 11;                  // K = redondeo de las esquinas
+  // Tetones: cilindro con tapa brillante y reflejo
   let studs = "";
-  const pos = [[0, 0]]; for (let k = 0; k < 6; k++) { const a = (-90 + 60 * k) * Math.PI / 180; pos.push([Math.cos(a) * 27, Math.sin(a) * 27]); }
-  for (const [x, y] of pos) studs += '<g transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"><ellipse cx="2.2" cy="4.4" rx="9" ry="7" fill="rgba(0,50,0,.34)"/>' +
-    '<ellipse cx="0" cy="3" rx="8.4" ry="7" fill="#139a22"/><ellipse cx="0" cy="-.6" rx="8.4" ry="7" fill="url(#gs)" stroke="#1bb92b" stroke-width=".9"/>' +
-    '<ellipse cx="-2.8" cy="-3.6" rx="3.6" ry="1.9" fill="rgba(255,255,255,.92)" transform="rotate(-25 -2.8 -3.6)"/><circle cx="3.2" cy="1.6" r="1.2" fill="rgba(255,255,255,.45)"/></g>';
+  const pos = [[0, 0]]; for (let k = 0; k < 6; k++) { const a = (-90 + 60 * k) * Math.PI / 180; pos.push([Math.cos(a) * 26, Math.sin(a) * 26 + 1]); }
+  for (const [x, y] of pos) studs += '<g transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"><ellipse cx="2" cy="4.2" rx="8.6" ry="6.8" fill="rgba(0,0,0,.22)"/>' +
+    '<ellipse cx="0" cy="2.6" rx="8" ry="6.6" fill="' + P.s1 + '"/><ellipse cx="0" cy="-.6" rx="8" ry="6.6" fill="url(#gs)"/>' +
+    '<ellipse cx="-2.6" cy="-3.4" rx="3.4" ry="1.8" fill="rgba(255,255,255,.95)" transform="rotate(-25 -2.6 -3.4)"/></g>';
   let studsM = ""; for (const [x, y] of pos) studsM += '<g transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"><ellipse cx="1.6" cy="3" rx="8" ry="6.6" fill="rgba(0,0,0,.3)"/>' +
-    '<ellipse cx="0" cy="1.6" rx="7.8" ry="6.6" fill="#2a4a2e"/><ellipse cx="0" cy="-.6" rx="7.8" ry="6.4" fill="#3d6040" stroke="#2c472a" stroke-width="1"/>' +
-    '<ellipse cx="-2.4" cy="-3" rx="2.8" ry="1.4" fill="rgba(255,255,255,.4)" transform="rotate(-25 -2.4 -3)"/></g>';
-  const reflejos = (op) => '<g clip-path="url(#cl-top)" opacity="' + op + '">' +
-    '<path d="M-46,-26 L-14,-56 L22,-56 L-46,16 Z" fill="url(#gl)"/>' +                         // banda de reflejo grande
-    '<path d="M-2,-56 L12,-56 L-46,24 L-46,12 Z" fill="rgba(255,255,255,.22)"/>' +               // segunda banda, más fina
-    '<path d="M46,6 L46,56 L-2,56 Z" fill="rgba(0,70,10,.2)"/></g>';                           // sombra suave abajo a la derecha
+    '<ellipse cx="0" cy="1.6" rx="7.8" ry="6.6" fill="' + P.off2 + '"/><ellipse cx="0" cy="-.6" rx="7.8" ry="6.4" fill="' + P.off1 + '"/>' +
+    '<ellipse cx="-2.4" cy="-3" rx="2.8" ry="1.4" fill="rgba(255,255,255,.35)" transform="rotate(-25 -2.4 -3)"/></g>';
+  const topV = hexR(R * .97, 0, K), baseV = hexR(R * .97, ALTO_BASE, K);
+  // Brillo tipo caramelo: reflejo blanco en la parte alta, chevron de luz y destello
+  const caramelo = (op) => '<g clip-path="url(#cl-top)" opacity="' + op + '">' +
+    '<path d="M-37,-11 Q0,-58 37,-11 Q0,-33 -37,-11 Z" fill="url(#brillo)"/>' +
+    '<path d="M-30,17 Q-34,2 -30,-6" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3.4" stroke-linecap="round"/></g>';
   return `<defs>
-  <linearGradient id="gv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9ff7a"/><stop offset=".38" stop-color="#6bf545"/><stop offset=".75" stop-color="#25d433"/><stop offset="1" stop-color="#14b126"/></linearGradient>
-  <linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#27c735"/><stop offset="1" stop-color="#0c7a16"/></linearGradient>
-  <radialGradient id="gs" cx=".33" cy=".28" r=".85"><stop offset="0" stop-color="#f4ffb8"/><stop offset=".45" stop-color="#8aff52"/><stop offset="1" stop-color="#1fc12d"/></radialGradient>
-  <linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <radialGradient id="gv" cx=".3" cy=".2" r="1.05"><stop offset="0" stop-color="${P.l}"/><stop offset=".38" stop-color="${P.m}"/><stop offset="1" stop-color="${P.d}"/></radialGradient>
+  <linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.s1}"/><stop offset="1" stop-color="${P.s2}"/></linearGradient>
+  <radialGradient id="gs" cx=".33" cy=".28" r=".85"><stop offset="0" stop-color="${P.l}"/><stop offset=".5" stop-color="${P.m}"/><stop offset="1" stop-color="${P.d}"/></radialGradient>
+  <linearGradient id="brillo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient>
   <linearGradient id="ga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a6e0ff"/><stop offset=".5" stop-color="#48a8f4"/><stop offset="1" stop-color="#2178dc"/></linearGradient>
-  <linearGradient id="borde" gradientUnits="userSpaceOnUse" x1="-40" y1="-46" x2="40" y2="46"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#fff" stop-opacity=".1"/><stop offset=".6" stop-color="#003a08" stop-opacity=".05"/><stop offset="1" stop-color="#003a08" stop-opacity=".4"/></linearGradient>
-  <clipPath id="cl-top"><path d="${hex(R * .98)}"/></clipPath>
+  <linearGradient id="borde" gradientUnits="userSpaceOnUse" x1="-40" y1="-46" x2="40" y2="46"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".5" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#003a08" stop-opacity=".25"/></linearGradient>
+  <clipPath id="cl-top"><path d="${hexR(R * .96, 0, K)}"/></clipPath>
   <filter id="sombra" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#2a4a7a" flood-opacity=".28"/></filter>
-  <g id="t-vivo"><path d="${hex(R, ALTO_BASE)}" fill="url(#gb)" stroke="#0f8a1a" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M${-ANCHO / 2},${R / 2 + 1} L0,${R + 1} L${ANCHO / 2},${R / 2 + 1}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="${hex(R)}" fill="url(#gv)" stroke="#16b727" stroke-width="2" stroke-linejoin="round"/>
-    <path d="${hex(R * .9)}" fill="none" stroke="url(#borde)" stroke-width="3.2" stroke-linejoin="round"/>
-    ${reflejos(.85)}
-    <ellipse cx="-26" cy="-28" rx="8" ry="3.6" fill="rgba(255,255,255,.95)" transform="rotate(-38 -26 -28)"/>${studs}</g>
-  <g id="t-apagado"><path d="${hex(R, ALTO_BASE - 4)}" fill="#1f3320" stroke="#16251a" stroke-width="2" stroke-linejoin="round"/>
-    <path d="${hex(R)}" fill="#35563a" stroke="#2a442d" stroke-width="2" stroke-linejoin="round"/>
-    <path d="${hex(R * .9)}" fill="none" stroke="url(#borde)" stroke-width="2.6" stroke-linejoin="round" opacity=".5"/>
-    ${reflejos(.28)}${studsM}</g>
-  <g id="t-agua"><path d="${hex(R)}" fill="url(#ga)" stroke="#1f6fd0" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="${hex(R * .9)}" fill="none" stroke="url(#borde)" stroke-width="3" stroke-linejoin="round"/>
-    ${reflejos(.8)}
+  <g id="t-vivo"><path d="${baseV}" fill="url(#gb)" stroke="${P.s2}" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="${topV}" fill="url(#gv)" stroke="${P.e}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="${hexR(R * .88, 0, K - 2)}" fill="none" stroke="url(#borde)" stroke-width="3" stroke-linejoin="round"/>
+    ${caramelo(.95)}${studs}</g>
+  <g id="t-apagado"><path d="${hexR(R * .97, ALTO_BASE - 4, K)}" fill="${P.off2}" stroke="${P.off2}" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="${topV}" fill="${P.off1}" stroke="${P.off2}" stroke-width="2" stroke-linejoin="round"/>
+    ${caramelo(.22)}${studsM}</g>
+  <g id="t-agua"><path d="${hexR(R * .97, 0, K)}" fill="url(#ga)" stroke="#1f6fd0" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="${hexR(R * .88, 0, K - 2)}" fill="none" stroke="url(#borde)" stroke-width="3" stroke-linejoin="round"/>
+    <g clip-path="url(#cl-top)" opacity=".85"><path d="M-46,-26 L-14,-56 L22,-56 L-46,16 Z" fill="url(#gla)"/><path d="M-2,-56 L12,-56 L-46,24 L-46,12 Z" fill="rgba(255,255,255,.22)"/><path d="M46,6 L46,56 L-2,56 Z" fill="rgba(0,70,160,.18)"/></g>
     <ellipse cx="-25" cy="-27" rx="7" ry="3.2" fill="rgba(255,255,255,.9)" transform="rotate(-38 -25 -27)"/>
     <path d="M-20,-12 L-6,-12" stroke="rgba(255,255,255,.85)" stroke-width="4" stroke-linecap="round"/><path d="M4,6 L12,6" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round"/></g>
+  <linearGradient id="gla" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 </defs>`;
 }
 
@@ -315,7 +337,7 @@ function montar(n) {
     if (niv.tipo[i] === 1) tiles += '<g class="baldosa" data-i="' + i + '" transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"><g class="cuerpo"><use href="#t-vivo" class="vivo"/><use href="#t-apagado" class="apagado"/></g></g>';
     else if (niv.tipo[i] === 2) tiles += '<g transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"><use href="#t-agua"/></g>';
   }
-  $("escena").innerHTML = '<svg id="svg" viewBox="' + [x0, y0, vw, vh].map(v => v.toFixed(1)).join(" ") + '" role="application" aria-label="Tablero del juego">' + defs() +
+  $("escena").innerHTML = '<svg id="svg" viewBox="' + [x0, y0, vw, vh].map(v => v.toFixed(1)).join(" ") + '" role="application" aria-label="Tablero del juego">' + defs(n) +
     '<g filter="url(#sombra)">' + tiles + '</g><g id="gato" data-e="normal">' + GATO_SVG + '</g></svg>';
   elGato = $("gato"); const [gx, gy] = centro(gato); elGato.style.transform = "translate(" + gx + "px," + (gy + 2) + "px)";
   elBaldosa = {}; document.querySelectorAll(".baldosa").forEach(b => { elBaldosa[b.dataset.i] = b; });
