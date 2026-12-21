@@ -63,6 +63,9 @@
   .cab { font:700 .72rem/1 Georgia, serif; letter-spacing:.14em; text-transform:uppercase; color:#8a2f23;
          padding:0 0 8px 28px; border-bottom:2px solid #2a2118; display:flex; justify-content:space-between; gap:8px; }
   .cab small { color:#6b5d48; font:inherit; }
+  .cab span, .cab small { white-space:nowrap; }
+  .cab { flex-wrap:wrap; row-gap:6px; }
+  @media (max-width:480px) { .cab { letter-spacing:.1em; font-size:.68rem; } }
   .rol { margin:12px 0 8px; font-size:1.55rem; line-height:1.1; font-weight:700; color:#1d1710; letter-spacing:-.01em; }
   .texto { margin:0; font-size:1.12rem; line-height:1.45; color:#3a3024; min-height:96px; }
   .pie { margin-top:14px; padding-top:8px; border-top:1px solid rgba(42,33,24,.28); font:700 .68rem/1 Georgia, serif;
@@ -157,8 +160,11 @@
   @media (min-width:760px) and (min-aspect-ratio:1/1) {
     h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
     #despacho { flex-direction:row; align-items:flex-start; justify-content:center; gap:22px; }
-    #escena { flex:0 1 auto; width:min(calc(100vw - 420px), calc((100vh - 140px) * 4 / 3), 820px); }
-    #panel { width:340px; flex:0 0 340px; }
+    #despacho { --pw:clamp(340px, 35vw, 470px); }
+    #escena { flex:0 1 auto; width:min(calc(100vw - var(--pw) - 80px), calc((100vh - 140px) * 4 / 3), 820px); }
+    #panel { width:var(--pw); flex:0 0 var(--pw); }
+    .cab { font-size:.82rem; } .rol { font-size:1.85rem; } .texto { font-size:1.32rem; min-height:118px; } .pie { font-size:.74rem; }
+    #carta { padding:22px 26px 18px 30px; } .cab { padding-left:32px; }
   }
   @media (prefers-reduced-motion: reduce) { .nivel, #carta, .punto, #ventana img { transition:none; } #ver-ventana.aviso, #vista-grande, #informe { animation:none; } .med.alerta .circ { animation:none; }
     #visita.entra, #visita.sale, #papel.abre, .sello.puesto, #res.entra { animation:none; } }
@@ -561,8 +567,8 @@ async function mostrarCarta() {
   bloqueado = true; esperaNueva = false; $("b-i").disabled = $("b-d").disabled = true;
   $("b-i").hidden = $("b-d").hidden = false; $("b-nueva").hidden = true; $("res").hidden = true; $("consecuencia").textContent = "";
   $("c-rol").textContent = PERSONAJES[actual.w].n;
-  $("c-num").textContent = "Petición n.º " + (semana + 1);
-  $("c-sem").textContent = "Curso " + (Math.floor(semana / SEMANAS_CURSO) + 1) + " · Semana " + (semana % SEMANAS_CURSO + 1);
+  $("c-num").textContent = "Petición n.º\u00a0" + (semana + 1);
+  $("c-sem").textContent = "Curso\u00a0" + (Math.floor(semana / SEMANAS_CURSO) + 1) + "\u00a0·\u00a0Semana\u00a0" + (semana % SEMANAS_CURSO + 1);
   $("c-pie").textContent = "Pendiente de decisión";
   $("c-texto").textContent = actual.t;
   $("b-i").textContent = "✕ " + actual.i[0]; $("b-d").textContent = "✓ " + actual.d[0];
