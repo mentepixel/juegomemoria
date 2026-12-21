@@ -206,26 +206,44 @@ function tono(f, dur, tipo, vol, t0, f2) {
   } catch (e) { /* sin audio */ }
 }
 const nota = s => 392 * Math.pow(2, s / 12);
-const sonPieza = () => { tono(900, .05, "square", .05); tono(520, .09, "triangle", .1, .02, 380); };
-// Maullido sintetizado: una onda con vibrato pasada por dos filtros de vocal que se deslizan de «i» a «a» y a «u» (mi-au)
-function sonMaullido() {
+// Golpecito seco de plástico: un soplido de ruido filtrado muy corto
+let ruido = null;
+function chasquido(f, dur, vol, t0) {
   if (datos.mudo) return;
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    const t = ac.currentTime, dur = .5, base = 560 * (.9 + Math.random() * .22);
+    if (!ruido) { ruido = ac.createBuffer(1, Math.floor(ac.sampleRate * .1), ac.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const t = ac.currentTime + (t0 || 0), s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = ruido; b.type = "bandpass"; b.frequency.value = f; b.Q.value = 2.2;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .003); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(b); b.connect(g); g.connect(ac.destination); s.start(t); s.stop(t + dur + .02);
+  } catch (e) { /* sin audio */ }
+}
+// «Clac» de pieza de plástico que encaja: golpe seco + cuerpo grave + un segundo toquecito más suave
+const sonPieza = () => { chasquido(3000, .035, .6); tono(250, .07, "sine", .15, 0, 120); chasquido(4600, .022, .25, .05); };
+// Maullido sintetizado: una onda con vibrato pasada por dos filtros de vocal que se deslizan de «i» a «a» y a «u» (mi-au)
+function sonMaullido(triste) {
+  if (datos.mudo) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime, dur = triste ? .8 : .5, base = (triste ? 430 : 560) * (.9 + Math.random() * .22);
     const o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), mix = ac.createGain(), out = ac.createGain();
     o.type = "sawtooth";
-    o.frequency.setValueAtTime(base * .85, t); o.frequency.exponentialRampToValueAtTime(base * 1.45, t + .16); o.frequency.exponentialRampToValueAtTime(base * .8, t + dur);
+    if (triste) { o.frequency.setValueAtTime(base, t); o.frequency.exponentialRampToValueAtTime(base * 1.2, t + .12); o.frequency.exponentialRampToValueAtTime(base * .55, t + dur); }   // lamento que baja
+    else { o.frequency.setValueAtTime(base * .85, t); o.frequency.exponentialRampToValueAtTime(base * 1.45, t + .16); o.frequency.exponentialRampToValueAtTime(base * .8, t + dur); }
     lfo.frequency.value = 22; lg.gain.value = 9; lfo.connect(lg); lg.connect(o.frequency);
     const formante = (f0, f1, f2, q, vol) => { const b = ac.createBiquadFilter(), g = ac.createGain(); b.type = "bandpass"; b.Q.value = q;
       b.frequency.setValueAtTime(f0, t); b.frequency.linearRampToValueAtTime(f1, t + .2); b.frequency.linearRampToValueAtTime(f2, t + dur);
       g.gain.value = vol; o.connect(b); b.connect(g); g.connect(mix); };
-    formante(350, 850, 380, 5, 1.6); formante(2300, 1500, 850, 7, 1);
+    if (triste) { formante(800, 600, 330, 5, 1.6); formante(1300, 1000, 800, 7, 1); }   // de «a» a «u»
+    else { formante(350, 850, 380, 5, 1.6); formante(2300, 1500, 850, 7, 1); }
     mix.connect(out); out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(.22, t + .05); out.gain.setValueAtTime(.22, t + .3); out.gain.exponentialRampToValueAtTime(.0001, t + dur);
     out.connect(ac.destination); o.start(t); lfo.start(t); o.stop(t + dur + .05); lfo.stop(t + dur + .05);
   } catch (e) { /* sin audio */ }
 }
-const sonSalto = sonMaullido;
+const sonSalto = () => sonMaullido(false);
+// Michi atrapado: lamento descendente con un «clac» de la última pieza y un tintineo de notas de juguete
+const sonAtrapado = () => { sonMaullido(true); [12, 9, 5].forEach((s, i) => tono(nota(s) * 2, .35, "sine", .05, .5 + i * .13)); };
 const sonNo = () => tono(140, .15, "sawtooth", .07);
 const sonGana = () => [0, 4, 7, 12, 16, 19].forEach((s, i) => tono(nota(s), .22, "triangle", .11, i * .1));
 const sonPierde = () => [7, 4, 2, -3].forEach((s, i) => tono(nota(s), .28, "sawtooth", .08, i * .16));
@@ -260,26 +278,67 @@ const GATO_SVG = `
   <path class="m-mareo" d="M-8,-20 Q-4,-23 0,-20 Q4,-17 8,-20" fill="none" stroke="#7a3b1a" stroke-width="1.8" stroke-linecap="round"/>
   <path d="M-30,-28 L-46,-31 M-30,-23 L-46,-22 M30,-28 L46,-31 M30,-23 L46,-22" stroke="#7a3b1a" stroke-width="1.3" stroke-linecap="round" opacity=".55"/>
 </g></g>`;
-function defs() {
+// Hexágono con las esquinas redondeadas (k = radio de la esquina)
+const hexR = (r, dy, k) => {
+  dy = dy || 0; const w = Math.sqrt(3) / 2 * r;
+  const P = [[0, -r], [w, -r / 2], [w, r / 2], [0, r], [-w, r / 2], [-w, -r / 2]].map(([x, y]) => [x, y + dy]);
+  let d = "";
+  for (let i = 0; i < 6; i++) {
+    const p0 = P[(i + 5) % 6], p1 = P[i], p2 = P[(i + 1) % 6];
+    const v1 = [p0[0] - p1[0], p0[1] - p1[1]], v2 = [p2[0] - p1[0], p2[1] - p1[1]], l1 = Math.hypot(v1[0], v1[1]), l2 = Math.hypot(v2[0], v2[1]);
+    d += (i ? "L" : "M") + (p1[0] + v1[0] / l1 * k).toFixed(1) + "," + (p1[1] + v1[1] / l1 * k).toFixed(1) + " Q" + p1[0].toFixed(1) + "," + p1[1].toFixed(1) + " " +
+         (p1[0] + v2[0] / l2 * k).toFixed(1) + "," + (p1[1] + v2[1] / l2 * k).toFixed(1) + " ";
+  }
+  return d + "Z";
+};
+// Colores flúor por tramos de niveles: l = luz, m = color vivo, d = fondo, s1/s2 = costado, e = borde, off1/off2 = pieza anulada
+const PALETAS = [
+  { n: "verde",    l: "#e4ff6a", m: "#3dff1c", d: "#10e02f", s1: "#19ec2c", s2: "#009a1e", e: "#00c81f", off1: "#3d6a42", off2: "#233d27" },
+  { n: "rosa",     l: "#ffc2f2", m: "#ff3fd8", d: "#f012b4", s1: "#ff2bc6", s2: "#a60077", e: "#e000a8", off1: "#6e3d60", off2: "#43233c" },
+  { n: "amarillo", l: "#ffffa0", m: "#fff200", d: "#ffd000", s1: "#ffe000", s2: "#c28f00", e: "#f0be00", off1: "#716c38", off2: "#45422a" },
+  { n: "violeta",  l: "#e2c2ff", m: "#ad47ff", d: "#7e12f0", s1: "#a02eff", s2: "#5200b0", e: "#8a24f0", off1: "#55427d", off2: "#33274f" }
+];
+const NIVELES_POR_TRAMO = 3;                      // cada 3 niveles cambia el color de las piezas
+const paletaDe = n => PALETAS[Math.floor((n - 1) / NIVELES_POR_TRAMO) % PALETAS.length];
+function defs(n) {
+  const P = paletaDe(n), K = 11;                  // K = redondeo de las esquinas
+  // Tetones: cilindro con tapa brillante y reflejo
   let studs = "";
-  const pos = [[0, 0]]; for (let k = 0; k < 6; k++) { const a = (-90 + 60 * k) * Math.PI / 180; pos.push([Math.cos(a) * 27, Math.sin(a) * 27]); }
-  for (const [x, y] of pos) studs += '<g transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"><ellipse cx="2" cy="3.2" rx="8.6" ry="6.8" fill="rgba(0,40,0,.3)"/><circle r="8" fill="url(#gs)"/><ellipse cx="-2.6" cy="-3.4" rx="3" ry="2" fill="rgba(255,255,255,.7)"/></g>';
-  let studsM = ""; for (const [x, y] of pos) studsM += '<g transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"><ellipse cx="1.4" cy="2.4" rx="8" ry="6.6" fill="rgba(0,0,0,.28)"/><circle r="7.6" fill="#3d5f3a" stroke="#2c472a" stroke-width="1.2"/></g>';
+  const pos = [[0, 0]]; for (let k = 0; k < 6; k++) { const a = (-90 + 60 * k) * Math.PI / 180; pos.push([Math.cos(a) * 26, Math.sin(a) * 26 + 1]); }
+  for (const [x, y] of pos) studs += '<g transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"><ellipse cx="2" cy="4.2" rx="8.6" ry="6.8" fill="rgba(0,0,0,.22)"/>' +
+    '<ellipse cx="0" cy="2.6" rx="8" ry="6.6" fill="' + P.s1 + '"/><ellipse cx="0" cy="-.6" rx="8" ry="6.6" fill="url(#gs)"/>' +
+    '<ellipse cx="-2.6" cy="-3.4" rx="3.4" ry="1.8" fill="rgba(255,255,255,.95)" transform="rotate(-25 -2.6 -3.4)"/></g>';
+  let studsM = ""; for (const [x, y] of pos) studsM += '<g transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"><ellipse cx="1.6" cy="3" rx="8" ry="6.6" fill="rgba(0,0,0,.3)"/>' +
+    '<ellipse cx="0" cy="1.6" rx="7.8" ry="6.6" fill="' + P.off2 + '"/><ellipse cx="0" cy="-.6" rx="7.8" ry="6.4" fill="' + P.off1 + '"/>' +
+    '<ellipse cx="-2.4" cy="-3" rx="2.8" ry="1.4" fill="rgba(255,255,255,.35)" transform="rotate(-25 -2.4 -3)"/></g>';
+  const topV = hexR(R * .97, 0, K), baseV = hexR(R * .97, ALTO_BASE, K);
+  // Brillo tipo caramelo: reflejo blanco en la parte alta, chevron de luz y destello
+  const caramelo = (op) => '<g clip-path="url(#cl-top)" opacity="' + op + '">' +
+    '<path d="M-37,-11 Q0,-58 37,-11 Q0,-33 -37,-11 Z" fill="url(#brillo)"/>' +
+    '<path d="M-30,17 Q-34,2 -30,-6" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3.4" stroke-linecap="round"/></g>';
   return `<defs>
-  <linearGradient id="gv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d4ff6e"/><stop offset=".5" stop-color="#6dff3f"/><stop offset="1" stop-color="#2fe03a"/></linearGradient>
-  <radialGradient id="gs" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#e8ff9a"/><stop offset=".55" stop-color="#6dff3f"/><stop offset="1" stop-color="#25c82e"/></radialGradient>
-  <linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-  <linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ec2ff"/><stop offset="1" stop-color="#2c8ce6"/></linearGradient>
+  <radialGradient id="gv" cx=".3" cy=".2" r="1.05"><stop offset="0" stop-color="${P.l}"/><stop offset=".38" stop-color="${P.m}"/><stop offset="1" stop-color="${P.d}"/></radialGradient>
+  <linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.s1}"/><stop offset="1" stop-color="${P.s2}"/></linearGradient>
+  <radialGradient id="gs" cx=".33" cy=".28" r=".85"><stop offset="0" stop-color="${P.l}"/><stop offset=".5" stop-color="${P.m}"/><stop offset="1" stop-color="${P.d}"/></radialGradient>
+  <linearGradient id="brillo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient>
+  <linearGradient id="ga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a6e0ff"/><stop offset=".5" stop-color="#48a8f4"/><stop offset="1" stop-color="#2178dc"/></linearGradient>
+  <linearGradient id="borde" gradientUnits="userSpaceOnUse" x1="-40" y1="-46" x2="40" y2="46"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".5" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#003a08" stop-opacity=".25"/></linearGradient>
+  <clipPath id="cl-top"><path d="${hexR(R * .96, 0, K)}"/></clipPath>
+  <clipPath id="cl-agua"><path d="${hex(R)}"/></clipPath>
   <filter id="sombra" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#2a4a7a" flood-opacity=".28"/></filter>
-  <g id="t-vivo"><path d="${hex(R, ALTO_BASE)}" fill="#18a01f" stroke="#127a17" stroke-width="2" stroke-linejoin="round"/>
-    <path d="${hex(R)}" fill="url(#gv)" stroke="#1fc029" stroke-width="2" stroke-linejoin="round"/>
-    <path d="${hex(R * .87)}" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.6"/>
-    <path d="M-38,-14 L-16,-38 L22,-38 L-8,-18 Z" fill="url(#gl)" opacity=".7"/>${studs}</g>
-  <g id="t-apagado"><path d="${hex(R, ALTO_BASE - 4)}" fill="#1f3320" stroke="#16251a" stroke-width="2" stroke-linejoin="round"/>
-    <path d="${hex(R)}" fill="#35563a" stroke="#2a442d" stroke-width="2" stroke-linejoin="round"/>${studsM}</g>
-  <g id="t-agua"><path d="${hex(R)}" fill="url(#ga)" stroke="#1f72c8" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="${hex(R * .86)}" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.5"/>
+  <g id="t-vivo"><path d="${baseV}" fill="url(#gb)" stroke="${P.s2}" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="${topV}" fill="url(#gv)" stroke="${P.e}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="${hexR(R * .88, 0, K - 2)}" fill="none" stroke="url(#borde)" stroke-width="3" stroke-linejoin="round"/>
+    ${caramelo(.95)}${studs}</g>
+  <g id="t-apagado"><path d="${hexR(R * .97, ALTO_BASE - 4, K)}" fill="${P.off2}" stroke="${P.off2}" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="${topV}" fill="${P.off1}" stroke="${P.off2}" stroke-width="2" stroke-linejoin="round"/>
+    ${caramelo(.22)}${studsM}</g>
+  <g id="t-agua"><path d="${hex(R)}" fill="url(#ga)" stroke="#1f6fd0" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="${hex(R * .9)}" fill="none" stroke="url(#borde)" stroke-width="3" stroke-linejoin="round"/>
+    <g clip-path="url(#cl-agua)" opacity=".85"><path d="M-46,-26 L-14,-56 L22,-56 L-46,16 Z" fill="url(#gla)"/><path d="M-2,-56 L12,-56 L-46,24 L-46,12 Z" fill="rgba(255,255,255,.22)"/><path d="M46,6 L46,56 L-2,56 Z" fill="rgba(0,70,160,.18)"/></g>
+    <ellipse cx="-25" cy="-27" rx="7" ry="3.2" fill="rgba(255,255,255,.9)" transform="rotate(-38 -25 -27)"/>
     <path d="M-20,-12 L-6,-12" stroke="rgba(255,255,255,.85)" stroke-width="4" stroke-linecap="round"/><path d="M4,6 L12,6" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round"/></g>
+  <linearGradient id="gla" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 </defs>`;
 }
 
@@ -297,7 +356,7 @@ function montar(n) {
     if (niv.tipo[i] === 1) tiles += '<g class="baldosa" data-i="' + i + '" transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"><g class="cuerpo"><use href="#t-vivo" class="vivo"/><use href="#t-apagado" class="apagado"/></g></g>';
     else if (niv.tipo[i] === 2) tiles += '<g transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')"><use href="#t-agua"/></g>';
   }
-  $("escena").innerHTML = '<svg id="svg" viewBox="' + [x0, y0, vw, vh].map(v => v.toFixed(1)).join(" ") + '" role="application" aria-label="Tablero del juego">' + defs() +
+  $("escena").innerHTML = '<svg id="svg" viewBox="' + [x0, y0, vw, vh].map(v => v.toFixed(1)).join(" ") + '" role="application" aria-label="Tablero del juego">' + defs(n) +
     '<g filter="url(#sombra)">' + tiles + '</g><g id="gato" data-e="normal">' + GATO_SVG + '</g></svg>';
   elGato = $("gato"); const [gx, gy] = centro(gato); elGato.style.transform = "translate(" + gx + "px," + (gy + 2) + "px)";
   elBaldosa = {}; document.querySelectorAll(".baldosa").forEach(b => { elBaldosa[b.dataset.i] = b; });
@@ -326,7 +385,7 @@ async function alPulsar(ev) {
   setTimeout(() => b.classList.remove("pulsa"), 140);
   await espera(300);
   const m = movimientoGato(niv, bloq, gato, pasos);
-  if (m < 0) { elGato.dataset.e = "mareo"; sonGana(); fase = "fin"; await espera(800); victoria(); return; }
+  if (m < 0) { elGato.dataset.e = "mareo"; sonAtrapado(); fase = "fin"; await espera(1100); sonGana(); victoria(); return; }
   await saltar(m);
   if (niv.borde[m]) { fase = "fin"; elGato.dataset.e = "feliz"; sonPierde(); await espera(800); derrota(); return; }
   fase = "jugando"; pintarPanel();
