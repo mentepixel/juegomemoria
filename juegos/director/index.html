@@ -119,7 +119,7 @@
   #vg-cerrar { position:absolute; top:10px; right:12px; padding:8px 14px; font:700 .95rem Georgia, serif; color:#fff; cursor:pointer;
                background:rgba(255,255,255,.14); border:2px solid rgba(255,255,255,.55); border-radius:10px; }
 
-  /* Informe periódico (solo con ?informe=4 o ?informe=12 en la dirección) */
+  /* Informe periódico (cada mes por defecto; ?informe=12 por evaluaciones, ?informe=0 sin informes) */
   #informe { position:fixed; top:44px; left:0; right:0; bottom:0; z-index:940; background:rgba(8,18,15,.86); display:flex; overflow:auto; padding:12px; animation:fundido .3s ease; }
   .inf-hoja { margin:auto; width:min(100%, 880px); color:#2a2118; border-radius:6px; padding:18px 20px 20px;
               background:linear-gradient(100deg, rgba(255,255,255,.55), rgba(255,255,255,0) 35%), #f6eed7;
@@ -391,8 +391,8 @@ const PATIO_TEXTOS = ["El patio está impecable.", "Todo en orden, de momento.",
 const estadoPatio = p => { let k = 0; while (k < UMBRALES_PATIO.length && p < UMBRALES_PATIO[k]) k++; return k; };
 const urlPatio = k => "../../img/director/ventana-" + (k + 1) + ".webp?v=2";
 
-// Informe periódico: ?informe=4 (cada mes) o ?informe=12 (cada evaluación). Sin parámetro, no hay informes.
-const INFORME_CADA = (() => { const n = parseInt(new URLSearchParams(location.search).get("informe"), 10); return n > 0 ? n : 0; })();
+// Informe periódico: por defecto cada mes (4 visitas). Con ?informe=12 sale cada evaluación y con ?informe=0 no sale.
+const INFORME_CADA = (() => { const v = new URLSearchParams(location.search).get("informe"); if (v === null) return 4; const n = parseInt(v, 10); return n > 0 ? n : 0; })();
 const UMBRAL_MUY = 25;   // un medidor está «muy bajo» por debajo de 25 y «muy alto» por encima de 75 (las frases de riesgo tienen prioridad)
 const MESES = ["septiembre", "octubre", "noviembre", "diciembre", "enero", "febrero", "marzo", "abril", "mayo"];
 // Frase de la jefa de estudios en el informe: por medidor, según suba, baje o esté en zona de riesgo

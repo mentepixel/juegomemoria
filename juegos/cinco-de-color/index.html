@@ -56,7 +56,7 @@
   .bola.vacia { visibility:hidden; }
   .sel .bola { animation: salto .45s ease-in-out infinite alternate; }
   @keyframes salto { to { transform: translateY(-14%); } }
-  .bola.nueva { animation: aparece .55s cubic-bezier(.2,.8,.3,1.15); }
+  .bola.nueva { animation: aparece .32s cubic-bezier(.2,.8,.3,1.15) backwards; animation-delay: var(--ret, 0ms); }
   .bola.vuelo { position:absolute; left:0; top:0; z-index:2; pointer-events:none; }
   /* Cartel de puntos: blanco, con contorno oscuro para que se lea sobre las casillas claras */
   .puntos-flotantes { position:absolute; left:50%; top:50%; z-index:3; pointer-events:none;
@@ -108,17 +108,18 @@ const N = 9;                                     // el tablero es de 9×9
 const COLORES = ["#d62839", "#f77f00", "#fcbf49", "#2a9d8f", "#1d6fd8", "#7b2cbf", "#ff6fae"];
 const tablero = new Array(N * N).fill(-1);       // -1 = casilla vacía; 0..6 = índice de color
 let seleccionada = -1;                           // casilla elegida (-1 = ninguna)
-let previaOculta = new Set(), previaNueva = -1;   // para animar las próximas bolas
 let siguientes = [];                             // colores de las próximas bolas
 let puntos = 0, record = 0, fin = false;
 let animando = false;                            // true mientras se mueven o aparecen bolas
-let recienLlegada = -1;                          // casilla donde acaba de aparecer una bola nueva
 const MS_POR_CASILLA = 110;                      // ms que tarda la bola en recorrer una casilla
-const PAUSA_NUEVAS = 650;                        // ms entre una bola nueva y la siguiente
+const PASO_NUEVAS = 130;                         // ms entre una bola nueva y la siguiente al aparecer (se ven una a una, pero rápido)
+const DURACION_APARECE = 320;                    // ms que tarda en aparecer cada bola (igual que en el CSS)
 const PAUSA_ANTES_LINEA = 300;                   // ms que se ve la línea completa antes de deshacerse
 const RETARDO_LINEA = 70;                        // ms entre una bola de la línea y la siguiente
 const DURACION_SALIDA = 450;                     // ms de la animación de salida (igual que en el CSS)
 const DURACION_PUNTOS = 1000;                    // ms que dura el cartel de puntos (igual que en el CSS)
+const entrando = new Map();                      // casilla -> {t0, retardo}: bolas que están apareciendo (solo es animación)
+const entrandoPrevia = new Map();                // posición en «Próximas» -> {t0, retardo}
 const saliendo = new Map();                      // casilla -> retardo, para las bolas que están desapareciendo
 
 // ---- Elementos de la página ----
@@ -147,17 +148,27 @@ function vacias() { return tablero.map((v, i) => v === -1 ? i : -1).filter(i => 
 function esperar(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
 // ---- Dibujar el estado en pantalla ----
+// Si una bola está apareciendo, devuelve su clase y su retardo. El retardo se recalcula con el tiempo que ya ha pasado,
+// así la animación sigue donde iba aunque se vuelva a pintar el tablero (por ejemplo, si el jugador ya mueve otra bola).
+function entrada(mapa, clave) {
+  const e = mapa.get(clave);
+  if (!e) return ["", ""];
+  const d = e.retardo - (performance.now() - e.t0);
+  if (d + DURACION_APARECE <= 0) { mapa.delete(clave); return ["", ""]; }
+  return [" nueva", ";--ret:" + d.toFixed(0) + "ms"];
+}
 function pintar() {
   celdas.forEach((c, i) => {
     const retardo = saliendo.get(i);               // undefined si esta bola no está desapareciendo
+    const [clase, ret] = entrada(entrando, i);
     c.innerHTML = tablero[i] >= 0
-      ? '<span class="bola' + (i === recienLlegada ? ' nueva' : '') + (retardo !== undefined ? ' sale' : '') +
-        '" style="--c:' + COLORES[tablero[i]] + (retardo !== undefined ? ';--retardo:' + retardo + 'ms' : '') + '"></span>' : "";
+      ? '<span class="bola' + clase + (retardo !== undefined ? ' sale' : '') +
+        '" style="--c:' + COLORES[tablero[i]] + ret + (retardo !== undefined ? ';--retardo:' + retardo + 'ms' : '') + '"></span>' : "";
     c.classList.toggle("sel", i === seleccionada);
   });
   previa.innerHTML = siguientes
-    .map((k, j) => '<span class="bola mini' + (previaOculta.has(j) ? ' vacia' : '') + (j === previaNueva ? ' nueva' : '') +
-                   '" style="--c:' + COLORES[k] + '"></span>').join("");
+    .map((k, j) => { const [clase, ret] = entrada(entrandoPrevia, j);
+                     return '<span class="bola mini' + clase + '" style="--c:' + COLORES[k] + ret + '"></span>'; }).join("");
   txtPuntos.textContent = puntos;
   txtRecord.textContent = record;
 }
@@ -265,38 +276,26 @@ async function eliminarLineas(casillas) {
 }
 
 // Coloca las bolas "próximas" en casillas libres al azar y prepara las siguientes.
-// Si despacio es true, van apareciendo una a una, con una pausa entre cada una.
-async function colocarNuevas(despacio) {
+// El tablero se actualiza al instante (el jugador ya puede mover); si animar es true, las bolas
+// aparecen una tras otra con una animación corta que va por su cuenta, sin bloquear nada.
+function colocarNuevas(animar) {
   const nuevas = [];
+  const t0 = performance.now();
   for (let j = 0; j < siguientes.length; j++) {
     const libres = vacias();
     if (libres.length === 0) break;
     const i = libres[entero(0, libres.length - 1)];
     tablero[i] = siguientes[j];
     nuevas.push(i);
-    if (despacio) {
-      recienLlegada = i;
-      previaOculta.add(j);                       // la bola "sale" de las próximas...
-      pintar();                                  // ...y aparece en el tablero
-      await esperar(PAUSA_NUEVAS);
-    }
+    if (animar) entrando.set(i, { t0, retardo: j * PASO_NUEVAS });
   }
-  recienLlegada = -1;
   siguientes = [colorAlAzar(), colorAlAzar(), colorAlAzar()];
-  if (despacio) {
-    // Las tres nuevas próximas aparecen de una en una, con la misma cadencia
-    previaOculta = new Set([0, 1, 2]);
-    previaNueva = -1;
-    pintar();
-    for (let j = 0; j < siguientes.length; j++) {
-      previaOculta.delete(j);
-      previaNueva = j;
-      pintar();
-      await esperar(PAUSA_NUEVAS);
-    }
+  if (animar) {
+    // Las nuevas «Próximas» empiezan a aparecer cuando ya está entrando la última del tablero
+    const inicio = Math.max(0, (nuevas.length - 1) * PASO_NUEVAS - 60);
+    siguientes.forEach((_, j) => entrandoPrevia.set(j, { t0, retardo: inicio + (j + 1) * PASO_NUEVAS }));
   }
-  previaOculta = new Set();
-  previaNueva = -1;
+  pintar();
   return nuevas;
 }
 
@@ -327,14 +326,19 @@ async function pulsar(i) {
     pintar();
     // Si el movimiento forma línea, no entran bolas nuevas ese turno (regla clásica)
     if ((await eliminarLineas([i])) === 0) {
-      await eliminarLineas(await colocarNuevas(true));
+      const nuevas = colocarNuevas(true);          // sin esperas: se puede seguir jugando mientras aparecen
+      // Solo si las bolas nuevas forman una línea se espera a que terminen de aparecer, para verla antes de que se deshaga
+      if (nuevas.some(k => lineasDe(k).size > 0)) {
+        await esperar((nuevas.length - 1) * PASO_NUEVAS + DURACION_APARECE);
+        await eliminarLineas(nuevas);
+      }
     }
     record = Math.max(record, puntos);
     if (vacias().length === 0) {
       fin = true;
       aviso.textContent = "Tablero lleno. Fin de la partida: " + puntos + " puntos.";
       setTimeout(() => PantallaJuego.mostrar({ tipo: "fin", titulo: "Tablero lleno", texto: ["Has conseguido " + puntos + " puntos.", "Récord: " + record + "."],
-        boton: "Nueva partida", alCerrar: nuevaPartida, boton2: "Ver el tablero" }), 700);
+        boton: "Nueva partida", alCerrar: nuevaPartida, boton2: "Ver el tablero" }), 900);
     }
   } finally {
     animando = false;
@@ -347,7 +351,8 @@ async function nuevaPartida() {
   tablero.fill(-1);
   puntos = 0; seleccionada = -1; fin = false;
   siguientes = Array.from({ length: 5 }, colorAlAzar);   // se empieza con 5 bolas
-  await eliminarLineas(await colocarNuevas(false));
+  entrando.clear(); entrandoPrevia.clear();
+  await eliminarLineas(colocarNuevas(false));
   puntos = 0;
   aviso.textContent = "Elige una bola y luego una casilla libre.";
   pintar();
