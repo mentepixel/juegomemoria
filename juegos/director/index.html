@@ -380,7 +380,7 @@ function avatar(clave) {
 // Retratos: qué cara se usa para cada cargo (número de img/director/recorte-NN.webp).
 // Los cargos que no aparecen aquí usan el dibujo sencillo de siempre.
 const RETRATOS = { jefa: 11, jefe: 8, conserje: 12, ampa: 14, delegado: 3, mates: 6, edfisica: 10, inspector: 5, periodista: 9,
-                   alumna: 2, alumno: 1, informatico: 7, concejal: 8, cantina: 4, orienta: 13, biblio: 15 };
+                   alumna: 2, alumno: 1, informatico: 7, concejal: 17, cantina: 4, orienta: 13, biblio: 15 };
 function retrato(clave) {
   const n = RETRATOS[clave];
   return n ? '<img src="../../img/director/recorte-' + String(n).padStart(2, "0") + '.webp" alt="' + PERSONAJES[clave].n + '">' : avatar(clave).replace(/<rect width="100" height="100"[^>]*\/>/, "");   // sin fondo de color, como los recortes
