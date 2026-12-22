@@ -69,7 +69,7 @@ const TITULO = "Fusión de gominolas";
 const W = 600, H = 840;                        // tamaño lógico del lienzo
 const L = 50, R = 550, B = 735, RC = 64;       // tarro: paredes, suelo y radio de las esquinas de abajo
 const TOPJ = 128, HOLDY = 68, LINE = 192;     // borde del cristal, altura de la gominola que sostienes y línea de peligro
-const G = 2300;                                // gravedad (px/s²)
+const G = 2300, VMAX = 1700;                                // gravedad (px/s²)
 const RADIOS = [17, 24, 32, 40, 50, 61, 73, 86, 100, 114, 130];
 const PUNTOS = [1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66];
 const COLORES = ["#ff5fc8", "#ff9a1f", "#ffe91a", "#8dff1f", "#1fe08a", "#19d9ff", "#3f7bff", "#a24dff", "#ff2fa0", "#ff3b3b", "#ffc928"];
@@ -316,11 +316,11 @@ function crearCapas() {
 /* ============================ Estado del juego ============================ */
 let bolas = [], parts = [], textos = [], anillos = [];
 let puntos = 0, estado = "inicio", cur = null, sig = 0, esperaT = 0, xObj = W / 2, shake = 0, overT = 0, finT = 0;
-let combo = 0, comboT = 0, nivelMax = 0, aviso = 0, tiempo = 0, impactoFrame = 0;
+let gracia = 0, combo = 0, comboT = 0, nivelMax = 0, aviso = 0, tiempo = 0, impactoFrame = 0;
 const teclas = {};
 
 function crearBola(lv, x, y) {
-  return { lv, r: RADIOS[lv], m: RADIOS[lv] * RADIOS[lv], x, y, px: x, py: y, vx: 0, vy: 0, sq: 0, sqv: 0, estira: 0, tilt: 0, pop: .3, popv: 0, edad: 0,
+  return { lv, r: RADIOS[lv], rc: RADIOS[lv], m: RADIOS[lv] * RADIOS[lv], x, y, px: x, py: y, vx: 0, vy: 0, sq: 0, sqv: 0, estira: 0, tilt: 0, pop: .3, popv: 0, edad: 0,
            bl: 0, blT: rnd(1, 4), lx: 0, ly: 0, lxO: 0, lyO: 0, lT: rnd(1, 3), humor: "sonrisa", humorT: 0, sobre: false, muerta: false };
 }
 const nuevaPieza = () => PIEZAS_ENTRADA[Math.floor(Math.random() * PIEZAS_ENTRADA.length)];
@@ -334,7 +334,7 @@ function pintarSiguiente() {
 
 function reiniciar() {
   PantallaJuego.cerrar();
-  bolas = []; parts = []; textos = []; anillos = []; puntos = 0; combo = 0; comboT = 0; overT = 0; finT = 0; nivelMax = 0; aviso = 0; shake = 0;
+  bolas = []; parts = []; textos = []; anillos = []; puntos = 0; combo = 0; comboT = 0; gracia = 0; overT = 0; finT = 0; nivelMax = 0; aviso = 0; shake = 0;
   cv.classList.remove("fin");
   sig = nuevaPieza(); cur = crearBola(nuevaPieza(), xObj, HOLDY); estado = "jugando"; esperaT = 0;
   pintarSiguiente(); pintarPuntos(true);
@@ -356,23 +356,23 @@ function soltar() {
 function paso(dt) {
   const SUB = 4, h = dt / SUB;
   for (let s = 0; s < SUB; s++) {
-    for (const b of bolas) { b.vy += G * h; b.vx *= .9992; b.vy *= .9992; b.px = b.x; b.py = b.y; b.x += b.vx * h; b.y += b.vy * h; }
+    for (const b of bolas) { b.vy += G * h; b.vx *= .9992; b.vy *= .9992; b.px = b.x; b.py = b.y; b.sp0 = Math.hypot(b.vx, b.vy); b.x += b.vx * h; b.y += b.vy * h; }
     const contactos = [];
     for (let it = 0; it < 5; it++) {
       const primera = it === 0;
       for (let i = 0; i < bolas.length; i++) {
         const a = bolas[i];
         for (let j = i + 1; j < bolas.length; j++) {
-          const c = bolas[j], dx = a.x - c.x, dy = a.y - c.y, mn = a.r + c.r;
+          const c = bolas[j], dx = a.x - c.x, dy = a.y - c.y, mn = a.rc + c.rc;
           if (Math.abs(dx) > mn || Math.abs(dy) > mn) continue;
           const d2 = dx * dx + dy * dy; if (d2 >= mn * mn) continue;
-          const d = Math.sqrt(d2) || .001, nx = dx / d, ny = dy / d, ov = mn - d, ma = a.m, mc = c.m, t = ma + mc;
+          const d = Math.sqrt(d2) || .001, nx = dx / d, ny = dy / d, ov = Math.min(mn - d, 5), ma = a.m, mc = c.m, t = ma + mc;
           if (primera) contactos.push({ a, c, nx, ny, vn: -((a.vx - c.vx) * nx + (a.vy - c.vy) * ny) });
           a.x += nx * ov * mc / t; a.y += ny * ov * mc / t; c.x -= nx * ov * ma / t; c.y -= ny * ov * ma / t;
         }
       }
       for (const b of bolas) {
-        const r = b.r;
+        const r = b.rc;
         if (b.x < L + RC && b.y > B - RC) {                                   // esquina redondeada izquierda
           const cx0 = L + RC, cy0 = B - RC, dx = b.x - cx0, dy = b.y - cy0, d = Math.hypot(dx, dy), mx = RC - r;
           if (d > mx) { const nx = -dx / d, ny = -dy / d; if (primera) contactos.push({ a: b, c: null, nx, ny, vn: -(b.vx * nx + b.vy * ny) }); b.x = cx0 + dx / d * mx; b.y = cy0 + dy / d * mx; }
@@ -387,7 +387,12 @@ function paso(dt) {
       }
       if (primera) paso.cont = contactos;
     }
-    for (const b of bolas) { b.vx = (b.x - b.px) / h; b.vy = (b.y - b.py) / h; }
+    for (const b of bolas) {
+      b.vx = (b.x - b.px) / h; b.vy = (b.y - b.py) / h;
+      // Una gominola apretada entre otras no puede salir disparada: solo puede ganar algo de velocidad en cada paso
+      const sp = Math.hypot(b.vx, b.vy), lim = Math.min(VMAX, b.sp0 + 260);
+      if (sp > lim) { b.vx *= lim / sp; b.vy *= lim / sp; }
+    }
     // Rebote suave, rozamiento y reacción de gelatina en los contactos
     for (const k of paso.cont || []) {
       const { a, c, nx, ny } = k, vn = k.vn;
@@ -416,16 +421,16 @@ function fusionar() {
       const d = Math.hypot(a.x - c.x, a.y - c.y); if (d > a.r + c.r + 2.5) continue;
       a.muerta = c.muerta = true; hecho = true;
       const x = (a.x * a.m + c.x * c.m) / (a.m + c.m), y = (a.y * a.m + c.y * c.m) / (a.m + c.m);
-      combo = comboT > 0 ? combo + 1 : 1; comboT = .8;
+      combo = comboT > 0 ? combo + 1 : 1; comboT = .8; gracia = 1.2;
       if (a.lv === 10) { reina(x, y); break; }
       const lv = a.lv + 1, n = crearBola(lv, x, y);
-      n.vx = (a.vx + c.vx) / 2; n.vy = (a.vy + c.vy) / 2 - 90; n.humor = "feliz"; n.humorT = 1.1; n.popv = 3; n.suelta = true; n.edad = 1;
+      n.vx = (a.vx + c.vx) / 2; n.vy = clamp((a.vy + c.vy) / 2, -300, 300); n.vx = clamp(n.vx, -300, 300); n.rc = n.r * .62; n.humor = "feliz"; n.humorT = 1.1; n.popv = 3; n.suelta = true; n.edad = 1;
       bolas.push(n);
       const gana = PUNTOS[lv] * (combo > 1 ? combo : 1); puntos += gana; nivelMax = Math.max(nivelMax, lv);
       efectosFusion(x, y, lv, gana);
       for (const o of bolas) {                                         // onda de choque que empuja a las vecinas
         if (o.muerta || o === n) continue; const dx = o.x - x, dy = o.y - y, dd = Math.hypot(dx, dy) || 1, al = n.r * 1.9 + o.r;
-        if (dd < al) { const f = (1 - dd / al) * 330 * (1 + lv * .05); o.vx += dx / dd * f; o.vy += dy / dd * f * (dy < 0 ? .5 : 1); o.sqv += .5; }
+        if (dd < al) { const f = (1 - dd / al) * 150; o.vx += dx / dd * f; o.vy += dy / dd * f * (dy < 0 ? .25 : 1); o.sqv += .5; }
       }
       sonFusion(lv, combo); pintarPuntos();
       break;
@@ -473,7 +478,7 @@ function actualizar(dt) {
     if (impactoFrame > 200) sonGolpe(impactoFrame);
   }
   for (const b of bolas) {
-    b.edad += dt;
+    b.edad += dt; if (b.rc < b.r) b.rc = Math.min(b.r, b.rc + b.r * dt * 2.4);
     b.sqv += (-300 * b.sq - 15 * b.sqv) * dt; b.sq = clamp(b.sq + b.sqv * dt, -.3, .3);
     b.popv += (280 * (1 - b.pop) - 15 * b.popv) * dt; b.pop += b.popv * dt;
     b.estira += ((b.vy > 300 && !b.apoyada ? -clamp((b.vy - 300) / 9000, 0, .13) : 0) - b.estira) * Math.min(1, dt * 14);
@@ -498,6 +503,7 @@ function actualizar(dt) {
     // Línea de peligro
     let max = 0;
     for (const b of bolas) { b.sobre = b.edad > 1.1 && b.y - b.r < LINE && b.vx * b.vx + b.vy * b.vy < 5000; if (b.sobre) max = 1; }
+    if (gracia > 0) { gracia -= dt; max = 0; }
     if (max) { overT += dt; aviso += dt; if (Math.floor(aviso * 3) !== Math.floor((aviso - dt) * 3)) sonAviso(); } else { overT = Math.max(0, overT - dt * 2); aviso = 0; }
     if (overT > 2.6) terminar();
   } else if (estado === "fin") {
@@ -617,7 +623,7 @@ $("b-sonido").addEventListener("click", () => { datos.mudo = !datos.mudo; guarda
 
 pintarSonido(); ajustar(); sig = nuevaPieza(); pintarSiguiente(); pintarPuntos(true);
 requestAnimationFrame(bucle);
-window.__gom = { terminar,  get bolas() { return bolas; }, crearBola, set nivelMax(v) { nivelMax = v; }, get estado() { return estado; }, soltar, reiniciar, get puntos() { return puntos; }, setCur(lv) { if (cur) { cur = crearBola(lv, cur.x, HOLDY); } }, xObj(x) { xObj = x; } };
+window.__gom = { terminar, actualizar, LINE, B, get over() { return overT; },  get bolas() { return bolas; }, crearBola, set nivelMax(v) { nivelMax = v; }, get estado() { return estado; }, soltar, reiniciar, get puntos() { return puntos; }, setCur(lv) { if (cur) { cur = crearBola(lv, cur.x, HOLDY); } }, xObj(x) { xObj = x; } };
 PantallaJuego.mostrar({ titulo: TITULO, texto: ["Mueve la gominola por arriba y suéltala dentro del tarro: con el ratón, con el dedo o con las flechas y la barra espaciadora.",
   "Cuando dos gominolas iguales se tocan, se fusionan en otra más grande. ¡Encadena fusiones para conseguir combos!",
   "Si el montón pasa la línea de arriba durante demasiado tiempo, se acaba la partida. Intenta llegar a la gominola reina."], boton: "Jugar", alCerrar: reiniciar });
