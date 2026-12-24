@@ -72,8 +72,12 @@ const TOPJ = 128, HOLDY = 68, LINE = 192;     // borde del cristal, altura de la
 const G = 2300, VMAX = 1700;                                // gravedad (px/s²)
 const RADIOS = [17, 24, 32, 40, 50, 61, 73, 86, 100, 114, 130];
 const PUNTOS = [1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66];
-const COLORES = ["#ff5fc8", "#ff9a1f", "#ffe91a", "#8dff1f", "#1fe08a", "#19d9ff", "#3f7bff", "#a24dff", "#ff2fa0", "#ff3b3b", "#ffc928"];
-const NOMBRES = ["Chicle", "Naranja", "Limón", "Lima", "Menta", "Hielo", "Arándano", "Uva", "Frambuesa", "Cereza", "Reina"];
+const COLORES = ["#2f7bff", "#ff2a3a", "#ffd21a", "#ff3b55", "#ff8a1a", "#7be01a", "#7a3df0", "#ff8f70", "#c8e01a", "#c0206a", "#2ed04a"];
+const NOMBRES = ["arándano", "cereza", "limón", "fresa", "naranja", "manzana", "uva", "melocotón", "pera", "ciruela", "sandía reina"];
+// Medidas de cada gominola dibujada (en píxeles de su imagen): tamaño, centro de masas, radio equivalente, centro y radio de la zona de la cara
+const FR = [{"w":548,"h":536,"gx":275.1,"gy":285.5,"req":251.9,"ax":274,"ay":289,"rin":234.3,"top":12},{"w":572,"h":620,"gx":286.8,"gy":332.5,"req":262.4,"ax":268,"ay":391,"rin":216.7,"top":12},{"w":638,"h":516,"gx":327.8,"gy":258.1,"req":267.7,"ax":342,"ay":254,"rin":240.1,"top":12},{"w":564,"h":648,"gx":281.4,"gy":322.8,"req":276.7,"ax":280,"ay":348,"rin":246.0,"top":12},{"w":586,"h":596,"gx":300.9,"gy":313.9,"req":277.4,"ax":298,"ay":332,"rin":250.4,"top":12},{"w":602,"h":606,"gx":305.8,"gy":315.8,"req":289.1,"ax":332,"ay":326,"rin":252.8,"top":12},{"w":572,"h":596,"gx":294.4,"gy":312.0,"req":274.4,"ax":293,"ay":335,"rin":248.4,"top":12},{"w":582,"h":598,"gx":299.4,"gy":320.9,"req":277.3,"ax":307,"ay":334,"rin":238.6,"top":12},{"w":516,"h":636,"gx":265.3,"gy":360.5,"req":256.2,"ax":259,"ay":411,"rin":200.6,"top":12},{"w":566,"h":622,"gx":293.4,"gy":335.4,"req":279.6,"ax":294,"ay":352,"rin":247.7,"top":12},{"w":588,"h":628,"gx":294.4,"gy":341.8,"req":278.6,"ax":295,"ay":347,"rin":267.8,"top":12}];
+const FOTOS = FR.map((f, i) => { const im = new Image(); im.src = "img/fruta-" + String(i + 1).padStart(2, "0") + ".webp"; return im; });
+const escalaDe = lv => RADIOS[lv] / FR[lv].req * .95;
 const SEMITONOS = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 19];
 const PIEZAS_ENTRADA = [0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 4];   // las que pueden caer desde arriba
 
@@ -114,7 +118,7 @@ const sonAviso = () => tono(880, .09, "square", .04, 0, 660);
 /* ============================ Lienzo y escala ============================ */
 const cv = $("c"), cx = cv.getContext("2d");
 let K = 1, CS = 1;                 // K = píxeles de pantalla por unidad lógica; CS = unidades CSS por unidad lógica
-const sprites = {}, PAD = RADIOS.map(r => Math.ceil(r * .26) + 5);
+const sprites = {};
 let capaFondo = null, capaFrente = null;
 
 function ajustar() {
@@ -130,42 +134,6 @@ function ajustar() {
 /* ============================ Aspecto de las gominolas ============================ */
 function elipse(g, x, y, rx, ry, rot) { g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, 7); }
 
-function dibujarCuerpo(g, lv, r) {
-  const c = COLORES[lv], luz = mezcla(c, "#ffffff", .62), claro = mezcla(c, "#ffffff", .28), osc = mezcla(c, "#40003a", .36), mosc = mezcla(c, "#40003a", .18);
-  // Cuerpo de gelatina: más claro en el centro (la luz lo atraviesa) y más oscuro y saturado en el borde
-  let gr = g.createRadialGradient(-r * .12, -r * .16, r * .04, 0, r * .04, r * 1.02);
-  gr.addColorStop(0, luz); gr.addColorStop(.38, claro); gr.addColorStop(.78, c); gr.addColorStop(1, osc);
-  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
-  g.save(); g.beginPath(); g.arc(0, 0, r - .5, 0, 7); g.clip();
-  // Resplandor interior abajo: la luz que atraviesa la gelatina
-  gr = g.createRadialGradient(r * .08, r * .62, 0, r * .08, r * .62, r * .78);
-  gr.addColorStop(0, mezcla(c, "#ffffff", .78)); gr.addColorStop(.5, "rgba(255,255,255,.18)"); gr.addColorStop(1, "rgba(255,255,255,0)");
-  g.globalAlpha = .62; g.fillStyle = gr; g.fillRect(-r, -r, 2 * r, 2 * r); g.globalAlpha = 1;
-  // Sombra suave arriba a la derecha para dar volumen
-  gr = g.createRadialGradient(r * .45, -r * .4, 0, r * .45, -r * .4, r * .9);
-  gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,0)");
-  // Azúcar
-  const al = semilla(lv + 3), n = Math.floor(r * .55);
-  for (let i = 0; i < n; i++) {
-    const a = al() * 6.283, d = Math.sqrt(al()) * r * .9, s = (.5 + al() * 1.1) * (r > 40 ? 1.3 : 1);
-    g.fillStyle = "rgba(255,255,255," + (.3 + al() * .45) + ")"; g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, s, 0, 7); g.fill();
-  }
-  g.restore();
-  // Borde: línea oscura y un reborde claro justo dentro
-  const lw = Math.max(1.6, r * .05);
-  g.lineWidth = lw; g.strokeStyle = mosc; g.beginPath(); g.arc(0, 0, r - lw / 2, 0, 7); g.stroke();
-  g.lineWidth = Math.max(1, r * .035); g.strokeStyle = "rgba(255,255,255,.3)"; g.beginPath(); g.arc(0, 0, r - lw - r * .03, 0, 7); g.stroke();
-  // Brillo grande de arriba a la izquierda
-  g.save(); g.translate(-r * .4, -r * .5); g.rotate(-.72);
-  gr = g.createLinearGradient(-r * .4, 0, r * .4, 0); gr.addColorStop(0, "rgba(255,255,255,.98)"); gr.addColorStop(1, "rgba(255,255,255,.12)");
-  g.fillStyle = gr; elipse(g, 0, 0, r * .36, r * .15); g.fill(); g.restore();
-  g.fillStyle = "rgba(255,255,255,.9)"; g.beginPath(); g.arc(-r * .7, -r * .12, Math.max(1.4, r * .065), 0, 7); g.fill();
-  g.fillStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.arc(-r * .62, r * .05, Math.max(1, r * .035), 0, 7); g.fill();
-  // Luz de rebote abajo a la derecha
-  g.lineCap = "round"; g.lineWidth = Math.max(1.6, r * .07); g.strokeStyle = "rgba(255,255,255,.42)";
-  g.beginPath(); g.arc(0, 0, r * .84, .2 * Math.PI, .5 * Math.PI); g.stroke();
-}
-
 function estrella4(g, x, y, R, rot) {
   g.beginPath();
   for (let i = 0; i < 8; i++) { const a = rot + i * Math.PI / 4, rr = i % 2 ? R * .26 : R; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
@@ -173,44 +141,23 @@ function estrella4(g, x, y, R, rot) {
 }
 
 function accesorio(g, lv, r) {
-  if (lv === 2) {                                    // brote de hoja
-    g.save(); g.translate(r * .04, -r * .96);
-    g.strokeStyle = "#1d8f3c"; g.lineWidth = Math.max(1.4, r * .05); g.lineCap = "round"; g.beginPath(); g.moveTo(0, r * .1); g.quadraticCurveTo(-r * .03, -r * .1, r * .04, -r * .2); g.stroke();
-    for (const s of [-1, 1]) {
-      g.save(); g.translate(r * .04, -r * .2); g.rotate(s * .75 - .1);
-      const gr = g.createLinearGradient(0, 0, 0, -r * .36); gr.addColorStop(0, "#1fbf4a"); gr.addColorStop(1, "#8dff5a");
-      g.fillStyle = gr; g.strokeStyle = "#1d8f3c"; g.lineWidth = Math.max(1, r * .035);
-      g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-r * .2, -r * .2, 0, -r * .38); g.quadraticCurveTo(r * .2, -r * .2, 0, 0); g.fill(); g.stroke(); g.restore();
-    }
-    g.restore();
-  } else if (lv === 4) {                             // lazo
-    g.save(); g.translate(r * .56, -r * .7); g.rotate(.5);
-    for (const s of [-1, 1]) {
-      const gr = g.createLinearGradient(0, 0, s * r * .34, 0); gr.addColorStop(0, "#ffffff"); gr.addColorStop(1, "#ffd1ee");
-      g.fillStyle = gr; g.strokeStyle = "#e08ac4"; g.lineWidth = Math.max(1, r * .03);
-      g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(s * r * .22, -r * .26, s * r * .36, -r * .12); g.quadraticCurveTo(s * r * .42, r * .02, s * r * .36, r * .14); g.quadraticCurveTo(s * r * .22, r * .26, 0, 0); g.fill(); g.stroke();
-    }
-    g.fillStyle = "#ff6fc6"; g.strokeStyle = "#e08ac4"; g.beginPath(); g.arc(0, 0, r * .085, 0, 7); g.fill(); g.stroke(); g.restore();
-  } else if (lv === 6) {                             // estrellita brillante
-    g.save(); g.shadowColor = "rgba(255,255,255,.9)"; g.shadowBlur = r * .12; g.fillStyle = "#fff";
-    estrella4(g, r * .56, -r * .5, r * .22, 0); g.fill(); estrella4(g, r * .78, -r * .27, r * .1, .3); g.fill(); g.restore();
-  } else if (lv === 10) {                            // corona
-    g.save(); g.translate(0, -r * .98);
-    const w = r * .46, h = r * .4, gr = g.createLinearGradient(0, -h, 0, r * .06); gr.addColorStop(0, "#fff7a8"); gr.addColorStop(.5, "#ffd23a"); gr.addColorStop(1, "#e6900f");
-    g.fillStyle = gr; g.strokeStyle = "#b96a00"; g.lineWidth = Math.max(1.4, r * .03); g.lineJoin = "round";
-    g.beginPath(); g.moveTo(-w, r * .06); g.lineTo(-w, -h * .55); g.lineTo(-w * .5, -h * .15); g.lineTo(0, -h); g.lineTo(w * .5, -h * .15); g.lineTo(w, -h * .55); g.lineTo(w, r * .06);
-    g.quadraticCurveTo(0, r * .13, -w, r * .06); g.closePath(); g.fill(); g.stroke();
-    for (const [x, y, col] of [[-w * .55, -h * .02, "#ff3b7a"], [0, -h * .05, "#3fa0ff"], [w * .55, -h * .02, "#3be08a"]]) { g.fillStyle = col; g.beginPath(); g.arc(x, y, r * .05, 0, 7); g.fill(); g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 1; g.stroke(); }
-    for (const [x, y] of [[-w, -h * .55], [0, -h], [w, -h * .55]]) { g.fillStyle = "#fff6b0"; g.beginPath(); g.arc(x, y, r * .05, 0, 7); g.fill(); g.strokeStyle = "#b96a00"; g.stroke(); }
-    g.restore();
-  }
+  if (lv !== 10) return;                              // la sandía reina lleva corona
+  const f = FR[lv], sc = escalaDe(lv);
+  g.save(); g.translate(0, (f.top - f.gy) * sc + r * .06);
+  const w = r * .44, h = r * .38, gr = g.createLinearGradient(0, -h, 0, r * .06); gr.addColorStop(0, "#fff7a8"); gr.addColorStop(.5, "#ffd23a"); gr.addColorStop(1, "#e6900f");
+  g.fillStyle = gr; g.strokeStyle = "#b96a00"; g.lineWidth = Math.max(1.4, r * .03); g.lineJoin = "round";
+  g.beginPath(); g.moveTo(-w, r * .06); g.lineTo(-w, -h * .55); g.lineTo(-w * .5, -h * .15); g.lineTo(0, -h); g.lineTo(w * .5, -h * .15); g.lineTo(w, -h * .55); g.lineTo(w, r * .06);
+  g.quadraticCurveTo(0, r * .13, -w, r * .06); g.closePath(); g.fill(); g.stroke();
+  for (const [x, y, col] of [[-w * .55, -h * .02, "#ff3b7a"], [0, -h * .05, "#3fa0ff"], [w * .55, -h * .02, "#3be08a"]]) { g.fillStyle = col; g.beginPath(); g.arc(x, y, r * .05, 0, 7); g.fill(); g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 1; g.stroke(); }
+  for (const [x, y] of [[-w, -h * .55], [0, -h], [w, -h * .55]]) { g.fillStyle = "#fff6b0"; g.beginPath(); g.arc(x, y, r * .05, 0, 7); g.fill(); g.strokeStyle = "#b96a00"; g.stroke(); }
+  g.restore();
 }
 
 function crearSprite(lv) {
-  const r = RADIOS[lv], p = PAD[lv], lado = Math.ceil(2 * (r + p) * K), c = document.createElement("canvas");
+  const f = FR[lv], sc = escalaDe(lv), hs = Math.ceil(Math.max(f.gx, f.w - f.gx, f.gy, f.h - f.gy) * sc) + 6, lado = Math.ceil(2 * hs * K), c = document.createElement("canvas");
   c.width = c.height = lado; const g = c.getContext("2d");
-  g.scale(lado / (2 * (r + p)), lado / (2 * (r + p))); g.translate(r + p, r + p);
-  dibujarCuerpo(g, lv, r); c._p = p; return c;
+  g.scale(lado / (2 * hs), lado / (2 * hs)); g.translate(hs, hs);
+  g.drawImage(FOTOS[lv], -f.gx * sc, -f.gy * sc, f.w * sc, f.h * sc); c._h = hs; return c;
 }
 const sprite = lv => sprites[lv] || (sprites[lv] = crearSprite(lv));
 
@@ -252,12 +199,16 @@ function cara(g, r, lv, m) {
 
 /* Dibuja una gominola completa (cuerpo + cara + adorno) con su deformación */
 function pintarBola(g, b, esc) {
-  const p = sprite(b.lv), r = b.r, pad = p._p, e = (b.pop || 1) * (esc || 1);
-  const sq = clamp(b.sq + (b.estira || 0), -.3, .3);
+  const e = (b.pop || 1) * (esc || 1), sq = clamp(b.sq + (b.estira || 0), -.3, .3);
   g.save(); g.translate(b.x, b.y); g.rotate(b.tilt || 0); g.scale((1 + sq) * e, (1 - sq * 1.1) * e);
-  g.drawImage(p, -(r + pad), -(r + pad), 2 * (r + pad), 2 * (r + pad));
-  cara(g, r, b.lv, b); accesorio(g, b.lv, r);
-  g.restore();
+  dibujarLv(g, b.lv, b); g.restore();
+}
+// Dibuja la gominola de nivel lv centrada en su centro de masas, con su cara (la escala ya viene en g)
+function dibujarLv(g, lv, m) {
+  const p = sprite(lv), hs = p._h, f = FR[lv], sc = escalaDe(lv);
+  g.drawImage(p, -hs, -hs, 2 * hs, 2 * hs);
+  g.save(); g.translate((f.ax - f.gx) * sc, (f.ay - f.gy) * sc + f.rin * sc * .06); cara(g, f.rin * sc * .9, lv, m); g.restore();
+  accesorio(g, lv, RADIOS[lv]);
 }
 
 /* ============================ Tarro de cristal ============================ */
@@ -557,9 +508,9 @@ function dibujar() {
     g.save(); g.globalAlpha = .28; pintarBola(g, { lv: cur.lv, r: cur.r, x, y: ys, sq: 0, estira: 0, tilt: 0, bl: 0, lx: 0, ly: 1, humor: "sonrisa", pop: 1 }, 1); g.restore();
   }
   // Auras de las gominolas especiales
-  for (const b of bolas) if (b.lv >= 9) {
+  for (const b of bolas) if (b.lv >= 10) {
     const pul = .5 + .5 * Math.sin(tiempo * 4 + b.x), rr = b.r * (1.25 + pul * .08), gr = g.createRadialGradient(b.x, b.y, b.r * .8, b.x, b.y, rr);
-    gr.addColorStop(0, b.lv === 10 ? "rgba(255,225,90,.55)" : "rgba(255,80,80,.35)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.beginPath(); g.arc(b.x, b.y, rr, 0, 7); g.fill();
+    gr.addColorStop(0, "rgba(255,225,90,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.beginPath(); g.arc(b.x, b.y, rr, 0, 7); g.fill();
   }
   for (const b of bolas) pintarBola(g, b);
   if (cur) pintarBola(g, cur);
@@ -584,10 +535,10 @@ function dibujar() {
   const y0 = H - 40, x0 = 62, dx = (W - 2 * x0) / 10;
   g.fillStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.roundRect(26, y0 - 33, W - 52, 66, 33); g.fill(); g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 2; g.stroke();
   for (let i = 0; i < 11; i++) {
-    const rr = 8 + i * 1.35, f = rr / RADIOS[i], p = sprite(i), pad = p._p, x = x0 + i * dx;
+    const rr = 9 + i * 1.3, f = rr / RADIOS[i], x = x0 + i * dx;
     g.save(); g.translate(x, y0); g.scale(f, f);
     if (i <= nivelMax && estado !== "inicio") { g.shadowColor = COLORES[i]; g.shadowBlur = 14 / f; }
-    g.drawImage(p, -(RADIOS[i] + pad), -(RADIOS[i] + pad), 2 * (RADIOS[i] + pad), 2 * (RADIOS[i] + pad)); cara(g, RADIOS[i], i, { bl: 0, lx: 0, ly: 0, humor: "sonrisa" }); accesorio(g, i, RADIOS[i]); g.restore();
+    dibujarLv(g, i, { bl: 0, lx: 0, ly: 0, humor: "sonrisa" }); g.restore();
     if (i < 10) { g.fillStyle = "rgba(160,90,200,.7)"; g.font = "700 14px 'Trebuchet MS', sans-serif"; g.textAlign = "center"; g.fillText("›", x + dx / 2, y0 + 5); }
   }
 }
@@ -621,8 +572,8 @@ $("b-sonido").addEventListener("click", () => { datos.mudo = !datos.mudo; guarda
   for (let i = 0; i < 16; i++) { const e = document.createElement("i"), s = 40 + Math.random() * 120; e.style.cssText = "left:" + Math.random() * 100 + "%;width:" + s + "px;height:" + s + "px;--c:" + cols[i % 5] + ";animation-duration:" + (28 + Math.random() * 40) + "s;animation-delay:-" + Math.random() * 60 + "s"; b.appendChild(e); }
 })();
 
-pintarSonido(); ajustar(); sig = nuevaPieza(); pintarSiguiente(); pintarPuntos(true);
-requestAnimationFrame(bucle);
+pintarSonido(); sig = nuevaPieza(); pintarPuntos(true);
+Promise.all(FOTOS.map(im => im.decode ? im.decode().catch(() => {}) : new Promise(r => { im.onload = im.onerror = r; }))).then(() => { ajustar(); pintarSiguiente(); requestAnimationFrame(bucle); });
 window.__gom = { terminar, actualizar, LINE, B, get over() { return overT; },  get bolas() { return bolas; }, crearBola, set nivelMax(v) { nivelMax = v; }, get estado() { return estado; }, soltar, reiniciar, get puntos() { return puntos; }, setCur(lv) { if (cur) { cur = crearBola(lv, cur.x, HOLDY); } }, xObj(x) { xObj = x; } };
 PantallaJuego.mostrar({ titulo: TITULO, texto: ["Mueve la gominola por arriba y suéltala dentro del tarro: con el ratón, con el dedo o con las flechas y la barra espaciadora.",
   "Cuando dos gominolas iguales se tocan, se fusionan en otra más grande. ¡Encadena fusiones para conseguir combos!",
