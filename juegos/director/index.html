@@ -165,6 +165,7 @@
     #escena { flex:0 1 auto; width:min(calc(100vw - var(--pw) - 80px), calc((100vh - 140px) * 4 / 3), 820px); }
     #panel { width:var(--pw); flex:0 0 var(--pw); }
     .cab { font-size:.82rem; } .rol { font-size:1.85rem; } .texto { font-size:1.32rem; min-height:118px; } .pie { font-size:.74rem; }
+    #r-texto { font-size:1.32rem; } .r-cab { font-size:.74rem; }
     #carta { padding:22px 26px 18px 30px; } .cab { padding-left:32px; }
   }
   @media (prefers-reduced-motion: reduce) { .nivel, #carta, .punto, #ventana img { transition:none; } #ver-ventana.aviso, #vista-grande, #informe { animation:none; } .med.alerta .circ { animation:none; }
@@ -383,7 +384,7 @@ function avatar(clave) {
 const RETRATOS = { jefa: 11, jefe: 8, conserje: 12, ampa: 14, delegado: 3, mates: 6, edfisica: 10, inspector: 5, periodista: 9,
                    alumna: 2, alumno: 1, informatico: 7, concejal: 17, cantina: 4, orienta: 13, biblio: 15 };
 // Retratos dibujados más pequeños en su hoja: se amplían para igualar el tamaño con los demás
-const ESCALA_RET = { 17: 1.2 };
+const ESCALA_RET = { 17: 1.2, 13: 1.16, 14: 1.16, 15: 1.2 };
 const estiloRet = n => ESCALA_RET[n] ? ' style="width:' + ESCALA_RET[n] * 100 + '%;max-width:none;margin-left:' + (1 - ESCALA_RET[n]) * 50 + '%"' : '';
 function retrato(clave) {
   const n = RETRATOS[clave];
