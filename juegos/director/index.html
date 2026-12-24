@@ -67,7 +67,8 @@
   .cab { flex-wrap:wrap; row-gap:6px; }
   @media (max-width:480px) { .cab { letter-spacing:.1em; font-size:.68rem; } }
   .rol { margin:12px 0 8px; font-size:1.55rem; line-height:1.1; font-weight:700; color:#1d1710; letter-spacing:-.01em; }
-  .texto { margin:0; font-size:1.12rem; line-height:1.45; color:#3a3024; min-height:96px; }
+  .texto { margin:0; font-size:1.05rem; line-height:1.4; color:#3a3024; min-height:84px; }
+  @media (max-width:480px) { .texto { font-size:.92rem; line-height:1.36; min-height:64px; } .rol { font-size:1.35rem; } #carta { padding:14px 16px 12px 20px; } .pie { margin-top:10px; } }
   .pie { margin-top:14px; padding-top:8px; border-top:1px solid rgba(42,33,24,.28); font:700 .68rem/1 Georgia, serif;
          letter-spacing:.14em; text-transform:uppercase; color:#6b5d48; min-height:30px; display:flex; align-items:center; }
   .etq { position:absolute; top:70px; padding:4px 10px; border-radius:6px; font-weight:700; background:#2a2118;
@@ -87,7 +88,7 @@
   .r-cab { display:flex; justify-content:space-between; gap:8px; font:700 .68rem/1 Georgia, serif; letter-spacing:.14em;
            text-transform:uppercase; color:#8a2f23; padding-bottom:6px; border-bottom:1px solid rgba(42,33,24,.3); }
   .r-cab small { color:#6b5d48; font:inherit; }
-  #r-texto { margin:8px 0 0; font-size:1.05rem; line-height:1.4; font-style:italic; color:#3a3024; }
+  #r-texto { margin:8px 0 0; font-size:1.05rem; line-height:1.4; color:#3a3024; }
   #consecuencia { min-height:3.2em; margin:0; text-align:center; font-size:1.02rem; font-style:italic; max-width:94%; }
   .opciones { display:flex; gap:10px; width:100%; }
   .opciones button { flex:1; padding:12px 8px; font:inherit; font-size:1.05rem; font-weight:700; cursor:pointer;
@@ -381,15 +382,18 @@ function avatar(clave) {
 // Los cargos que no aparecen aquí usan el dibujo sencillo de siempre.
 const RETRATOS = { jefa: 11, jefe: 8, conserje: 12, ampa: 14, delegado: 3, mates: 6, edfisica: 10, inspector: 5, periodista: 9,
                    alumna: 2, alumno: 1, informatico: 7, concejal: 17, cantina: 4, orienta: 13, biblio: 15 };
+// Retratos dibujados más pequeños en su hoja: se amplían para igualar el tamaño con los demás
+const ESCALA_RET = { 17: 1.2 };
+const estiloRet = n => ESCALA_RET[n] ? ' style="width:' + ESCALA_RET[n] * 100 + '%;max-width:none;margin-left:' + (1 - ESCALA_RET[n]) * 50 + '%"' : '';
 function retrato(clave) {
   const n = RETRATOS[clave];
-  return n ? '<img src="../../img/director/recorte-' + String(n).padStart(2, "0") + '.webp" alt="' + PERSONAJES[clave].n + '">' : avatar(clave).replace(/<rect width="100" height="100"[^>]*\/>/, "");   // sin fondo de color, como los recortes
+  return n ? '<img' + estiloRet(n) + ' src="../../img/director/recorte-' + String(n).padStart(2, "0") + '.webp" alt="' + PERSONAJES[clave].n + '">' : avatar(clave).replace(/<rect width="100" height="100"[^>]*\/>/, "");   // sin fondo de color, como los recortes
 }
 
 // Reacción de la visita al decidir: enfadada si se deniega, contenta si se acepta (solo los cargos con retrato propio)
 function expresion(clave, tipo) {
   const n = RETRATOS[clave];
-  return n ? '<img class="reac" src="../../img/director/' + tipo + '-' + String(n).padStart(2, "0") + '.webp" alt="' + PERSONAJES[clave].n + '">' : null;
+  return n ? '<img class="reac"' + estiloRet(n) + ' src="../../img/director/' + tipo + '-' + String(n).padStart(2, "0") + '.webp" alt="' + PERSONAJES[clave].n + '">' : null;
 }
 // Vista del patio por la ventana: depende del presupuesto (de mejor a peor estado)
 const UMBRALES_PATIO = [68, 40, 25, 12];   // presupuesto ≥68: 1.º · ≥40: 2.º · ≥25: 3.º · ≥12: 4.º · menos: 5.º
