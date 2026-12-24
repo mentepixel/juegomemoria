@@ -402,6 +402,47 @@ const PATIO_TEXTOS = ["El patio está impecable.", "Todo en orden, de momento.",
 const estadoPatio = p => { let k = 0; while (k < UMBRALES_PATIO.length && p < UMBRALES_PATIO[k]) k++; return k; };
 const urlPatio = k => "../../img/director/ventana-" + (k + 1) + ".webp?v=2";
 
+// Protestas en el patio: si el alumnado o las familias están muy bajos, se superponen grupos de gente a la vista del patio.
+// Los grupos son imágenes con fondo transparente; se componen en un lienzo solo cuando hace falta (y se guardan).
+const PROT_TEXTOS = {
+  a1: "Los alumnos se han concentrado en el patio con pancartas.", a2: "Sentada general: el alumnado ha tomado el patio.",
+  p1: "Un grupo de familias ha entrado en el recinto para protestar.", p2: "Las familias han invadido el patio. Hay megáfono.",
+  ap: "Alumnos y familias, juntos en el patio. Esto va en serio."
+};
+const OSCURO = [[1, 1], [1, 1], [.95, .96], [.86, .85], [.74, .8]];   // brillo y color del patio según su estado
+const escenaProt = () => {
+  const a = med[0] < UMBRAL_MUY ? (med[0] < 15 ? 2 : 1) : 0, f = med[2] < UMBRAL_MUY ? (med[2] < 15 ? 2 : 1) : 0;
+  return a || f ? { a, f } : null;
+};
+const claveProt = e => e ? "a" + e.a + "f" + e.f + "v" + (semana % 2) : "";
+const textoProt = e => !e ? "" : e.a && e.f ? PROT_TEXTOS.ap : e.a ? PROT_TEXTOS["a" + e.a] : PROT_TEXTOS["p" + e.f];
+// [imagen, centro x, suelo y, alto] sobre un lienzo de 1200 × 900; lo más lejano primero
+function gruposProt(e) {
+  const v = semana % 2;
+  if (e.a && e.f) return [["alumnos-" + (e.a === 2 ? 2 : 1), 310, 870, e.a === 2 ? 290 : 270], [e.f === 2 ? "padres-4" : "padres-" + (v + 1), 800, 880, e.f === 2 ? 330 : 310]];
+  if (e.a) return e.a === 2 ? [["alumnos-1", 220, 790, 240], ["alumnos-3", 620, 885, 340]] : [[v ? "alumnos-2" : "alumnos-1", 600, 870, 300]];
+  return e.f === 2 ? [["padres-2", 250, 800, 250], ["padres-4", 640, 885, 350]] : [[v ? "padres-1" : "padres-3", 600, 875, 330]];
+}
+const cachePatio = {};
+const cargaProt = n => cachePatio["i" + n] || (cachePatio["i" + n] = new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = "../../img/protestas/" + n + ".webp?v=1"; }));
+const cargaFondo = k => cachePatio["f" + k] || (cachePatio["f" + k] = new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = urlPatio(k); }));
+// Devuelve la dirección de la imagen del patio k con la escena de protesta e (o la del patio solo)
+async function urlVista(k, e) {
+  if (!e) return urlPatio(k);
+  const clave = "u" + k + claveProt(e); if (cachePatio[clave]) return cachePatio[clave];
+  const [fondo, ...gs] = await Promise.all([cargaFondo(k), ...gruposProt(e).map(g => cargaProt(g[0]))]);
+  if (!fondo || gs.some(g => !g)) return urlPatio(k);
+  const c = document.createElement("canvas"); c.width = 1200; c.height = 900; const g = c.getContext("2d");
+  g.drawImage(fondo, 0, 0, 1200, 900);
+  const [br, sa] = OSCURO[k];
+  gruposProt(e).forEach(([n, cx, yb, h], i) => {
+    const im = gs[i], w = im.width * h / im.height, x = cx - w / 2;
+    g.save(); g.filter = "blur(7px)"; g.fillStyle = "rgba(0,0,0,.34)"; g.beginPath(); g.ellipse(cx, yb - h * .02, w * .46, h * .045, 0, 0, 7); g.fill(); g.restore();
+    g.save(); g.filter = "brightness(" + br + ") saturate(" + sa + ")"; g.drawImage(im, x, yb - h, w, h); g.restore();
+  });
+  return cachePatio[clave] = c.toDataURL("image/jpeg", .88);
+}
+
 // Informe periódico: por defecto cada mes (4 visitas). Con ?informe=12 sale cada evaluación y con ?informe=0 no sale.
 const INFORME_CADA = (() => { const v = new URLSearchParams(location.search).get("informe"); if (v === null) return 4; const n = parseInt(v, 10); return n > 0 ? n : 0; })();
 const UMBRAL_MUY = 25;   // un medidor está «muy bajo» por debajo de 25 y «muy alto» por encima de 75 (las frases de riesgo tienen prioridad)
@@ -536,16 +577,22 @@ function pintarMedidores() {
   $("v-record").textContent = "Récord: " + record + " semanas";
   pintarPatio();
 }
+let protActual = "";
 function pintarPatio() {
-  const k = estadoPatio(med[3]);
+  const k = estadoPatio(med[3]), e = escenaProt(), cl = k + claveProt(e), cambioProt = cl !== protActual;
   [...$("ventana").children].forEach((im, j) => im.classList.toggle("v", j === k));
+  if (cambioProt) {
+    const hab = !!e && !protActual.includes("a"); protActual = cl;
+    urlVista(k, e).then(u => { if (protActual === cl) { const im = $("ventana").children[k]; if (im.getAttribute("src") !== u) im.src = u; } });
+    if (hab && patioActual !== null) { const b = $("ver-ventana"); b.classList.remove("aviso"); void b.offsetWidth; b.classList.add("aviso"); }
+  }
   if (patioActual !== null && k !== patioActual) { const b = $("ver-ventana"); b.classList.remove("aviso"); void b.offsetWidth; b.classList.add("aviso"); }
   patioActual = k;
 }
 function abrirVista() {
-  const k = estadoPatio(med[3]);
-  $("vg-img").src = urlPatio(k);
-  $("vg-texto").textContent = PATIO_TEXTOS[k] + " · Presupuesto " + med[3] + " de 100";
+  const k = estadoPatio(med[3]), e = escenaProt();
+  urlVista(k, e).then(u => { $("vg-img").src = u; });
+  $("vg-texto").textContent = PATIO_TEXTOS[k] + (e ? " " + textoProt(e) : "") + " · Presupuesto " + med[3] + " de 100";
   $("vista-grande").hidden = false; $("vg-cerrar").focus({ preventScroll: true });
 }
 function cerrarVista() { $("vista-grande").hidden = true; }
@@ -655,8 +702,8 @@ function abrirInforme() {
       spark(hist.map(h => h[i]), COLORES[i]) +
       '<span class="inf-d ' + (d > 0 ? "sube" : d < 0 ? "baja" : "igual") + '" aria-label="' + (d > 0 ? "sube " : d < 0 ? "baja " : "sin cambios ") + Math.abs(d) + '">' + (d > 0 ? "▲ +" : d < 0 ? "▼ −" : "= ") + Math.abs(d) + '</span></div>';
   }).join("");
-  const k = estadoPatio(med[3]);
-  $("inf-img").src = urlPatio(k); $("inf-patio").textContent = PATIO_TEXTOS[k];
+  const k = estadoPatio(med[3]), ep = escenaProt();
+  urlVista(k, ep).then(u => { $("inf-img").src = u; }); $("inf-patio").textContent = PATIO_TEXTOS[k] + (ep ? " " + textoProt(ep) : "");
   $("inf-nota").innerHTML = "<small>Nota de la jefa de estudios</small>" + titularInforme(med, previo, unidad);
   previo = med.slice();
   informeAbierto = true; $("informe").hidden = false; $("informe").scrollTop = 0; $("inf-seguir").focus({ preventScroll: true });
