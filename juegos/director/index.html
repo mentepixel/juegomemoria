@@ -386,7 +386,7 @@ function avatar(clave) {
 const RETRATOS = { jefa: 11, jefe: 8, conserje: 12, ampa: 14, delegado: 3, mates: 6, edfisica: 10, inspector: 5, periodista: 9,
                    alumna: 2, alumno: 1, informatico: 7, concejal: 17, cantina: 4, orienta: 13, biblio: 15 };
 // Retratos dibujados más pequeños en su hoja: se amplían para igualar el tamaño con los demás
-const ESCALA_RET = { 17: 1.2, 13: 1.16, 14: 1.16, 15: 1.2 };
+const ESCALA_RET = { 17: 1.2, 13: 1.16, 14: 1.25, 15: 1.28, 11: 1.22, 8: 1.22, 4: 1.22, 1: 1.22 };
 const estiloRet = n => ESCALA_RET[n] ? ' style="width:' + ESCALA_RET[n] * 100 + '%;max-width:none;margin-left:' + (1 - ESCALA_RET[n]) * 50 + '%"' : '';
 // Retratos nuevos (medio cuerpo, tres expresiones): ruta base, anchos en píxeles [neutro, enfadado, contento] y factor de tamaño k.
 // Todos se dibujan a la misma escala (REF_PX = ancho de un retrato "normal" = 100 % del recuadro de la visita).
@@ -401,6 +401,8 @@ const NUEVOS = {
   mates:      { f: ["profesora-mates-neutra", "profesora-mates-enfadada", "profesora-mates-contenta"], w: [579, 759, 580], k: 1.12 },
   periodista: { f: ["periodista-neutra", "periodista-enfadada", "periodista-contenta"],      w: [603, 697, 587], k: 1.04 },
   delegado:   { f: ["delegado-neutro", "delegado-enfadado", "delegado-contento"],            w: [663, 682, 686], k: 0.97 },
+  informatico:{ f: ["informatico-neutro", "informatico-enfadado", "informatico-contento"],   w: [614, 767, 634], k: 1 },
+  inspector:  { f: ["inspector-neutro", "inspector-enfadado", "inspector-contento"],         w: [659, 714, 643], k: 1 },
   concejal:   { f: ["concejal-neutro", "concejal-enfadado", "concejal-contento"],            w: [692, 720, 703], k: 1 }
 };
 const claveFoto = clave => clave === "uniforme" ? "alumna" : clave;   // la alumna del uniforme usa el mismo retrato
