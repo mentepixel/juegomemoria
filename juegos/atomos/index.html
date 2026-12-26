@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atom Merge · fusión estelar</title>
+<style>
+  :root { --fondo:#070826; --lila:#8a6bff; --azul:#4aa8ff; --texto:#e8e6ff; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  html, body { height:100%; }
+  body { margin:0; font-family:"Trebuchet MS", Verdana, sans-serif; color:var(--texto); overflow:hidden; user-select:none; -webkit-user-select:none;
+         background:radial-gradient(ellipse at 50% 40%, #1d1259 0, #0d0b3b 45%, #05061c 100%); }
+  #juego { position:relative; height:calc(100% - 44px); max-width:980px; margin:0 auto; padding:6px 10px 6px; display:flex; flex-direction:column; gap:6px; }
+  #barra { display:flex; align-items:center; gap:8px; justify-content:center; flex-wrap:nowrap; }
+  .panel { background:linear-gradient(rgba(70,50,170,.55), rgba(20,14,70,.65)); border:1px solid rgba(138,107,255,.7); border-radius:14px; padding:3px 14px 4px; text-align:center; min-width:84px;
+           box-shadow:0 0 14px rgba(110,80,255,.35), inset 0 0 10px rgba(120,160,255,.18); }
+  .panel small { display:block; font:700 .62rem "Trebuchet MS", sans-serif; letter-spacing:.14em; text-transform:uppercase; color:#9fb4ff; }
+  .panel b { display:block; font:900 1.5rem/1.05 "Trebuchet MS", sans-serif; color:#fff; text-shadow:0 0 10px #6b8cff; font-variant-numeric:tabular-nums; }
+  #rec-p b { color:#ffe26a; text-shadow:0 0 10px #ff9d2a; }
+  #pts.sube { animation:sube .3s ease-out; }
+  @keyframes sube { 40% { transform:scale(1.3); } }
+  #sig-p { padding:2px 10px 2px; min-width:70px; }
+  #sig { display:block; margin:-1px auto -3px; width:44px; height:44px; }
+  .btn { font:700 .72rem "Trebuchet MS", sans-serif; min-width:54px; padding:5px 7px 4px; border:1px solid rgba(138,107,255,.8); border-radius:14px; background:linear-gradient(rgba(90,70,200,.6), rgba(30,20,90,.8)); color:#e8e6ff; cursor:pointer;
+         display:flex; flex-direction:column; align-items:center; line-height:1.1; box-shadow:0 0 10px rgba(110,80,255,.35); }
+  .btn span { font-size:1.1rem; }
+  .btn:active { transform:translateY(2px); }
+  .btn.off { opacity:.55; }
+  button:focus-visible { outline:3px solid #7dffb0; outline-offset:2px; }
+  #calor { position:relative; height:16px; border-radius:10px; background:rgba(10,8,50,.85); border:1px solid rgba(138,107,255,.7); overflow:hidden; box-shadow:0 0 10px rgba(110,80,255,.3); }
+  #calor i { position:absolute; left:0; top:0; bottom:0; width:0; background:linear-gradient(90deg,#3ad0ff,#7a5cff 45%,#ff35d2 75%,#ff3030); box-shadow:0 0 12px #8a6bff; }
+  #calor em { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font:700 .62rem "Trebuchet MS"; letter-spacing:.16em; text-transform:uppercase; color:#fff; text-shadow:0 0 4px #000; font-style:normal; }
+  #calor.alerta { animation:alerta .5s steps(2) infinite; }
+  @keyframes alerta { 50% { border-color:#ff4040; box-shadow:0 0 16px #ff2020; } }
+  #zona { flex:1; min-height:0; position:relative; }
+  #c { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:crosshair; }
+  #aviso { position:absolute; left:50%; top:3%; transform:translateX(-50%); max-width:92%; text-align:center; font:700 .95rem "Trebuchet MS"; color:#fff; padding:6px 14px; border-radius:14px; pointer-events:none;
+           background:rgba(40,25,130,.78); border:1px solid #9a86ff; box-shadow:0 0 18px rgba(130,100,255,.7); opacity:0; transition:opacity .35s; }
+  #aviso.ver { opacity:1; }
+  #tabla { display:flex; justify-content:center; gap:5px; flex-wrap:nowrap; padding:0 2px 2px; }
+  #tabla div { flex:1; max-width:62px; text-align:center; border:1px solid rgba(138,107,255,.35); border-radius:8px; padding:2px 0 1px; background:rgba(15,10,60,.6); opacity:.38; transition:opacity .4s, box-shadow .4s; }
+  #tabla div b { display:block; font:900 .95rem/1 "Trebuchet MS"; }
+  #tabla div small { font-size:.52rem; color:#aab; }
+  #tabla div.on { opacity:1; box-shadow:0 0 10px var(--c); border-color:var(--c); }
+  @media (max-width:520px) { .panel { min-width:60px; padding:2px 7px 3px; } .panel b { font-size:1.2rem; } .btn { min-width:44px; font-size:.62rem; padding:4px 4px 3px; } #barra { gap:5px; } #tabla { gap:3px; } #tabla div b { font-size:.8rem; } #tabla div small { display:none; } }
+</style>
+<link rel="stylesheet" href="../../marco-juego.css">
+<script src="../../pantalla-juego.js"></script>
+</head>
+<body>
+<nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
+<div class="marco-hueco" aria-hidden="true"></div>
+<main id="juego">
+  <header id="barra">
+    <div class="panel"><small>Energía</small><b id="pts">0</b></div>
+    <div class="panel" id="rec-p"><small>Récord</small><b id="rec">0</b></div>
+    <div class="panel" id="sig-p"><small>Siguiente</small><canvas id="sig" width="88" height="88"></canvas></div>
+    <button class="btn" id="b-reiniciar" title="Empezar de nuevo"><span>⟳</span>Reiniciar</button>
+    <button class="btn" id="b-rayos" title="Más o menos rayos"><span>⚡</span>Rayos</button>
+    <button class="btn" id="b-sonido" title="Sonido"><span>🔊</span>Sonido</button>
+  </header>
+  <div id="calor" title="Temperatura del reactor"><i id="calor-i"></i><em id="calor-t">Temperatura</em></div>
+  <div id="zona"><canvas id="c"></canvas><div id="aviso"></div></div>
+  <div id="tabla"></div>
+</main>
+<script>
+"use strict";
+/* ============================== Datos ============================== */
+// Cadena de nucleosíntesis estelar (simplificada): H → He → C → O → Ne → Mg → Si → S → Ca → Fe
+const NIV = [
+  { s: "H",  n: "Hidrógeno", z: 1,  col: "#8fe3ff", e: [1],            f: "¡Hidrógeno! El combustible de las estrellas." },
+  { s: "He", n: "Helio",     z: 2,  col: "#ffd166", e: [2],            f: "¡Helio! Dos núcleos de hidrógeno se funden: así brilla el Sol." },
+  { s: "C",  n: "Carbono",   z: 6,  col: "#c9ccd8", e: [2, 4],         f: "¡Carbono! Los núcleos de helio se unen dentro de la estrella." },
+  { s: "O",  n: "Oxígeno",   z: 8,  col: "#ff6b6b", e: [2, 6],         f: "¡Oxígeno! La estrella sigue fabricando elementos." },
+  { s: "Ne", n: "Neón",      z: 10, col: "#ff7bf2", e: [2, 8],         f: "¡Neón! El núcleo está cada vez más caliente." },
+  { s: "Mg", n: "Magnesio",  z: 12, col: "#7dffb0", e: [2, 8, 2],      f: "¡Magnesio! Cada fusión libera una ráfaga de energía." },
+  { s: "Si", n: "Silicio",   z: 14, col: "#d6a76b", e: [2, 8, 4],      f: "¡Silicio! Casi al final de la cadena." },
+  { s: "S",  n: "Azufre",    z: 16, col: "#fff04a", e: [2, 8, 6],      f: "¡Azufre! El reactor está al rojo vivo." },
+  { s: "Ca", n: "Calcio",    z: 20, col: "#ffa24a", e: [2, 8, 8, 2],   f: "¡Calcio! Un paso más y llegamos al hierro." },
+  { s: "Fe", n: "Hierro",    z: 26, col: "#ff4d2e", e: [2, 8, 14, 2],  f: "¡Hierro! La fusión ya no da energía: ¡el núcleo es inestable y va a explotar!" }
+];
+const NL = NIV.length, ULT = NL - 1;
+const R0 = 0.044, FACT = 1.18;                       // radios en unidades del radio del reactor
+const radioDe = L => R0 * Math.pow(FACT, L);
+const PROB_SIG = [50, 30, 14, 6];                   // H, He, C, O
+const W0 = 0.55, KT = 2.2, KR = 3.2, CR = 2.4, REST = 0.12, RC = 0.085, VMAX = 3;
+const CALOR_MAX = 0.30;                              // fracción del área que llena el reactor al 100 % de temperatura
+const FUSIBLE_T = 4.8;                               // segundos hasta que el hierro explota
+const RADIO_SN = 0.55;                               // alcance de la supernova
+const COLORES_RAYO = [["#ffffff", "#ff2a2a"], ["#ffffff", "#25ff4a"], ["#ffffff", "#2a6bff"], ["#101010", "#ffe629"], ["#ffffff", "#ff2bd6"], ["#ffffff", "#2affff"], ["#ff2a2a", "#ffffff"], ["#101010", "#25ff4a"]];
+
+/* ============================== Estado ============================== */
+const cv = document.getElementById("c"), cx = cv.getContext("2d");
+const sigCv = document.getElementById("sig"), sigCx = sigCv.getContext("2d");
+let W = 0, H = 0, R = 100, CX = 0, CY = 0, DPR = 1;
+let datos = { rec: 0, sonido: true, rayos: 1 };
+try { const d = JSON.parse(localStorage.getItem("atomos.v1") || "null"); if (d) datos = Object.assign(datos, d); } catch (e) { /* sin almacenamiento */ }
+function guardar() { try { localStorage.setItem("atomos.v1", JSON.stringify(datos)); } catch (e) { /* nada */ } }
+
+let atomos, particulas, rayos, ondas, textos, t, puntos, calor, sobrecarga, estado, aim, siguiente, enfriar, combo, comboT, nivelMax, onda, destello, idSeq, fin, shake, rayoT, estrellaT;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+function sorteoSig() { let s = 0; for (const p of PROB_SIG) s += p; let r = Math.random() * s; for (let i = 0; i < PROB_SIG.length; i++) { r -= PROB_SIG[i]; if (r <= 0) return i; } return 0; }
+
+function reiniciar() {
+  atomos = []; particulas = []; rayos = []; ondas = []; textos = [];
+  t = 0; puntos = 0; calor = 0; sobrecarga = 0; estado = "jugando"; aim = -Math.PI / 2; siguiente = sorteoSig(); enfriar = 0; combo = 0; comboT = 0; nivelMax = 0;
+  onda = { fase: "espera", t: 0, prox: 32, radio: 0 }; destello = 0; idSeq = 1; fin = null; shake = 0; rayoT = 0; estrellaT = 0;
+  desbloqueados.fill(false); desbloqueados[0] = true; pintarTabla(); pintarSig(); hud(true);
+  Sonido.alarmaOff();
+}
+
+/* ============================== Sonido (sintetizado) ============================== */
+const Sonido = (function () {
+  let AC = null, master = null, ruido = null, humG = null, humF = null, osc = [], alarmaT = 0, ultimoZap = 0;
+  function init() {
+    if (AC) { if (AC.state === "suspended") AC.resume(); return; }
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; return; }
+    master = AC.createGain(); master.gain.value = datos.sonido ? 0.9 : 0; master.connect(AC.destination);
+    const len = AC.sampleRate * 1.2, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    ruido = buf;
+    // Zumbido eléctrico continuo (50 Hz y armónicos, con un poco de distorsión)
+    humG = AC.createGain(); humG.gain.value = 0.05;
+    humF = AC.createBiquadFilter(); humF.type = "lowpass"; humF.frequency.value = 520; humF.Q.value = 3;
+    const sh = AC.createWaveShaper(), c = new Float32Array(256);
+    for (let i = 0; i < 256; i++) { const x = i / 128 - 1; c[i] = Math.tanh(x * 3); }
+    sh.curve = c;
+    [[50, "sawtooth", 1], [100.7, "sawtooth", .6], [151, "square", .25], [30, "sine", .8]].forEach(a => {
+      const o = AC.createOscillator(), g = AC.createGain(); o.type = a[1]; o.frequency.value = a[0]; g.gain.value = a[2]; o.connect(g); g.connect(sh); o.start(); osc.push(o);
+    });
+    const lfo = AC.createOscillator(), lg = AC.createGain(); lfo.frequency.value = 7.3; lg.gain.value = 0.018; lfo.connect(lg); lg.connect(humG.gain); lfo.start();
+    sh.connect(humF); humF.connect(humG); humG.connect(master);
+  }
+  function ruidoFuente(dur, f0, f1, q, vol, tipo) {
+    const s = AC.createBufferSource(); s.buffer = ruido; s.loop = true;
+    const f = AC.createBiquadFilter(); f.type = tipo || "bandpass"; f.Q.value = q; f.frequency.setValueAtTime(f0, AC.currentTime); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), AC.currentTime + dur);
+    const g = AC.createGain(); g.gain.setValueAtTime(vol, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.0008, AC.currentTime + dur);
+    s.connect(f); f.connect(g); g.connect(master); s.start(AC.currentTime, Math.random() * 0.5); s.stop(AC.currentTime + dur + 0.05);
+  }
+  function tono(tipo, f0, f1, dur, vol, retraso) {
+    const t0 = AC.currentTime + (retraso || 0), o = AC.createOscillator(), g = AC.createGain();
+    o.type = tipo; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(0.02, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0004, t0 + dur);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  const ok = () => AC && datos.sonido;
+  return {
+    init,
+    mute() { if (master) master.gain.setTargetAtTime(datos.sonido ? 0.9 : 0, AC.currentTime, 0.03); },
+    zap(vol, grave) { if (!ok()) return; const n = performance.now(); if (n - ultimoZap < 45) return; ultimoZap = n; ruidoFuente(rnd(.06, .16), rnd(5000, 7500), rnd(500, 1200), 1.2, vol * .5); tono("square", rnd(1400, 2600) * (grave ? .4 : 1), rnd(200, 500), rnd(.05, .09), vol * .12); },
+    tictac(vol) { if (!ok()) return; ruidoFuente(rnd(.012, .03), 4500, 2500, .8, vol, "highpass"); },
+    lanzar() { if (!ok()) return; ruidoFuente(.22, 400, 3200, 2, .12); tono("sine", 220, 520, .16, .1); },
+    fusion(L, combo) {
+      if (!ok()) return; const base = 196 * Math.pow(2, L / 4.5);
+      tono("triangle", base, base * 1.5, .22, .16); tono("sine", base * 2, base * 3, .28, .1, .06); tono("triangle", base * 3, base * 4, .3, .06, .12);
+      ruidoFuente(.28, 7000, 700, 1, .2); tono("sawtooth", 900 + L * 120, 120, .18, .05);
+      if (combo > 1) tono("sine", base * 4, base * 6, .25, .07, .1);
+    },
+    absorber() { if (!ok()) return; tono("sine", 260, 40, .5, .2); ruidoFuente(.4, 1400, 90, 1, .1, "lowpass"); },
+    onda() { if (!ok()) return; tono("sawtooth", 40, 180, 1.4, .13); tono("sine", 70, 260, 1.4, .12); ruidoFuente(1.3, 300, 5000, .7, .15); },
+    aviso() { if (!ok()) return; tono("square", 330, 330, .18, .06); tono("square", 440, 440, .18, .06, .24); },
+    supernova() { if (!ok()) return; ruidoFuente(1.8, 1800, 60, .6, .55, "lowpass"); tono("sine", 90, 28, 1.6, .45); for (let i = 0; i < 6; i++) { ruidoFuente(rnd(.1, .25), 7000, 900, 1, .3); } tono("sawtooth", 1800, 90, .5, .1); },
+    critico() { if (!ok()) return; ruidoFuente(2.2, 2500, 50, .5, .6, "lowpass"); tono("sawtooth", 220, 30, 2, .22); tono("sine", 70, 25, 2, .45); },
+    nuevo() { if (!ok()) return; [0, .1, .2, .3].forEach((r, i) => tono("triangle", 523 * Math.pow(2, [0, 4, 7, 12][i] / 12), 523 * Math.pow(2, [0, 4, 7, 12][i] / 12), .22, .1, r)); },
+    clima(c) {
+      if (!AC) return;
+      humG.gain.setTargetAtTime(0.045 + c * 0.07, AC.currentTime, 0.2);
+      humF.frequency.setTargetAtTime(480 + c * 1700, AC.currentTime, 0.2);
+      osc.forEach((o, i) => o.frequency.setTargetAtTime([50, 100.7, 151, 30][i] * (1 + c * 0.12), AC.currentTime, 0.3));
+    },
+    alarma(on, dt) { if (!ok() || !on) return; alarmaT -= dt; if (alarmaT <= 0) { alarmaT = 0.55; tono("square", 880, 880, .12, .05); } },
+    alarmaOff() { alarmaT = 0; }
+  };
+})();
+
+/* ============================== Efectos ============================== */
+function crearRayo(x1, y1, x2, y2, o) {
+  const par = COLORES_RAYO[(o && o.c != null) ? o.c % COLORES_RAYO.length : (estrellaT = (estrellaT + 1) % COLORES_RAYO.length)];
+  rayos.push({ x1, y1, x2, y2, v: o && o.v || 0.2, max: o && o.v || 0.2, w: o && o.w || 1, col: par[0], glow: par[1], pts: null, rejitter: 0, desp: o && o.desp || 0.16 });
+}
+function puntosRayo(r) {
+  const dx = r.x2 - r.x1, dy = r.y2 - r.y1, len = Math.hypot(dx, dy) || 1e-6, nx = -dy / len, ny = dx / len;
+  let p = [[0, 0], [1, 0]];
+  for (let k = 0; k < 4; k++) {
+    const q = [];
+    for (let i = 0; i < p.length - 1; i++) {
+      const a = p[i], b = p[i + 1], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 + rnd(-1, 1) * r.desp / (k + 1) * 0.9;
+      q.push(a, [mx, my]);
+    }
+    q.push(p[p.length - 1]); p = q;
+  }
+  return p.map(a => [r.x1 + dx * a[0] + nx * a[1] * len, r.y1 + dy * a[0] + ny * a[1] * len]);
+}
+function chispas(x, y, col, n, vel) {
+  for (let i = 0; i < n && particulas.length < 420; i++) {
+    const a = rnd(0, Math.PI * 2), v = rnd(.1, 1) * vel;
+    particulas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, v: rnd(.35, .9), max: 0.9, col: Math.random() < .4 ? "#ffffff" : col, s: rnd(.004, .011) });
+  }
+}
+function onda_anillo(x, y, col, max, dur) { ondas.push({ x, y, r: 0, max, v: dur, dur, col }); }
+function texto(x, y, s, col) { textos.push({ x, y, s, col, v: 1.2 }); }
+let avisoT = 0;
+function aviso(s, dur) { const a = document.getElementById("aviso"); a.textContent = s; a.classList.add("ver"); avisoT = dur || 3; }
+
+/* ============================== Lógica ============================== */
+function nuevoAtomo(x, y, L, vx, vy) {
+  return { id: idSeq++, x, y, vx: vx || 0, vy: vy || 0, L, r: radioDe(L), m: Math.pow(radioDe(L), 2), w: rnd(-.1, .1), nac: t, fase: rnd(0, 6.28), fusible: L === ULT ? FUSIBLE_T : 0 };
+}
+function anilloDe(a) { return clamp(0.80 - a.r * 1.25, 0.42, 0.76); }
+
+function lanzar() {
+  if (estado !== "jugando" || enfriar > 0) return;
+  Sonido.init();
+  const r = radioDe(siguiente), px = Math.cos(aim) * (1 - r), py = Math.sin(aim) * (1 - r), v = 1.7;
+  const a = nuevoAtomo(px, py, siguiente, -Math.cos(aim) * v - Math.sin(aim) * 0.15, -Math.sin(aim) * v + Math.cos(aim) * 0.15);
+  atomos.push(a); Sonido.lanzar(); chispas(px, py, NIV[siguiente].col, 6, .5);
+  siguiente = sorteoSig(); enfriar = 0.5; pintarSig();
+}
+
+function fusionar(a, b) {
+  const L = a.L + 1, x = (a.x * a.m + b.x * b.m) / (a.m + b.m), y = (a.y * a.m + b.y * b.m) / (a.m + b.m);
+  const n = nuevoAtomo(x, y, L, (a.vx * a.m + b.vx * b.m) / (a.m + b.m), (a.vy * a.m + b.vy * b.m) / (a.m + b.m));
+  n.nac = t; atomos.push(n);
+  comboT = 1.6; combo = Math.min(combo + 1, 8);
+  const pts = Math.round(4 * Math.pow(L + 1, 2) * combo); puntos += pts;
+  texto(x, y - n.r, "+" + pts + (combo > 1 ? " ×" + combo : ""), NIV[L].col);
+  const col = NIV[L].col;
+  destello = Math.min(1, destello + 0.12 + L * 0.02); onda_anillo(x, y, col, n.r * 3.2 + .08, .45);
+  chispas(x, y, col, 14 + L * 3, .9 + L * .1);
+  const k = Math.round((1 + L * .4) * datos.rayos);
+  for (let i = 0; i < k; i++) { const ang = rnd(0, 6.28), d = rnd(.12, .3) + n.r; crearRayo(x, y, x + Math.cos(ang) * d, y + Math.sin(ang) * d, { v: rnd(.15, .3), w: 1.3 }); }
+  Sonido.fusion(L, combo); Sonido.zap(.5);
+  if (L > nivelMax) { nivelMax = L; novedad(L); }
+  shake = Math.max(shake, .2 + L * .03);
+}
+function novedad(L) {
+  desbloqueados[L] = true; pintarTabla(); aviso(NIV[L].f, 3.4); Sonido.nuevo();
+  if (L === ULT) { Sonido.aviso(); }
+}
+
+function supernova(a) {
+  const quitados = atomos.filter(o => Math.hypot(o.x - a.x, o.y - a.y) < RADIO_SN);
+  let pts = 600;
+  for (const o of quitados) { pts += 20 * (o.L + 1); chispas(o.x, o.y, NIV[o.L].col, 12, 1.6); }
+  atomos = atomos.filter(o => quitados.indexOf(o) < 0);
+  puntos += pts; texto(a.x, a.y, "¡SUPERNOVA! +" + pts, "#ffffff");
+  for (let i = 0; i < 4; i++) onda_anillo(a.x, a.y, ["#ff3030", "#ffe629", "#ffffff", "#8a6bff"][i], RADIO_SN * (1 + i * .12), .5 + i * .18);
+  for (let i = 0; i < 26 * datos.rayos; i++) { const ang = rnd(0, 6.28), d = rnd(.25, .8); crearRayo(a.x, a.y, a.x + Math.cos(ang) * d, a.y + Math.sin(ang) * d, { v: rnd(.2, .5), w: 2, c: i, desp: .22 }); }
+  destello = 1; shake = 1; Sonido.supernova();
+}
+
+function paso(dt) {
+  t += dt; if (comboT > 0) { comboT -= dt; if (comboT <= 0) combo = 0; } if (enfriar > 0) enfriar -= dt;
+  const n = atomos.length;
+  // fuerzas
+  for (let i = 0; i < n; i++) {
+    const a = atomos[i], d = Math.hypot(a.x, a.y) || 1e-6, rx = a.x / d, ry = a.y / d, tx = -ry, ty = rx;
+    const vt = a.vx * tx + a.vy * ty, vr = a.vx * rx + a.vy * ry;
+    const wt = W0 * (1 - 0.045 * a.L) * (1 + a.w);
+    const at = KT * (wt * d - vt), ar = -KR * (d - anilloDe(a)) - CR * vr;
+    a.vx += (at * tx + ar * rx) * dt; a.vy += (at * ty + ar * ry) * dt;
+  }
+  // afinidad entre átomos iguales (ayuda a encontrarse)
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const a = atomos[i], b = atomos[j]; if (a.L !== b.L || a.L === ULT) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6, alc = 3 * (a.r + b.r);
+    if (d < alc) { const f = 0.35 * (1 - d / alc); a.vx += dx / d * f * dt; a.vy += dy / d * f * dt; b.vx -= dx / d * f * dt; b.vy -= dy / d * f * dt; }
+  }
+  for (const a of atomos) {
+    const v = Math.hypot(a.vx, a.vy); if (v > VMAX) { a.vx *= VMAX / v; a.vy *= VMAX / v; }
+    a.x += a.vx * dt; a.y += a.vy * dt;
+  }
+  // colisiones y fusiones
+  const fus = [];
+  for (let it = 0; it < 3; it++) {
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const a = atomos[i], b = atomos[j], dx = b.x - a.x, dy = b.y - a.y, md = a.r + b.r;
+      if (dx > md || dx < -md || dy > md || dy < -md) continue;
+      const d = Math.hypot(dx, dy) || 1e-6; if (d >= md) continue;
+      if (a.L === b.L && a.L < ULT && !a.fus && !b.fus) { a.fus = b.fus = true; fus.push([a, b]); continue; }
+      const nx = dx / d, ny = dy / d, ia = 1 / a.m, ib = 1 / b.m, s = md - d;
+      a.x -= nx * s * ia / (ia + ib) * .8; a.y -= ny * s * ia / (ia + ib) * .8; b.x += nx * s * ib / (ia + ib) * .8; b.y += ny * s * ib / (ia + ib) * .8;
+      const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      if (vn < 0) { const j2 = -(1 + REST) * vn / (ia + ib); a.vx -= j2 * ia * nx; a.vy -= j2 * ia * ny; b.vx += j2 * ib * nx; b.vy += j2 * ib * ny; }
+    }
+  }
+  // pared exterior y núcleo
+  const quitar = [];
+  for (const a of atomos) {
+    const d = Math.hypot(a.x, a.y) || 1e-6;
+    if (d + a.r > 1) { const k = (1 - a.r) / d; a.x *= k; a.y *= k; const rx = a.x / (d * k), ry = a.y / (d * k), vr = a.vx * rx + a.vy * ry; if (vr > 0) { a.vx -= (1 + .3) * vr * rx; a.vy -= (1 + .3) * vr * ry; } }
+    if (d < RC + a.r * 0.3 && t - a.nac > 1.6) quitar.push(a);
+  }
+  for (const [a, b] of fus) { atomos.splice(atomos.indexOf(a), 1); atomos.splice(atomos.indexOf(b), 1); fusionar(a, b); }
+  for (const a of quitar) {
+    const k = atomos.indexOf(a); if (k < 0) continue; atomos.splice(k, 1);
+    chispas(a.x, a.y, NIV[a.L].col, 10, .8); onda_anillo(0, 0, "#8a6bff", .2, .4); crearRayo(0, 0, a.x, a.y, { v: .25, w: 1.6 }); Sonido.absorber(); Sonido.zap(.7); destello = Math.min(1, destello + .1);
+  }
+  // hierro inestable
+  for (const a of atomos.slice()) {
+    if (a.L === ULT) { a.fusible -= dt; if (Math.random() < dt * 14 * datos.rayos) { const ang = rnd(0, 6.28); crearRayo(a.x, a.y, a.x + Math.cos(ang) * a.r * 2.4, a.y + Math.sin(ang) * a.r * 2.4, { v: .1, w: 1.1, c: 2 + (Math.random() * 6 | 0) }); }
+      if (a.fusible <= 0) supernova(a); }
+  }
+  // temperatura / masa crítica
+  let area = 0; for (const a of atomos) area += a.r * a.r;
+  const objetivo = area / CALOR_MAX; calor += (objetivo - calor) * Math.min(1, dt * 1.6);
+  if (calor >= 1) { sobrecarga += dt; if (sobrecarga > 3) critico(); } else sobrecarga = Math.max(0, sobrecarga - dt * 1.5);
+  // onda gravitatoria
+  if (onda.fase === "espera") { onda.t += dt; if (onda.t > onda.prox) { onda.fase = "aviso"; onda.t = 0; aviso("⚠ Onda gravitatoria en camino…", 2.4); Sonido.aviso(); } }
+  else if (onda.fase === "aviso") { onda.t += dt; if (Math.random() < dt * 20 * datos.rayos) { const ang = rnd(0, 6.28); crearRayo(Math.cos(ang), Math.sin(ang), Math.cos(ang) * .86, Math.sin(ang) * .86, { v: .12, w: 1.3 }); } if (onda.t > 2.2) { onda.fase = "viaja"; onda.t = 0; onda.radio = 0; Sonido.onda(); destello = Math.min(1, destello + .5); shake = Math.max(shake, .6); } }
+  else if (onda.fase === "viaja") {
+    const vel = 0.85, antes = onda.radio; onda.radio += vel * dt; onda.t += dt;
+    for (const a of atomos) { const d = Math.hypot(a.x, a.y); if (d >= antes && d < onda.radio) { const s = Math.random() < .5 ? 1 : -1, k = rnd(.9, 1.6); a.vx += a.x / (d || 1) * s * k; a.vy += a.y / (d || 1) * s * k; crearRayo(0, 0, a.x, a.y, { v: .18, w: 1.4 }); } }
+    if (Math.random() < dt * 40 * datos.rayos) { const ang = rnd(0, 6.28); crearRayo(Math.cos(ang) * onda.radio, Math.sin(ang) * onda.radio, Math.cos(ang + .25) * onda.radio, Math.sin(ang + .25) * onda.radio, { v: .1, w: 1.6, desp: .1 }); }
+    if (onda.radio > 1.15) { onda.fase = "espera"; onda.t = 0; onda.prox = rnd(26, 42); }
+  }
+  // rayos ambientales (efecto "hipnótico"): estrella giratoria + arcos al azar
+  rayoT -= dt;
+  if (rayoT <= 0) {
+    const k = datos.rayos, rit = 0.17 / (0.7 + calor * 0.9);
+    rayoT = rit / Math.max(.2, k);
+    const brazos = k >= 1 ? 6 : 3, a0 = t * 1.3, ci = (t * 2.3 | 0);
+    for (let i = 0; i < brazos; i++) { const ang = a0 + i * 6.2832 / brazos, d = rnd(.22, .36 + calor * .2); crearRayo(Math.cos(ang) * RC * .8, Math.sin(ang) * RC * .8, Math.cos(ang) * d, Math.sin(ang) * d, { v: rnd(.18, .34), w: 1.5, c: ci + i, desp: .14 }); }
+    if (atomos.length && Math.random() < .7 * k) { const a = atomos[Math.random() * atomos.length | 0]; crearRayo(0, 0, a.x, a.y, { v: rnd(.1, .2), w: 1, c: ci + 3 }); Sonido.zap(.18, true); }
+  }
+  // sonido ambiente
+  Sonido.clima(calor); Sonido.alarma(calor > .78, dt); if (Math.random() < dt * (4 + calor * 18)) Sonido.tictac(.05 + calor * .08);
+  // efectos que envejecen
+  for (const r of rayos) { r.v -= dt; r.rejitter -= dt; if (r.rejitter <= 0 || !r.pts) { r.pts = puntosRayo(r); r.rejitter = .045; } }
+  rayos = rayos.filter(r => r.v > 0);
+  for (const p of particulas) { p.v -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .97; p.vy *= .97; }
+  particulas = particulas.filter(p => p.v > 0);
+  for (const o of ondas) { o.v -= dt; o.r = (1 - o.v / o.dur) * o.max; } ondas = ondas.filter(o => o.v > 0);
+  for (const x of textos) { x.v -= dt; x.y -= dt * .1; } textos = textos.filter(x => x.v > 0);
+  destello = Math.max(0, destello - dt * 2.2); shake = Math.max(0, shake - dt * 2.2);
+  if (avisoT > 0) { avisoT -= dt; if (avisoT <= 0) document.getElementById("aviso").classList.remove("ver"); }
+}
+
+function critico() {
+  if (estado !== "jugando") return; estado = "critico"; fin = { t: 0 };
+  destello = 1; shake = 1; Sonido.critico();
+  for (const a of atomos) chispas(a.x, a.y, NIV[a.L].col, 14, 1.6);
+  for (let i = 0; i < 40 * datos.rayos; i++) { const ang = rnd(0, 6.28), d = rnd(.3, 1); crearRayo(0, 0, Math.cos(ang) * d, Math.sin(ang) * d, { v: rnd(.3, .8), w: 2.2, c: i, desp: .2 }); }
+  for (let i = 0; i < 5; i++) onda_anillo(0, 0, ["#ff3030", "#ffe629", "#ffffff", "#8a6bff", "#2affff"][i], 1.2, .6 + i * .2);
+  Sonido.alarmaOff();
+}
+function terminar() {
+  estado = "fin"; const nuevo = puntos > datos.rec; if (nuevo) { datos.rec = puntos; guardar(); }
+  hud(true);
+  PantallaJuego.mostrar({ titulo: nuevo ? "¡Nuevo récord!" : "¡Masa crítica!",
+    texto: ["El reactor se ha sobrecalentado. Has conseguido " + puntos.toLocaleString("es-ES") + " de energía y has llegado hasta el " + NIV[nivelMax].n.toLowerCase() + " (" + NIV[nivelMax].s + ").",
+      nuevo ? "Es tu mejor marca. ¿Puedes superarla?" : "Tu récord es de " + datos.rec.toLocaleString("es-ES") + "."],
+    boton: "Jugar otra vez", alCerrar: reiniciar, boton2: "Ver el reactor", alCerrar2: () => {} });
+}
+
+/* ============================== Dibujo ============================== */
+const estrellas = Array.from({ length: 110 }, () => ({ x: Math.random(), y: Math.random(), s: rnd(.4, 1.8), f: rnd(0, 6.28), v: rnd(.5, 2) }));
+const desbloqueados = new Array(NL).fill(false);
+
+function dibujarAtomo(g, x, y, r, L, o) {
+  o = o || {}; const nv = NIV[L], px = r * R;
+  const c = nv.col;
+  g.save(); g.translate(x, y);
+  g.globalCompositeOperation = "lighter";
+  const gl = g.createRadialGradient(0, 0, px * .5, 0, 0, px * 1.9); gl.addColorStop(0, c + "66"); gl.addColorStop(1, c + "00");
+  g.fillStyle = gl; g.beginPath(); g.arc(0, 0, px * 1.9, 0, 6.2832); g.fill();
+  g.globalCompositeOperation = "source-over";
+  const cu = g.createRadialGradient(-px * .35, -px * .4, px * .08, 0, 0, px);
+  cu.addColorStop(0, "#ffffff"); cu.addColorStop(.25, c); cu.addColorStop(1, sombra(c));
+  g.fillStyle = cu; g.globalAlpha = .96; g.beginPath(); g.arc(0, 0, px, 0, 6.2832); g.fill(); g.globalAlpha = 1;
+  g.lineWidth = Math.max(1, px * .06); g.strokeStyle = "rgba(255,255,255,.55)"; g.stroke();
+  if (px > 13) {   // capas de electrones
+    const ph = o.fase || 0, shells = nv.e.length;
+    g.lineWidth = 1; g.strokeStyle = "rgba(20,10,70,.28)";
+    for (let k = 0; k < shells; k++) {
+      const rr = px * (shells === 1 ? .62 : .34 + .5 * k / (shells - 1 || 1));
+      g.beginPath(); g.arc(0, 0, rr, 0, 6.2832); g.stroke();
+      const ne = Math.min(nv.e[k], 8), dir = k % 2 ? -1 : 1;
+      g.fillStyle = "#0e0a46";
+      for (let q = 0; q < ne; q++) { const an = ph * (1.8 - k * .25) * dir + q * 6.2832 / ne; g.beginPath(); g.arc(Math.cos(an) * rr, Math.sin(an) * rr, Math.max(1.3, px * .055), 0, 6.2832); g.fill(); }
+    }
+  }
+  if (px > 10) {
+    g.fillStyle = "#0b0838"; g.font = "900 " + Math.round(px * (nv.s.length > 1 ? .78 : .9)) + 'px "Trebuchet MS", sans-serif'; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(nv.s, 0, px * .04);
+  }
+  if (o.fusible != null) {   // hierro inestable: parpadeo y cuenta atrás
+    const p = o.fusible / FUSIBLE_T, par = Math.floor(t * (6 + (1 - p) * 20)) % 2;
+    g.globalCompositeOperation = "lighter"; g.fillStyle = par ? "rgba(255,255,255,.55)" : "rgba(255,40,40,.35)"; g.beginPath(); g.arc(0, 0, px * 1.05, 0, 6.2832); g.fill();
+    g.globalCompositeOperation = "source-over"; g.lineWidth = Math.max(2, px * .09); g.strokeStyle = "#ffffff"; g.beginPath(); g.arc(0, 0, px * 1.25, -1.5708, -1.5708 + 6.2832 * p); g.stroke();
+  }
+  g.restore();
+}
+function sombra(hex) { const n = parseInt(hex.slice(1), 16); return "rgb(" + Math.round((n >> 16 & 255) * .38) + "," + Math.round((n >> 8 & 255) * .38) + "," + Math.round((n & 255) * .5) + ")"; }
+
+function trazarRayo(g, r) {
+  const k = Math.min(1, r.v / r.max * 1.6), p = r.pts; if (!p) return;
+  const lw = Math.max(1, R * .006 * r.w);
+  g.lineJoin = "round"; g.lineCap = "round";
+  g.beginPath(); g.moveTo(CX + p[0][0] * R, CY + p[0][1] * R); for (let i = 1; i < p.length; i++) g.lineTo(CX + p[i][0] * R, CY + p[i][1] * R);
+  g.globalAlpha = .35 * k; g.strokeStyle = r.glow; g.lineWidth = lw * 5; g.stroke();
+  g.globalAlpha = .9 * k; g.strokeStyle = r.glow; g.lineWidth = lw * 2; g.stroke();
+  g.globalAlpha = k; g.strokeStyle = r.col; g.lineWidth = lw; g.stroke();
+  g.globalAlpha = 1;
+}
+
+function dibujar() {
+  const g = cx; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.clearRect(0, 0, W, H);
+  // estrellas
+  g.fillStyle = "#cfd8ff";
+  for (const s of estrellas) { g.globalAlpha = .35 + .35 * Math.sin(t * s.v + s.f); g.fillRect(s.x * W, s.y * H, s.s, s.s); }
+  g.globalAlpha = 1;
+  g.save();
+  if (shake > 0) g.translate(rnd(-1, 1) * shake * R * .012, rnd(-1, 1) * shake * R * .012);
+  // reactor
+  const gr = g.createRadialGradient(CX, CY, R * .1, CX, CY, R * 1.02); gr.addColorStop(0, "rgba(70,40,170,.55)"); gr.addColorStop(.7, "rgba(30,18,100,.55)"); gr.addColorStop(1, "rgba(20,12,80,.75)");
+  g.fillStyle = gr; g.beginPath(); g.arc(CX, CY, R, 0, 6.2832); g.fill();
+  const hot = clamp(calor, 0, 1.2);
+  g.globalCompositeOperation = "lighter";
+  g.lineWidth = 2 + hot * 3; g.strokeStyle = "rgba(" + Math.round(110 + 145 * hot) + "," + Math.round(120 - 80 * hot) + "," + Math.round(255 - 150 * hot) + "," + (.6 + .3 * Math.sin(t * 8 * (1 + hot))) + ")";
+  g.beginPath(); g.arc(CX, CY, R, 0, 6.2832); g.stroke();
+  g.lineWidth = 1; g.strokeStyle = "rgba(120,150,255,.35)"; g.beginPath(); g.arc(CX, CY, R * 1.035, 0, 6.2832); g.stroke();
+  for (let i = 0; i < 48; i++) { const a = i * 6.2832 / 48 + t * .05, l = i % 4 ? .012 : .03; g.strokeStyle = "rgba(150,170,255,.35)"; g.beginPath(); g.moveTo(CX + Math.cos(a) * R * 1.045, CY + Math.sin(a) * R * 1.045); g.lineTo(CX + Math.cos(a) * R * (1.045 + l), CY + Math.sin(a) * R * (1.045 + l)); g.stroke(); }
+  // símbolo atómico decorativo
+  for (let k = 0; k < 3; k++) {
+    g.save(); g.translate(CX, CY); g.rotate(k * 1.0472 + t * .25); g.scale(1, .34);
+    g.lineWidth = 1.4; g.strokeStyle = "rgba(130,190,255,.45)"; g.beginPath(); g.arc(0, 0, R * .17, 0, 6.2832); g.stroke();
+    const e = t * 2.2 + k * 2.1; g.fillStyle = "rgba(190,230,255,.95)"; g.beginPath(); g.arc(Math.cos(e) * R * .17, Math.sin(e) * R * .17, R * .011, 0, 6.2832); g.fill(); g.restore();
+  }
+  g.globalCompositeOperation = "source-over";
+  // núcleo de energía
+  const pul = 1 + .08 * Math.sin(t * 6), nc = g.createRadialGradient(CX - R * .02, CY - R * .02, 0, CX, CY, RC * R * pul * 1.35);
+  nc.addColorStop(0, "#ffffff"); nc.addColorStop(.35, "#cfe0ff"); nc.addColorStop(.75, "#6b7cff"); nc.addColorStop(1, "rgba(110,80,255,0)");
+  g.fillStyle = nc; g.beginPath(); g.arc(CX, CY, RC * R * pul * 1.35, 0, 6.2832); g.fill();
+  // vínculos entre iguales cercanos
+  g.globalCompositeOperation = "lighter";
+  for (let i = 0; i < atomos.length; i++) for (let j = i + 1; j < atomos.length; j++) {
+    const a = atomos[i], b = atomos[j]; if (a.L !== b.L || a.L === ULT) continue; const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (d < 2.2 * (a.r + b.r)) { g.strokeStyle = "rgba(160,200,255," + (.55 * (1 - d / (2.2 * (a.r + b.r))) + .1 * Math.sin(t * 30 + i)) + ")"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(CX + a.x * R, CY + a.y * R); g.lineTo(CX + b.x * R, CY + b.y * R); g.stroke(); }
+  }
+  g.globalCompositeOperation = "source-over";
+  // átomos
+  const orden = atomos.slice().sort((p, q) => p.r - q.r);
+  for (const a of orden) { a.fase += 0.016; dibujarAtomo(g, CX + a.x * R, CY + a.y * R, a.r, a.L, { fase: a.fase, fusible: a.L === ULT ? a.fusible : null }); }
+  // rayos
+  g.globalCompositeOperation = "lighter";
+  for (const r of rayos) trazarRayo(g, r);
+  // partículas y ondas
+  for (const p of particulas) { g.globalAlpha = clamp(p.v / p.max, 0, 1); g.fillStyle = p.col; g.beginPath(); g.arc(CX + p.x * R, CY + p.y * R, Math.max(1, p.s * R), 0, 6.2832); g.fill(); }
+  g.globalAlpha = 1;
+  for (const o of ondas) { g.lineWidth = 3 * (o.v / o.dur) + 1; g.strokeStyle = o.col; g.globalAlpha = clamp(o.v / o.dur, 0, 1); g.beginPath(); g.arc(CX + o.x * R, CY + o.y * R, Math.max(1, o.r * R), 0, 6.2832); g.stroke(); }
+  g.globalAlpha = 1;
+  if (onda.fase === "viaja") { g.lineWidth = 6; g.strokeStyle = "rgba(190,150,255,.65)"; g.beginPath(); g.arc(CX, CY, Math.max(1, onda.radio * R), 0, 6.2832); g.stroke(); g.lineWidth = 2; g.strokeStyle = "rgba(255,255,255,.8)"; g.stroke(); }
+  if (onda.fase === "aviso") { g.lineWidth = 4; g.strokeStyle = "rgba(255,120,255," + (.35 + .35 * Math.sin(t * 18)) + ")"; g.beginPath(); g.arc(CX, CY, R * .98, 0, 6.2832); g.stroke(); }
+  g.globalCompositeOperation = "source-over";
+  g.restore();
+  // apuntador y átomo siguiente (fuera del reactor)
+  if (estado === "jugando") {
+    const rs = radioDe(siguiente), ax = Math.cos(aim), ay = Math.sin(aim);
+    g.setLineDash([R * .02, R * .03]); g.lineWidth = 2; g.strokeStyle = "rgba(190,200,255," + (enfriar > 0 ? .15 : .45) + ")"; g.beginPath(); g.moveTo(CX + ax * R * 1.0, CY + ay * R * 1.0); g.lineTo(CX + ax * R * .3, CY + ay * R * .3); g.stroke(); g.setLineDash([]);
+    g.globalAlpha = enfriar > 0 ? .4 : 1; dibujarAtomo(g, CX + ax * R * (1.06 + rs), CY + ay * R * (1.06 + rs), rs, siguiente, { fase: t }); g.globalAlpha = 1;
+  }
+  // textos flotantes
+  g.textAlign = "center"; g.textBaseline = "middle";
+  for (const x of textos) { g.globalAlpha = clamp(x.v, 0, 1); g.fillStyle = x.col; g.font = "900 " + Math.round(R * .06) + 'px "Trebuchet MS", sans-serif'; g.shadowColor = "#000"; g.shadowBlur = 6; g.fillText(x.s, CX + x.x * R, CY + x.y * R); g.shadowBlur = 0; }
+  g.globalAlpha = 1;
+  if (destello > 0) { g.fillStyle = "rgba(200,190,255," + (destello * .35 * datos.rayos) + ")"; g.fillRect(0, 0, W, H); }
+  if (calor > .8 && estado === "jugando") { g.fillStyle = "rgba(255,30,30," + ((calor - .8) * .35 * (.5 + .5 * Math.sin(t * 9))) + ")"; g.fillRect(0, 0, W, H); }
+}
+
+function pintarSig() {
+  const g = sigCx; g.clearRect(0, 0, 88, 88);
+  const rs = radioDe(siguiente), k = 36 / (R0 * Math.pow(FACT, 3)), ant = R; R = k; dibujarAtomo(g, 44, 44, rs, siguiente, { fase: 0 }); R = ant;
+}
+
+/* ============================== Interfaz ============================== */
+const $ = id => document.getElementById(id);
+let ultimoPts = -1;
+function hud(f) {
+  if (f || puntos !== ultimoPts) { $("pts").textContent = Math.floor(puntos).toLocaleString("es-ES"); if (!f) { $("pts").classList.remove("sube"); void $("pts").offsetWidth; $("pts").classList.add("sube"); } ultimoPts = puntos; }
+  $("rec").textContent = Math.max(datos.rec, Math.floor(puntos)).toLocaleString("es-ES");
+}
+function pintarTabla() {
+  const c = $("tabla"); if (!c.children.length) c.innerHTML = NIV.map((n, i) => '<div id="el' + i + '" title="' + n.n + '" style="--c:' + n.col + '"><b style="color:' + n.col + '">' + n.s + '</b><small>' + n.z + '</small></div>').join("");
+  NIV.forEach((n, i) => $("el" + i).classList.toggle("on", desbloqueados[i]));
+}
+function medidas() {
+  const z = $("zona"), w = z.clientWidth, h = z.clientHeight; DPR = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR); W = w; H = h; CX = w / 2; CY = h / 2; R = Math.min(w, h) / 2 / 1.2;
+}
+function apuntar(e) { const b = cv.getBoundingClientRect(), x = e.clientX - b.left - CX, y = e.clientY - b.top - CY; if (Math.hypot(x, y) > R * .12) aim = Math.atan2(y, x); }
+let pulsado = false;
+cv.addEventListener("pointerdown", e => { Sonido.init(); pulsado = true; apuntar(e); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* nada */ } });
+cv.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || pulsado) apuntar(e); });
+cv.addEventListener("pointerup", e => { if (pulsado) { apuntar(e); pulsado = false; lanzar(); } });
+cv.addEventListener("pointercancel", () => { pulsado = false; });
+window.addEventListener("keydown", e => {
+  if (PantallaJuego.abierta) return;
+  if (e.key === "ArrowLeft") { aim -= .1; e.preventDefault(); } else if (e.key === "ArrowRight") { aim += .1; e.preventDefault(); }
+  else if (e.key === " " || e.key === "Enter" || e.key === "ArrowDown") { lanzar(); e.preventDefault(); }
+});
+$("b-reiniciar").onclick = () => { Sonido.init(); reiniciar(); };
+function pintarBtns() {
+  $("b-sonido").innerHTML = '<span>' + (datos.sonido ? "🔊" : "🔇") + '</span>Sonido'; $("b-sonido").classList.toggle("off", !datos.sonido);
+  $("b-rayos").innerHTML = '<span>⚡</span>' + (datos.rayos >= 1 ? "Muchos" : "Pocos"); $("b-rayos").classList.toggle("off", datos.rayos < 1);
+}
+$("b-sonido").onclick = () => { Sonido.init(); datos.sonido = !datos.sonido; guardar(); Sonido.mute(); pintarBtns(); };
+$("b-rayos").onclick = () => { datos.rayos = datos.rayos >= 1 ? 0.35 : 1; guardar(); pintarBtns(); };
+window.addEventListener("resize", medidas);
+
+/* ============================== Bucle ============================== */
+let previo = 0;
+function bucle(ms) {
+  const dt = Math.min(0.05, (ms - previo) / 1000 || 0.016); previo = ms;
+  if (estado === "jugando" || estado === "critico") {
+    const n = 2; for (let i = 0; i < n; i++) paso(dt / n);
+    if (estado === "critico") { fin.t += dt; if (fin.t > 1.6) terminar(); }
+    const barra = clamp(calor, 0, 1) * 100; $("calor-i").style.width = barra + "%";
+    $("calor-t").textContent = calor > .78 ? "¡Masa crítica!" : "Temperatura " + Math.round(calor * 100) + " %";
+    $("calor").classList.toggle("alerta", calor > .78); hud(false);
+  } else { t += dt; for (const r of rayos) r.v -= dt; rayos = rayos.filter(r => r.v > 0); destello = Math.max(0, destello - dt); }
+  dibujar(); requestAnimationFrame(bucle);
+}
+
+/* ============================== Arranque ============================== */
+window.__atomos = { dar: (L, x, y) => atomos.push(nuevoAtomo(x, y, L)), paso: dt => paso(dt), get s() { return { atomos, calor, puntos, estado, nivelMax, t, onda, siguiente, aim, R }; }, lanzar, set aim(v) { aim = v; }, reiniciar, critico: () => critico() };
+medidas(); pintarBtns(); reiniciar(); $("rec").textContent = datos.rec.toLocaleString("es-ES");
+requestAnimationFrame(bucle);
+PantallaJuego.mostrar({ titulo: "Atom Merge", texto: ["Elige hacia dónde lanzar el átomo con el ratón, el dedo o las flechas, y suéltalo (clic, soltar el dedo o barra espaciadora). Todo gira alrededor del núcleo de energía.",
+  "Cuando dos átomos iguales se tocan, se fusionan en el siguiente elemento de las estrellas: H → He → C → O → Ne → Mg → Si → S → Ca → Fe.",
+  "Cuidado: si hay demasiados átomos, el reactor se calienta y llega a masa crítica. El núcleo central se traga lo que toca, y de vez en cuando llega una onda gravitatoria. ¡El hierro es inestable y explota!"], boton: "Jugar", alCerrar: () => { Sonido.init(); reiniciar(); } });
+</script>
+</body>
+</html>
