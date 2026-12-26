@@ -270,7 +270,7 @@ const PERSONAJES = {
   radio:      { n: "Alumno radio",              piel: "#f1c9a5", pelo: "#5a3a1e", e: "corto",  ropa: "#333333", fondo: "#bde0fe" },
   huerto:     { n: "Alumna huerto",             piel: "#f1c9a5", pelo: "#d9631e", e: "rizado", ropa: "#4a6a4a", fondo: "#bde0fe", g: 1 },
   uniforme:   { n: "Alumna",                    piel: "#f1c9a5", pelo: "#2b2b2b", e: "largo",  ropa: "#ff6fae", fondo: "#bde0fe" },
-  deporte:    { n: "Alumna deporte",            piel: "#e8b48f", pelo: "#2b1d3a", e: "largo",  ropa: "#222222", fondo: "#bde0fe" },
+  deporte:    { n: "Capitana de baloncesto",     piel: "#e8b48f", pelo: "#2b1d3a", e: "largo",  ropa: "#222222", fondo: "#bde0fe" },
   padre:      { n: "Padre",                     piel: "#e8b48f", pelo: "#6b5a4a", e: "calvo",  ropa: "#4b5a3a", fondo: "#ffd6a5", g: 1 },
   latin:      { n: "Profesor de Latín",         piel: "#e8b48f", pelo: "#777777", e: "corto",  ropa: "#6b4f3a", fondo: "#caffbf", g: 1 },
   ciencias:   { n: "Profesor de Ciencias",      piel: "#f1c9a5", pelo: "#3b2a1a", e: "corto",  ropa: "#e9ecef", fondo: "#9bf6ff", g: 1 },
@@ -438,9 +438,11 @@ const NUEVOS = {
   mates:      { f: ["profesora-mates-neutra", "profesora-mates-enfadada", "profesora-mates-contenta"], w: [579, 759, 580], k: 1.12 },
   periodista: { f: ["periodista-neutra", "periodista-enfadada", "periodista-contenta"],      w: [603, 697, 587], k: 1.04 },
   delegado:   { f: ["delegado-neutro", "delegado-enfadado", "delegado-contento"],            w: [663, 682, 686], k: 0.97 },
-  informatico:{ f: ["informatico-neutro", "informatico-enfadado", "informatico-contento"],   w: [590, 757, 622], k: 1.06 },
+  informatico:{ f: ["informatico-neutro", "informatico-enfadado", "informatico-contento"],   w: [567, 759, 610], k: 1.0 },
   inspector:  { f: ["inspector-neutro", "inspector-enfadado", "inspector-contento"],         w: [674, 679, 628], k: 1.05 },
   deporte:    { f: ["alumna-deporte-neutra", "alumna-deporte-enfadada", "alumna-deporte-contenta"], w: [680, 671, 631], k: 1 },
+  jefa:       { f: ["jefa-neutra", "jefa-enfadada", "jefa-contenta"],                    w: [509, 634, 716], k: 1.02 },
+  ciencias:   { f: ["ciencias-neutro", "ciencias-enfadado", "ciencias-contento"],        w: [634, 741, 648], k: 1 },
   concejal:   { f: ["concejal-neutro", "concejal-enfadado", "concejal-contento"],            w: [692, 720, 703], k: 1 }
 };
 const claveFoto = clave => clave === "uniforme" ? "alumna" : clave;   // la alumna del uniforme usa el mismo retrato
