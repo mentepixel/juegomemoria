@@ -37,8 +37,9 @@
   #visita svg { width:74%; height:auto; display:block; margin:0 auto; filter:drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
   #puerta-abierta { opacity:0; transition:opacity .25s; }
   #puerta-abierta.abierta { opacity:1; }
-  #visita img.reac { animation:reac .35s ease-out; }
-  @keyframes reac { 40% { transform:scale(1.05) translateY(-1%); } }
+  #visita img.reac { position:absolute; left:0; bottom:0; animation:fundeReac .2s ease-out both; }
+  @keyframes fundeReac { from { opacity:0; } to { opacity:1; } }
+  #visita img.cede { opacity:0; transition:opacity .2s ease-out; }
   #visita.entra { opacity:1; animation:llega .75s cubic-bezier(.2,.9,.3,1.12); }
   #visita.sale  { opacity:0; animation:se-va .5s ease-in; }
   @keyframes llega { from { opacity:0; transform:translateY(38%); } 55% { opacity:1; } to { opacity:1; transform:none; } }
@@ -67,8 +68,8 @@
   .cab { flex-wrap:wrap; row-gap:6px; }
   @media (max-width:480px) { .cab { letter-spacing:.1em; font-size:.68rem; } }
   .rol { margin:12px 0 8px; font-size:1.55rem; line-height:1.1; font-weight:700; color:#1d1710; letter-spacing:-.01em; }
-  .texto { margin:0; font-size:1.05rem; line-height:1.4; color:#3a3024; min-height:84px; }
-  @media (max-width:480px) { .texto { font-size:.92rem; line-height:1.36; min-height:64px; } .rol { font-size:1.35rem; } #carta { padding:14px 16px 12px 20px; } .pie { margin-top:10px; } }
+  .texto { margin:0; font-size:.96rem; line-height:1.38; color:#3a3024; min-height:84px; }
+  @media (max-width:480px) { .texto { font-size:.85rem; line-height:1.34; min-height:64px; } .rol { font-size:1.25rem; } #carta { padding:12px 14px 10px 18px; } .pie { margin-top:8px; } #r-texto { font-size:.85rem; line-height:1.34; } #res { padding:10px 14px 11px; } }
   .pie { margin-top:14px; padding-top:8px; border-top:1px solid rgba(42,33,24,.28); font:700 .68rem/1 Georgia, serif;
          letter-spacing:.14em; text-transform:uppercase; color:#6b5d48; min-height:30px; display:flex; align-items:center; }
   .etq { position:absolute; top:70px; padding:4px 10px; border-radius:6px; font-weight:700; background:#2a2118;
@@ -84,11 +85,12 @@
          background:linear-gradient(#fbf3c8, #f3e6a3); box-shadow:0 3px 10px rgba(0,0,0,.35); transform:rotate(-.6deg); }
   #res.entra { animation:nota .45s cubic-bezier(.2,.9,.3,1.2); }
   @keyframes nota { from { opacity:0; transform:translateY(-14px) rotate(-.6deg) scale(.96); } to { opacity:1; transform:rotate(-.6deg); } }
-  #res[hidden] { display:none; }
+  #res.oculto { visibility:hidden; }   /* el hueco de la consecuencia está siempre reservado: así nada se mueve */
+  #consecuencia:empty { display:none; }
   .r-cab { display:flex; justify-content:space-between; gap:8px; font:700 .68rem/1 Georgia, serif; letter-spacing:.14em;
            text-transform:uppercase; color:#8a2f23; padding-bottom:6px; border-bottom:1px solid rgba(42,33,24,.3); }
   .r-cab small { color:#6b5d48; font:inherit; }
-  #r-texto { margin:8px 0 0; font-size:1.05rem; line-height:1.4; color:#3a3024; }
+  #r-texto { margin:8px 0 0; font-size:.96rem; line-height:1.38; color:#3a3024; }
   #consecuencia { min-height:3.2em; margin:0; text-align:center; font-size:1.02rem; font-style:italic; max-width:94%; }
   .opciones { display:flex; gap:10px; width:100%; }
   .opciones button { flex:1; padding:12px 8px; font:inherit; font-size:1.05rem; font-weight:700; cursor:pointer;
@@ -164,9 +166,18 @@
     #despacho { --pw:clamp(340px, 35vw, 470px); }
     #escena { flex:0 1 auto; width:min(calc(100vw - var(--pw) - 80px), calc((100vh - 140px) * 4 / 3), 820px); }
     #panel { width:var(--pw); flex:0 0 var(--pw); }
-    .cab { font-size:.82rem; } .rol { font-size:1.85rem; } .texto { font-size:1.32rem; min-height:118px; } .pie { font-size:.74rem; }
-    #r-texto { font-size:1.32rem; } .r-cab { font-size:.74rem; }
+    .cab { font-size:.82rem; } .rol { font-size:1.85rem; } .texto { font-size:1.14rem; min-height:118px; } .pie { font-size:.74rem; }
+    #r-texto { font-size:1.14rem; } .r-cab { font-size:.74rem; }
     #carta { padding:22px 26px 18px 30px; } .cab { padding-left:32px; }
+  }
+  /* móvil: la nota de la consecuencia se pone justo encima de la petición, así todo cabe en pantalla y nada se mueve */
+  @media (max-width:480px) {
+    h1 { display:none; }
+    #panel { display:grid; grid-template-columns:100%; gap:8px; justify-items:stretch; }
+    #papel, #res { grid-area:1 / 1; }
+    #res { z-index:5; align-self:stretch; }
+    .opciones { grid-row:2; grid-column:1; }
+    #consecuencia { grid-row:3; }
   }
   @media (prefers-reduced-motion: reduce) { .nivel, #carta, .punto, #ventana img { transition:none; } #ver-ventana.aviso, #vista-grande, #informe { animation:none; } .med.alerta .circ { animation:none; }
     #visita.entra, #visita.sale, #papel.abre, .sello.puesto, #res.entra { animation:none; } }
@@ -204,7 +215,7 @@
           <div class="sello" id="sello"></div>
         </div>
       </div>
-      <div id="res" hidden><div class="r-cab"><span>Consecuencia</span><small id="r-sem"></small></div><p id="r-texto"></p></div>
+      <div id="res" class="oculto"><div class="r-cab"><span>Consecuencia</span><small id="r-sem"></small></div><p id="r-texto"></p></div>
       <div class="opciones">
         <button id="b-i"></button><button id="b-d"></button><button id="b-nueva" hidden>Nueva visita ›</button>
       </div>
@@ -699,12 +710,30 @@ function abrirPuerta() {
   const p = $("puerta-abierta"); p.classList.add("abierta");
   clearTimeout(tPuerta); tPuerta = setTimeout(() => p.classList.remove("abierta"), 1300);
 }
+// Alturas fijas: se mide la petición y la consecuencia más largas del mazo con la letra y el ancho actuales
+// y se reserva ese hueco, para que la hoja, la nota y los botones no cambien de sitio de una visita a otra.
+function fijarAlturas() {
+  const medir = (el, textos) => {
+    const sonda = document.createElement("div"), cs = getComputedStyle(el);
+    sonda.style.cssText = "position:absolute;visibility:hidden;left:-9999px;top:0;min-height:0;width:" + el.clientWidth + "px;font-family:" + cs.fontFamily + ";font-size:" + cs.fontSize + ";font-weight:" + cs.fontWeight + ";line-height:" + cs.lineHeight + ";letter-spacing:" + cs.letterSpacing + ";margin:0;padding:0";
+    document.body.appendChild(sonda); let m = 0;
+    for (const t of textos) { sonda.textContent = t; m = Math.max(m, sonda.offsetHeight); }
+    sonda.remove(); return Math.ceil(m);
+  };
+  ["c-texto", "r-texto", "c-rol"].forEach(id => { $(id).style.minHeight = ""; });
+  const mr = $("res").className; $("res").className = "oculto";
+  $("c-texto").style.minHeight = medir($("c-texto"), MAZO.map(x => x.t)) + "px";
+  $("r-texto").style.minHeight = medir($("r-texto"), MAZO.flatMap(x => [x.i[1], x.d[1]])) + "px";
+  $("c-rol").style.minHeight = medir($("c-rol"), MAZO.map(x => PERSONAJES[x.w].n)) + "px";
+  $("res").className = mr;
+}
+let tAlt = 0; window.addEventListener("resize", () => { clearTimeout(tAlt); tAlt = setTimeout(fijarAlturas, 150); });
 async function mostrarCarta() {
   const r = ++ronda;
   abrirPuerta();
   actual = elegirCarta(vistas, flags, Math.random, semana);
   bloqueado = true; esperaNueva = false; $("b-i").disabled = $("b-d").disabled = true;
-  $("b-i").hidden = $("b-d").hidden = false; $("b-nueva").hidden = true; $("res").hidden = true; $("consecuencia").textContent = "";
+  $("b-i").hidden = $("b-d").hidden = false; $("b-nueva").hidden = true; $("res").className = "oculto"; $("consecuencia").textContent = "";
   $("c-rol").textContent = PERSONAJES[actual.w].n;
   $("c-num").textContent = "Petición n.º\u00a0" + (semana + 1);
   $("c-sem").textContent = "Curso\u00a0" + (Math.floor(semana / SEMANAS_CURSO) + 1) + "\u00a0·\u00a0Semana\u00a0" + (semana % SEMANAS_CURSO + 1);
@@ -735,7 +764,8 @@ async function decidir(lado) {
   $("c-pie").textContent = "Registrado · Semana " + (semana % SEMANAS_CURSO + 1);
   med = aplicarEfectos(med, op[2]); hist.push(med.slice());
   const f = lado === "i" ? actual.fi : actual.fd; if (f) flags[f] = true;
-  const ex = expresion(actual.w, lado === "i" ? "enfadado" : "contento"); if (ex) visita.innerHTML = ex;
+  const ex = expresion(actual.w, lado === "i" ? "enfadado" : "contento");
+  if (ex) { const ant = visita.querySelector("img"); visita.insertAdjacentHTML("beforeend", ex); if (ant) ant.classList.add("cede"); }   // la cara nueva se funde encima, sin movimiento
   semana++;
   finTexto = comprobarFinal(med); if (finTexto) fin = true;
   if (semana > record) { record = semana; try { localStorage.setItem(CLAVE, String(record)); } catch (e) { /* nada */ } }
@@ -745,9 +775,9 @@ async function decidir(lado) {
   $("r-sem").textContent = "Curso " + (Math.floor((semana - 1) / SEMANAS_CURSO) + 1) + " · Semana " + ((semana - 1) % SEMANAS_CURSO + 1);
   $("r-texto").textContent = op[1];
   $("b-i").hidden = $("b-d").hidden = true;
-  reiniciar($("res"), "entra"); $("res").hidden = false;
+  reiniciar($("res"), "entra");
   const nb = $("b-nueva"); nb.textContent = finTexto ? "Ver el final ›" : "Nueva visita ›"; nb.hidden = false;
-  esperaNueva = true; nb.focus({ preventScroll: true }); nb.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  esperaNueva = true; nb.focus({ preventScroll: true }); nb.scrollIntoView({ block: "nearest" });
 }
 // La visita se queda hasta que se pide otra
 async function nuevaVisita() {
@@ -843,6 +873,7 @@ document.addEventListener("keydown", e => {
   if (esperaNueva) { if (e.key === "ArrowRight" || e.key === "ArrowLeft") nuevaVisita(); return; }
   if (e.key === "ArrowLeft") decidir("i"); else if (e.key === "ArrowRight") decidir("d");
 });
+fijarAlturas(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fijarAlturas);
 nuevaPartida();
 
 PantallaJuego.mostrar({ titulo: "Dirección de instituto", texto: ["Decide con cada carta: desliza a la izquierda o a la derecha (o usa las flechas ← →).", "Mantén en equilibrio alumnado, profesorado, familias y presupuesto: si alguno llega a 0 o a 100, se acaba tu mandato."],
