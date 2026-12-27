@@ -55,7 +55,7 @@
   <header id="barra">
     <div class="panel"><small>Energía</small><b id="pts">0</b></div>
     <div class="panel" id="rec-p"><small>Récord</small><b id="rec">0</b></div>
-    <div class="panel" id="sig-p"><small>Siguiente</small><canvas id="sig" width="88" height="88"></canvas></div>
+    <div class="panel" id="sig-p"><small id="sig-t">Siguiente</small><canvas id="sig" width="88" height="88"></canvas></div>
     <button class="btn" id="b-reiniciar" title="Empezar de nuevo"><span>⟳</span>Reiniciar</button>
     <button class="btn" id="b-rayos" title="Más o menos rayos"><span>⚡</span>Rayos</button>
     <button class="btn" id="b-sonido" title="Sonido"><span>🔊</span>Sonido</button>
@@ -85,7 +85,8 @@ const R0 = 0.044, FACT = 1.18;                       // radios en unidades del r
 const radioDe = L => R0 * Math.pow(FACT, L);
 const PROB_SIG = [40, 30, 19, 11];                   // H, He, C, O
 const W0 = 0.55, KT = 2.2, KR = 3.2, CR = 2.4, REST = 0.12, RC = 0.085, VMAX = 3;
-const CALOR_MAX = 0.30;                              // fracción del área que llena el reactor al 100 % de temperatura
+const CALOR_MAX = 0.30;
+const KQ = 0.014;                                    // intensidad de la fuerza entre iones                              // fracción del área que llena el reactor al 100 % de temperatura
 const FUSIBLE_T = 4.8;                               // segundos hasta que el hierro explota
 const RADIO_SN = 0.55;                               // alcance de la supernova
 const COLORES_RAYO = [["#ffffff", "#ff2a2a"], ["#ffffff", "#25ff4a"], ["#ffffff", "#2a6bff"], ["#101010", "#ffe629"], ["#ffffff", "#ff2bd6"], ["#ffffff", "#2affff"], ["#ff2a2a", "#ffffff"], ["#101010", "#25ff4a"]];
@@ -98,6 +99,7 @@ let datos = { rec: 0, sonido: true, rayos: 1 };
 try { const d = JSON.parse(localStorage.getItem("atomos.v1") || "null"); if (d) datos = Object.assign(datos, d); } catch (e) { /* sin almacenamiento */ }
 function guardar() { try { localStorage.setItem("atomos.v1", JSON.stringify(datos)); } catch (e) { /* nada */ } }
 
+let sigTipo, contIon, proxIon, contNeu, proxNeu, stats, vistoIon = false, vistoNeu = false;
 let atomos, particulas, rayos, ondas, textos, t, puntos, calor, sobrecarga, estado, aim, siguiente, enfriar, combo, comboT, nivelMax, onda, destello, idSeq, fin, shake, rayoT, estrellaT;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -105,6 +107,7 @@ function sorteoSig() { let s = 0; for (const p of PROB_SIG) s += p; let r = Math
 
 function reiniciar() {
   atomos = []; particulas = []; rayos = []; ondas = []; textos = [];
+  sigTipo = ''; contIon = 0; proxIon = 6 + (Math.random() * 4 | 0); contNeu = 0; proxNeu = 12 + (Math.random() * 5 | 0); stats = { fus: 0, neut: 0, capt: 0, iones: 0, neutrones: 0 };
   t = 0; puntos = 0; calor = 0; sobrecarga = 0; estado = "jugando"; aim = -Math.PI / 2; siguiente = sorteoSig(); enfriar = 0; combo = 0; comboT = 0; nivelMax = 0;
   onda = { fase: "espera", t: 0, prox: 32, radio: 0 }; destello = 0; idSeq = 1; fin = null; shake = 0; rayoT = 0; estrellaT = 0;
   desbloqueados.fill(false); desbloqueados[0] = true; pintarTabla(); pintarSig(); hud(true);
@@ -163,6 +166,9 @@ const Sonido = (function () {
     aviso() { if (!ok()) return; tono("square", 330, 330, .18, .06); tono("square", 440, 440, .18, .06, .24); },
     supernova() { if (!ok()) return; ruidoFuente(1.8, 1800, 60, .6, .55, "lowpass"); tono("sine", 90, 28, 1.6, .45); for (let i = 0; i < 6; i++) { ruidoFuente(rnd(.1, .25), 7000, 900, 1, .3); } tono("sawtooth", 1800, 90, .5, .1); },
     critico() { if (!ok()) return; ruidoFuente(2.2, 2500, 50, .5, .6, "lowpass"); tono("sawtooth", 220, 30, 2, .22); tono("sine", 70, 25, 2, .45); },
+    ion() { if (!ok()) return; tono("sawtooth", 300, 1500, .25, .1); ruidoFuente(.2, 6000, 2500, 2, .15); },
+    neutraliza() { if (!ok()) return; ruidoFuente(.5, 9000, 500, .8, .35); tono("sawtooth", 2400, 120, .35, .12); tono("sine", 120, 40, .4, .3); },
+    captura() { if (!ok()) return; tono("sine", 880, 1760, .18, .14); tono("triangle", 1320, 2640, .22, .08, .05); },
     nuevo() { if (!ok()) return; [0, .1, .2, .3].forEach((r, i) => tono("triangle", 523 * Math.pow(2, [0, 4, 7, 12][i] / 12), 523 * Math.pow(2, [0, 4, 7, 12][i] / 12), .22, .1, r)); },
     clima(c) {
       if (!AC) return;
@@ -205,33 +211,51 @@ let avisoT = 0;
 function aviso(s, dur) { const a = document.getElementById("aviso"); a.textContent = s; a.classList.add("ver"); avisoT = dur || 3; }
 
 /* ============================== Lógica ============================== */
-function nuevoAtomo(x, y, L, vx, vy) {
-  return { id: idSeq++, x, y, vx: vx || 0, vy: vy || 0, L, r: radioDe(L), m: Math.pow(radioDe(L), 2), w: rnd(-.1, .1), nac: t, fase: rnd(0, 6.28), fusible: L === ULT ? FUSIBLE_T : 0 };
+function nuevoAtomo(x, y, L, vx, vy, q, neu) {
+  const r = neu ? radioDe(1) * 0.85 : radioDe(L);
+  return { id: idSeq++, x, y, vx: vx || 0, vy: vy || 0, L, r, m: r * r, w: rnd(-.1, .1), nac: t, fase: rnd(0, 6.28), fusible: L === ULT ? FUSIBLE_T : 0, q: q || 0, neu: !!neu };
+}
+// El próximo lanzamiento: casi siempre un átomo normal; cada pocos lanzamientos, un ion (+/−) y, más raramente, un neutrón.
+function elegirSiguiente() {
+  contIon++; contNeu++; sigTipo = "";
+  if (contIon >= proxIon) {
+    contIon = 0; proxIon = 6 + (Math.random() * 4 | 0);
+    let pos = 0, neg = 0; for (const a of atomos) { if (a.q > 0) pos++; else if (a.q < 0) neg++; }
+    sigTipo = pos === neg ? (Math.random() < .5 ? "+" : "-") : (pos < neg ? "+" : "-");
+    siguiente = Math.min(sorteoSig(), 2); stats.iones++;
+    if (!vistoIon) { vistoIon = true; aviso("¡Un ion! Los iguales se repelen y los opuestos (+ y −) se atraen: si se tocan, se neutralizan y saltan al siguiente elemento.", 5); }
+  } else if (contNeu >= proxNeu) {
+    contNeu = 0; proxNeu = 12 + (Math.random() * 5 | 0);
+    sigTipo = "n"; siguiente = 0; stats.neutrones++;
+    if (!vistoNeu) { vistoNeu = true; aviso("¡Un neutrón! Si choca con un átomo, lo sube de nivel sin necesitar pareja.", 5); }
+  } else siguiente = sorteoSig();
 }
 function anilloDe(a) { return clamp(0.80 - a.r * 1.25, 0.42, 0.76); }
 
 function lanzar() {
   if (estado !== "jugando" || enfriar > 0) return;
   Sonido.init();
-  const r = radioDe(siguiente), px = Math.cos(aim) * (1 - r), py = Math.sin(aim) * (1 - r), v = 1.7;
-  const a = nuevoAtomo(px, py, siguiente, -Math.cos(aim) * v - Math.sin(aim) * 0.15, -Math.sin(aim) * v + Math.cos(aim) * 0.15);
-  atomos.push(a); Sonido.lanzar(); chispas(px, py, NIV[siguiente].col, 6, .5);
-  siguiente = sorteoSig(); enfriar = 0.5; pintarSig();
+  const neu = sigTipo === "n", q = sigTipo === "+" ? 1 : sigTipo === "-" ? -1 : 0, r = neu ? radioDe(1) * 0.85 : radioDe(siguiente), px = Math.cos(aim) * (1 - r), py = Math.sin(aim) * (1 - r), v = 1.7;
+  const a = nuevoAtomo(px, py, siguiente, -Math.cos(aim) * v - Math.sin(aim) * 0.15, -Math.sin(aim) * v + Math.cos(aim) * 0.15, q, neu);
+  atomos.push(a); Sonido.lanzar(); chispas(px, py, colorDe(a), 6, .5); if (q) Sonido.ion();
+  elegirSiguiente(); enfriar = 0.5; pintarSig();
 }
 
-function fusionar(a, b) {
-  const L = a.L + 1, x = (a.x * a.m + b.x * b.m) / (a.m + b.m), y = (a.y * a.m + b.y * b.m) / (a.m + b.m);
+const colorDe = a => a.neu ? "#e8f0ff" : a.q > 0 ? "#ff6a8a" : a.q < 0 ? "#5ad8ff" : NIV[a.L].col;
+// a y b se unen en un átomo neutro de nivel L (fusión, neutralización de iones o captura de un neutrón)
+function fusionar(a, b, Lnuevo, mult, tipo) {
+  const L = Lnuevo != null ? Lnuevo : a.L + 1; mult = mult || 1; const x = (a.x * a.m + b.x * b.m) / (a.m + b.m), y = (a.y * a.m + b.y * b.m) / (a.m + b.m);
   const n = nuevoAtomo(x, y, L, (a.vx * a.m + b.vx * b.m) / (a.m + b.m), (a.vy * a.m + b.vy * b.m) / (a.m + b.m));
   n.nac = t; atomos.push(n);
   comboT = 1.6; combo = Math.min(combo + 1, 8);
-  const pts = Math.round(4 * Math.pow(L + 1, 2) * combo); puntos += pts;
+  const pts = Math.round(4 * Math.pow(L + 1, 2) * combo * mult); puntos += pts; if (tipo === "neut") stats.neut++; else if (tipo === "capt") stats.capt++; else stats.fus++;
   texto(x, y - n.r, "+" + pts + (combo > 1 ? " ×" + combo : ""), NIV[L].col);
   const col = NIV[L].col;
   destello = Math.min(1, destello + 0.12 + L * 0.02); onda_anillo(x, y, col, n.r * 3.2 + .08, .45);
   chispas(x, y, col, 14 + L * 3, .9 + L * .1);
   const k = Math.round((1 + L * .4) * datos.rayos);
   for (let i = 0; i < k; i++) { const ang = rnd(0, 6.28), d = rnd(.12, .3) + n.r; crearRayo(x, y, x + Math.cos(ang) * d, y + Math.sin(ang) * d, { v: rnd(.15, .3), w: 1.3 }); }
-  Sonido.fusion(L, combo); Sonido.zap(.5);
+  Sonido.fusion(L, combo); Sonido.zap(.5); if (tipo === "neut") Sonido.neutraliza(); if (tipo === "capt") Sonido.captura();
   if (L > nivelMax) { nivelMax = L; novedad(L); }
   shake = Math.max(shake, .2 + L * .03);
 }
@@ -264,7 +288,12 @@ function paso(dt) {
   }
   // afinidad entre átomos iguales (ayuda a encontrarse)
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
-    const a = atomos[i], b = atomos[j]; if (a.L !== b.L || a.L === ULT) continue;
+    const a = atomos[i], b = atomos[j];
+    if (a.q && b.q) {   // ley de Coulomb simplificada: opuestos se atraen, iguales se repelen
+      const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy + .004, d = Math.sqrt(d2), f = clamp(-a.q * b.q * KQ / d2, -2.5, 2.5);
+      a.vx += dx / d * f * dt; a.vy += dy / d * f * dt; b.vx -= dx / d * f * dt; b.vy -= dy / d * f * dt; continue;
+    }
+    if (a.L !== b.L || a.L === ULT || a.q || b.q || a.neu || b.neu) continue;
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6, alc = 3 * (a.r + b.r);
     if (d < alc) { const f = 0.35 * (1 - d / alc); a.vx += dx / d * f * dt; a.vy += dy / d * f * dt; b.vx -= dx / d * f * dt; b.vy -= dy / d * f * dt; }
   }
@@ -273,13 +302,18 @@ function paso(dt) {
     a.x += a.vx * dt; a.y += a.vy * dt;
   }
   // colisiones y fusiones
-  const fus = [];
+  const fus = [], neutra = [], capt = [];
   for (let it = 0; it < 3; it++) {
     for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
       const a = atomos[i], b = atomos[j], dx = b.x - a.x, dy = b.y - a.y, md = a.r + b.r;
       if (dx > md || dx < -md || dy > md || dy < -md) continue;
       const d = Math.hypot(dx, dy) || 1e-6; if (d >= md) continue;
-      if (a.L === b.L && a.L < ULT && !a.fus && !b.fus) { a.fus = b.fus = true; fus.push([a, b]); continue; }
+      if (!a.fus && !b.fus) {
+        if (a.q && b.q && a.q !== b.q) { a.fus = b.fus = true; neutra.push([a, b]); continue; }
+        const A = a.neu ? a : b.neu ? b : null, B = A === a ? b : a;
+        if (A && !B.neu && !B.q && B.L < ULT) { a.fus = b.fus = true; capt.push([A, B]); continue; }
+        if (!a.q && !b.q && !a.neu && !b.neu && a.L === b.L && a.L < ULT) { a.fus = b.fus = true; fus.push([a, b]); continue; }
+      }
       const nx = dx / d, ny = dy / d, ia = 1 / a.m, ib = 1 / b.m, s = md - d;
       a.x -= nx * s * ia / (ia + ib) * .8; a.y -= ny * s * ia / (ia + ib) * .8; b.x += nx * s * ib / (ia + ib) * .8; b.y += ny * s * ib / (ia + ib) * .8;
       const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
@@ -294,13 +328,15 @@ function paso(dt) {
     if (d < RC + a.r * 0.3 && t - a.nac > 1.6) quitar.push(a);
   }
   for (const [a, b] of fus) { atomos.splice(atomos.indexOf(a), 1); atomos.splice(atomos.indexOf(b), 1); fusionar(a, b); }
+  for (const [a, b] of neutra) { atomos.splice(atomos.indexOf(a), 1); atomos.splice(atomos.indexOf(b), 1); fusionar(a, b, Math.min(ULT, Math.max(a.L, b.L) + 1), 2, "neut"); }
+  for (const [a, b] of capt) { atomos.splice(atomos.indexOf(a), 1); atomos.splice(atomos.indexOf(b), 1); fusionar(a, b, b.L + 1, 1, "capt"); }
   for (const a of quitar) {
     const k = atomos.indexOf(a); if (k < 0) continue; atomos.splice(k, 1);
-    chispas(a.x, a.y, NIV[a.L].col, 10, .8); onda_anillo(0, 0, "#8a6bff", .2, .4); crearRayo(0, 0, a.x, a.y, { v: .25, w: 1.6 }); Sonido.absorber(); Sonido.zap(.7); destello = Math.min(1, destello + .1);
+    chispas(a.x, a.y, colorDe(a), 10, .8); onda_anillo(0, 0, "#8a6bff", .2, .4); crearRayo(0, 0, a.x, a.y, { v: .25, w: 1.6 }); Sonido.absorber(); Sonido.zap(.7); destello = Math.min(1, destello + .1);
   }
   // hierro inestable
   for (const a of atomos.slice()) {
-    if (a.L === ULT) { a.fusible -= dt; if (Math.random() < dt * 14 * datos.rayos) { const ang = rnd(0, 6.28); crearRayo(a.x, a.y, a.x + Math.cos(ang) * a.r * 2.4, a.y + Math.sin(ang) * a.r * 2.4, { v: .1, w: 1.1, c: 2 + (Math.random() * 6 | 0) }); }
+    if (a.L === ULT && !a.neu) { a.fusible -= dt; if (Math.random() < dt * 14 * datos.rayos) { const ang = rnd(0, 6.28); crearRayo(a.x, a.y, a.x + Math.cos(ang) * a.r * 2.4, a.y + Math.sin(ang) * a.r * 2.4, { v: .1, w: 1.1, c: 2 + (Math.random() * 6 | 0) }); }
       if (a.fusible <= 0) supernova(a); }
   }
   // temperatura / masa crítica
@@ -315,6 +351,10 @@ function paso(dt) {
     for (const a of atomos) { const d = Math.hypot(a.x, a.y); if (d >= antes && d < onda.radio) { const s = Math.random() < .5 ? 1 : -1, k = rnd(.9, 1.6); a.vx += a.x / (d || 1) * s * k; a.vy += a.y / (d || 1) * s * k; crearRayo(0, 0, a.x, a.y, { v: .18, w: 1.4 }); } }
     if (Math.random() < dt * 40 * datos.rayos) { const ang = rnd(0, 6.28); crearRayo(Math.cos(ang) * onda.radio, Math.sin(ang) * onda.radio, Math.cos(ang + .25) * onda.radio, Math.sin(ang + .25) * onda.radio, { v: .1, w: 1.6, desp: .1 }); }
     if (onda.radio > 1.15) { onda.fase = "espera"; onda.t = 0; onda.prox = rnd(26, 42); }
+  }
+  for (let i = 0; i < atomos.length; i++) if (atomos[i].q) for (let j = i + 1; j < atomos.length; j++) {
+    const a = atomos[i], b = atomos[j]; if (!b.q || a.q === b.q) continue;
+    if (Math.hypot(a.x - b.x, a.y - b.y) < .42 && Math.random() < dt * 9 * datos.rayos) { crearRayo(a.x, a.y, b.x, b.y, { v: .1, w: 1, c: a.q > 0 ? 0 : 5, desp: .1 }); Sonido.zap(.12); }
   }
   // rayos ambientales (efecto "hipnótico"): estrella giratoria + arcos al azar
   rayoT -= dt;
@@ -371,6 +411,13 @@ function dibujarAtomo(g, x, y, r, L, o) {
   cu.addColorStop(0, "#ffffff"); cu.addColorStop(.25, c); cu.addColorStop(1, sombra(c));
   g.fillStyle = cu; g.globalAlpha = .96; g.beginPath(); g.arc(0, 0, px, 0, 6.2832); g.fill(); g.globalAlpha = 1;
   g.lineWidth = Math.max(1, px * .06); g.strokeStyle = "rgba(255,255,255,.55)"; g.stroke();
+  if (o.neu) {   // neutrón: esfera pálida con una «n»
+    g.restore(); g.save(); g.translate(x, y);
+    const nc = g.createRadialGradient(-px * .3, -px * .35, px * .05, 0, 0, px); nc.addColorStop(0, "#ffffff"); nc.addColorStop(.6, "#cfd8f0"); nc.addColorStop(1, "#6f7aa6");
+    g.fillStyle = nc; g.beginPath(); g.arc(0, 0, px, 0, 6.2832); g.fill(); g.lineWidth = Math.max(1, px * .08); g.strokeStyle = "rgba(255,255,255,.8)"; g.stroke();
+    g.fillStyle = "#0b0838"; g.font = "900 " + Math.round(px * 1.05) + 'px "Trebuchet MS", sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("n", 0, px * .05);
+    g.restore(); return;
+  }
   if (px > 13) {   // capas de electrones
     const ph = o.fase || 0, shells = nv.e.length;
     g.lineWidth = 1; g.strokeStyle = "rgba(20,10,70,.28)";
@@ -385,6 +432,14 @@ function dibujarAtomo(g, x, y, r, L, o) {
   if (px > 10) {
     g.fillStyle = "#0b0838"; g.font = "900 " + Math.round(px * (nv.s.length > 1 ? .78 : .9)) + 'px "Trebuchet MS", sans-serif'; g.textAlign = "center"; g.textBaseline = "middle";
     g.fillText(nv.s, 0, px * .04);
+  }
+  if (o.q) {   // ion: aro pulsante de color y distintivo + / −
+    const cq = o.q > 0 ? "#ff4d73" : "#3fd0ff", pu = .5 + .5 * Math.sin((o.fase || 0) * 9);
+    g.globalCompositeOperation = "lighter"; g.lineWidth = Math.max(2, px * .12); g.strokeStyle = cq; g.globalAlpha = .55 + .4 * pu;
+    g.setLineDash([px * .5, px * .3]); g.lineDashOffset = -(o.fase || 0) * px * 6; g.beginPath(); g.arc(0, 0, px * 1.3, 0, 6.2832); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+    g.globalCompositeOperation = "source-over";
+    const br = Math.max(7, px * .42); g.fillStyle = cq; g.beginPath(); g.arc(px * .78, -px * .78, br, 0, 6.2832); g.fill(); g.lineWidth = 1.5; g.strokeStyle = "#fff"; g.stroke();
+    g.fillStyle = "#fff"; g.fillRect(px * .78 - br * .55, -px * .78 - br * .12, br * 1.1, br * .24); if (o.q > 0) g.fillRect(px * .78 - br * .12, -px * .78 - br * .55, br * .24, br * 1.1);
   }
   if (o.fusible != null) {   // hierro inestable: parpadeo y cuenta atrás
     const p = o.fusible / FUSIBLE_T, par = Math.floor(t * (6 + (1 - p) * 20)) % 2;
@@ -438,13 +493,13 @@ function dibujar() {
   // vínculos entre iguales cercanos
   g.globalCompositeOperation = "lighter";
   for (let i = 0; i < atomos.length; i++) for (let j = i + 1; j < atomos.length; j++) {
-    const a = atomos[i], b = atomos[j]; if (a.L !== b.L || a.L === ULT) continue; const d = Math.hypot(a.x - b.x, a.y - b.y);
+    const a = atomos[i], b = atomos[j]; if (a.L !== b.L || a.L === ULT || a.q || b.q || a.neu || b.neu) continue; const d = Math.hypot(a.x - b.x, a.y - b.y);
     if (d < 2.2 * (a.r + b.r)) { g.strokeStyle = "rgba(160,200,255," + (.55 * (1 - d / (2.2 * (a.r + b.r))) + .1 * Math.sin(t * 30 + i)) + ")"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(CX + a.x * R, CY + a.y * R); g.lineTo(CX + b.x * R, CY + b.y * R); g.stroke(); }
   }
   g.globalCompositeOperation = "source-over";
   // átomos
   const orden = atomos.slice().sort((p, q) => p.r - q.r);
-  for (const a of orden) { a.fase += 0.016; dibujarAtomo(g, CX + a.x * R, CY + a.y * R, a.r, a.L, { fase: a.fase, fusible: a.L === ULT ? a.fusible : null }); }
+  for (const a of orden) { a.fase += 0.016; dibujarAtomo(g, CX + a.x * R, CY + a.y * R, a.r, a.L, { fase: a.fase, fusible: a.L === ULT && !a.neu ? a.fusible : null, q: a.q, neu: a.neu }); }
   // rayos
   g.globalCompositeOperation = "lighter";
   for (const r of rayos) trazarRayo(g, r);
@@ -459,9 +514,9 @@ function dibujar() {
   g.restore();
   // apuntador y átomo siguiente (fuera del reactor)
   if (estado === "jugando") {
-    const rs = radioDe(siguiente), ax = Math.cos(aim), ay = Math.sin(aim);
+    const rs = sigTipo === "n" ? radioDe(1) * .85 : radioDe(siguiente), ax = Math.cos(aim), ay = Math.sin(aim);
     g.setLineDash([R * .02, R * .03]); g.lineWidth = 2; g.strokeStyle = "rgba(190,200,255," + (enfriar > 0 ? .15 : .45) + ")"; g.beginPath(); g.moveTo(CX + ax * R * 1.0, CY + ay * R * 1.0); g.lineTo(CX + ax * R * .3, CY + ay * R * .3); g.stroke(); g.setLineDash([]);
-    g.globalAlpha = enfriar > 0 ? .4 : 1; dibujarAtomo(g, CX + ax * R * (1.06 + rs), CY + ay * R * (1.06 + rs), rs, siguiente, { fase: t }); g.globalAlpha = 1;
+    g.globalAlpha = enfriar > 0 ? .4 : 1; dibujarAtomo(g, CX + ax * R * (1.06 + rs), CY + ay * R * (1.06 + rs), rs, siguiente, { fase: t, q: sigTipo === "+" ? 1 : sigTipo === "-" ? -1 : 0, neu: sigTipo === "n" }); g.globalAlpha = 1;
   }
   // textos flotantes
   g.textAlign = "center"; g.textBaseline = "middle";
@@ -473,7 +528,8 @@ function dibujar() {
 
 function pintarSig() {
   const g = sigCx; g.clearRect(0, 0, 88, 88);
-  const rs = radioDe(siguiente), k = 36 / (R0 * Math.pow(FACT, 3)), ant = R; R = k; dibujarAtomo(g, 44, 44, rs, siguiente, { fase: 0 }); R = ant;
+  const rs = sigTipo === "n" ? radioDe(1) * .85 : radioDe(siguiente), k = 36 / (R0 * Math.pow(FACT, 3)), ant = R; R = k; dibujarAtomo(g, 44, 44, rs, siguiente, { fase: 0, q: sigTipo === "+" ? 1 : sigTipo === "-" ? -1 : 0, neu: sigTipo === "n" }); R = ant;
+  $("sig-t").textContent = sigTipo === "n" ? "Neutrón" : sigTipo === "+" ? "Ion +" : sigTipo === "-" ? "Ion −" : "Siguiente";
 }
 
 /* ============================== Interfaz ============================== */
@@ -526,11 +582,12 @@ function bucle(ms) {
 }
 
 /* ============================== Arranque ============================== */
-window.__atomos = { dar: (L, x, y) => atomos.push(nuevoAtomo(x, y, L)), paso: dt => paso(dt), get s() { return { atomos, calor, puntos, estado, nivelMax, t, onda, siguiente, aim, R }; }, lanzar, set aim(v) { aim = v; }, reiniciar, critico: () => critico() };
+window.__atomos = { dar: (L, x, y, q, neu) => atomos.push(nuevoAtomo(x, y, L, 0, 0, q, neu)), get stats() { return stats; }, forzar: tp => { sigTipo = tp; if (tp === 'n') siguiente = 0; if (tp === '+' || tp === '-') siguiente = 1; pintarSig(); }, paso: dt => paso(dt), get s() { return { atomos, calor, puntos, estado, nivelMax, t, onda, siguiente, aim, R }; }, lanzar, set aim(v) { aim = v; }, reiniciar, critico: () => critico() };
 medidas(); pintarBtns(); reiniciar(); $("rec").textContent = datos.rec.toLocaleString("es-ES");
 requestAnimationFrame(bucle);
 PantallaJuego.mostrar({ titulo: "Atom Merge", texto: ["Elige hacia dónde lanzar el átomo con el ratón, el dedo o las flechas, y suéltalo (clic, soltar el dedo o barra espaciadora). Todo gira alrededor del núcleo de energía.",
   "Cuando dos átomos iguales se tocan, se fusionan en el siguiente elemento de las estrellas: H → He → C → O → Ne → Mg → Si → S → Ca → Fe.",
+  "De vez en cuando sale un ion (+ o −) y, más raramente, un neutrón: los iones opuestos se atraen y, al tocarse, saltan de nivel; el neutrón sube de nivel al átomo que golpea.",
   "Cuidado: si hay demasiados átomos, el reactor se calienta y llega a masa crítica. El núcleo central se traga lo que toca, y de vez en cuando llega una onda gravitatoria. ¡El hierro es inestable y explota!"], boton: "Jugar", alCerrar: () => { Sonido.init(); reiniciar(); } });
 </script>
 </body>
