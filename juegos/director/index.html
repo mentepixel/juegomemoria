@@ -274,7 +274,7 @@ const PERSONAJES = {
   edfisica:   { n: "Profe de Educación Física", piel: "#d9a07a", pelo: "#222222", e: "corto",  ropa: "#e4572e", fondo: "#a0c4ff" },
   inspector:  { n: "Inspector",                 piel: "#e8b48f", pelo: "",        e: "calvo",  ropa: "#1b2a49", fondo: "#ffc6ff", g: 1, corbata: 1 },
   periodista: { n: "Periodista",                piel: "#f1c9a5", pelo: "#c0392b", e: "largo",  ropa: "#555555", fondo: "#fdffb6" },
-  cantina:    { n: "Cantina",                   piel: "#c68863", pelo: "#222222", e: "mono",   ropa: "#f5f5f5", fondo: "#ffadad" },
+  cantina:    { n: "Encargada de la Cantina",   piel: "#c68863", pelo: "#222222", e: "mono",   ropa: "#f5f5f5", fondo: "#ffadad" },
   orienta:    { n: "Orientadora",               piel: "#8d5a3b", pelo: "#1c1c1c", e: "rizado", ropa: "#2a9d8f", fondo: "#fdffb6" },
   biblio:     { n: "Bibliotecaria",             piel: "#e8b48f", pelo: "#b5b5b5", e: "mono",   ropa: "#7b2cbf", fondo: "#ffd6a5", g: 1 },
   concejal:   { n: "Concejal de Educación",     piel: "#d9a07a", pelo: "#555555", e: "corto",  ropa: "#1b2a49", fondo: "#caffbf", corbata: 1 },
@@ -287,7 +287,7 @@ const PERSONAJES = {
   padreo:     { n: "Padre de alumno",   piel: "#e8b48f", pelo: "#6b5a4a", e: "calvo",  ropa: "#4b5a3a", fondo: "#ffd6a5", g: 1 },
   latin:      { n: "Profesor de Latín",         piel: "#e8b48f", pelo: "#777777", e: "corto",  ropa: "#6b4f3a", fondo: "#caffbf", g: 1 },
   ciencias:   { n: "Profesor de Ciencias",      piel: "#f1c9a5", pelo: "#3b2a1a", e: "corto",  ropa: "#e9ecef", fondo: "#9bf6ff", g: 1 },
-  tecno:      { n: "Profesor de Tecnología",    piel: "#d9a07a", pelo: "#222222", e: "corto",  ropa: "#e07a1f", fondo: "#ffc6ff", g: 1 },
+  tecno:      { n: "Profesora de Tecnología",   piel: "#d9a07a", pelo: "#222222", e: "corto",  ropa: "#e07a1f", fondo: "#ffc6ff", g: 1 },
   alumna:     { n: "Alumna",                    piel: "#f1c9a5", pelo: "#2b2b2b", e: "largo",  ropa: "#ff6fae", fondo: "#bde0fe" },
   informatico:{ n: "Profe de Informática",      piel: "#e8b48f", pelo: "#5a3a1e", e: "rizado", ropa: "#333333", fondo: "#cdb4db", g: 1 }
 };
@@ -475,6 +475,8 @@ const NUEVOS = {
   ampa:       { f: ["ampa-neutra", "ampa-enfadada", "ampa-contenta"],                      w: [597, 728, 632], k: 1 },
   padre:      { f: ["padre-neutro", "padre-enfadado", "padre-contento"],                   w: [660, 720, 674], k: 1 },
   latin:      { f: ["latin-neutro", "latin-enfadado", "latin-contento"],                   w: [637, 750, 632], k: 1 },
+  cantina:    { f: ["cantina-neutra", "cantina-enfadada", "cantina-contenta"],               w: [619, 697, 627], k: 1.12 },
+  tecno:      { f: ["tecno-neutra", "tecno-enfadada", "tecno-contenta"],                   w: [634, 771, 635], k: 1 },
   concejal:   { f: ["concejal-neutro", "concejal-enfadado", "concejal-contento"],            w: [692, 720, 703], k: 1 }
 };
 const claveFoto = clave => clave === "uniforme" ? "alumna" : clave;   // la alumna del uniforme usa el mismo retrato
