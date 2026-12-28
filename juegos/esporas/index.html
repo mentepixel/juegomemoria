@@ -162,7 +162,11 @@ const BASE = { r: 15, vida: 2.2, retardo: 0.18 };
 const LIBRE = Object.assign({}, BASE, { n: 30, vel: 38, R: 66, toques: Infinity, repone: true, repT: 0.7 });
 const CLAVE = "esporas-v1";
 // Si más adelante hay imágenes propias, se activan aquí (nombres en img/esporas/): fondo.webp y bicho-1-a.png ... bicho-4-c.png
-const IMAGENES = { fondo: false, bichos: false };
+const IMAGENES = { fondo: true, bichos: true };
+// Color con el que se ilumina el marco del jardín al acercarse al objetivo (de oscuro a vivo): "azul" o "verde"
+const TEMA_MARCO = "azul";
+const RAMPA = { azul: [[0, [30, 70, 255]], [.5, [40, 190, 255]], [1, [175, 255, 255]]], verde: [[0, [10, 150, 60]], [.5, [50, 255, 90]], [1, [190, 255, 150]]] };
+function colorMarco(p) { const r = RAMPA[TEMA_MARCO]; p = Math.max(0, Math.min(1, p)); for (let i = 1; i < r.length; i++) if (p <= r[i][0]) { const k = (p - r[i - 1][0]) / (r[i][0] - r[i - 1][0]), a = r[i - 1][1], b = r[i][1]; return "rgb(" + a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(",") + ")"; } return "rgb(" + r[r.length - 1][1].join(",") + ")"; }
 
 // ==== Datos guardados ====
 let prog = { max: 0, rec: {}, libre: 0, sonido: true };
@@ -235,6 +239,8 @@ document.addEventListener("visibilitychange", () => {
 
 // ==== Dibujo ====
 const lienzo = document.getElementById("lienzo"), cx = lienzo.getContext("2d");
+const ESC = Math.min(2, Math.max(1, Math.round(window.devicePixelRatio || 1)));   // más nitidez en pantallas de alta resolución
+lienzo.width = AN * ESC; lienzo.height = AL * ESC;
 function fondoCanvas() { const c = document.createElement("canvas"); c.width = AN; c.height = AL; return c; }
 
 // Jardín provisional dibujado por código (el mismo trazado, de noche y de día)
@@ -296,9 +302,32 @@ function aNoche(src) {
 }
 const fondoDia = fondoCanvas(), fondoNoche = fondoCanvas();
 jardin(fondoDia.getContext("2d"), true); jardin(fondoNoche.getContext("2d"), false);
+// Fondo con imagen en grises: se tiñe de azul de noche y su marco se ilumina de color según el progreso
+let bgListo = false, marcoBase = null, marcoColor = null, marcoBloom = null, ultimoDia = -1, fondoImg = null;
+function lienzoEsc(w, h) { const c = document.createElement("canvas"); c.width = Math.round(w); c.height = Math.round(h); return c; }
 if (IMAGENES.fondo) {
-  const im = new Image(); im.onload = () => { const d = fondoDia.getContext("2d"); d.drawImage(im, 0, 0, AN, AL); const n = aNoche(fondoDia); const nn = fondoNoche.getContext("2d"); nn.clearRect(0, 0, AN, AL); nn.drawImage(n, 0, 0); };
+  const im = new Image(); im.onload = () => {
+    const W = AN * ESC, H = AL * ESC;
+    const n = lienzoEsc(W, H), xn = n.getContext("2d"); xn.imageSmoothingQuality = "high"; xn.drawImage(im, 0, 0, W, H);
+    xn.globalCompositeOperation = "multiply"; xn.fillStyle = "rgb(120,150,240)"; xn.fillRect(0, 0, W, H);
+    xn.globalCompositeOperation = "lighter"; xn.globalAlpha = .22; xn.drawImage(im, 0, 0, W, H);   // devuelve algo de brillo a los claros
+    fondoImg = n;
+    // el marco: la propia imagen, visible solo hacia los bordes, con el doble de brillo
+    const b = lienzoEsc(W, H), xb = b.getContext("2d"); xb.drawImage(im, 0, 0, W, H); xb.globalCompositeOperation = "lighter"; xb.drawImage(im, 0, 0, W, H);
+    xb.globalCompositeOperation = "destination-in"; xb.save(); xb.translate(W / 2, H / 2); xb.scale(1, H / W);
+    const g = xb.createRadialGradient(0, 0, W * .30, 0, 0, W * .52); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,1)");
+    xb.fillStyle = g; xb.fillRect(-W, -W, 2 * W, 2 * W); xb.restore();
+    marcoBase = b; marcoColor = lienzoEsc(W, H); marcoBloom = lienzoEsc(AN / 6, AL / 6); bgListo = true; ultimoDia = -1;
+  };
   im.src = "../../img/esporas/fondo.webp";
+}
+function recolorarMarco(p) {
+  const x = marcoColor.getContext("2d"), W = marcoColor.width, H = marcoColor.height;
+  x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, W, H); x.drawImage(marcoBase, 0, 0);
+  x.globalCompositeOperation = "multiply"; x.fillStyle = colorMarco(p); x.fillRect(0, 0, W, H);
+  x.globalCompositeOperation = "destination-in"; x.drawImage(marcoBase, 0, 0); x.globalCompositeOperation = "source-over";
+  const xb = marcoBloom.getContext("2d"); xb.clearRect(0, 0, marcoBloom.width, marcoBloom.height); xb.drawImage(marcoColor, 0, 0, marcoBloom.width, marcoBloom.height);
+  ultimoDia = p;
 }
 
 // Esporas provisionales: 4 colores x 3 imágenes (alas arriba, alas abajo, sorprendida), 128x128
@@ -329,14 +358,15 @@ function dibujarBicho(v, f) {
   return c;
 }
 const bichos = [0, 1, 2, 3].map(v => [0, 1, 2].map(f => { const d = dibujarBicho(v, f); return { dia: d, noche: aNoche(d) }; }));
-if (IMAGENES.bichos) {
+if (IMAGENES.bichos) {   // una sola imagen por color: el movimiento (aleteo, sorpresa) se hace por código
   [0, 1, 2, 3].forEach(v => [0, 1, 2].forEach(f => {
-    const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = c.height = 128; c.getContext("2d").drawImage(im, 0, 0, 128, 128); bichos[v][f] = { dia: c, noche: aNoche(c) }; };
-    im.src = "../../img/esporas/bicho-" + (v + 1) + "-" + "abc"[f] + ".png";
+    const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = c.height = 200; c.getContext("2d").drawImage(im, 0, 0, 200, 200); bichos[v][f] = { dia: c, noche: c }; };
+    im.src = "../../img/esporas/bicho-" + (v + 1) + ".webp";
   }));
 }
 const brillo = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"); const g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, "rgba(255,244,190,.9)"); g.addColorStop(0.4, "rgba(200,220,255,.28)"); g.addColorStop(1, "rgba(200,220,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return c; })();
-const viñeta = (() => { const c = fondoCanvas(), x = c.getContext("2d"); const g = x.createRadialGradient(AN / 2, AL / 2, AL * 0.45, AN / 2, AL / 2, AN * 0.62); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,12,.55)"); x.fillStyle = g; x.fillRect(0, 0, AN, AL); return c; })();
+const brilloC = ["210,220,245", "255,185,60", "70,200,255", "195,100,255"].map(c => { const k = document.createElement("canvas"); k.width = k.height = 128; const x = k.getContext("2d"); const g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, "rgba(" + c + ",.85)"); g.addColorStop(0.4, "rgba(" + c + ",.3)"); g.addColorStop(1, "rgba(" + c + ",0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return k; });
+const viñeta = (() => { const c = fondoCanvas(), x = c.getContext("2d"); const g = x.createRadialGradient(AN / 2, AL / 2, AL * 0.45, AN / 2, AL / 2, AN * 0.62); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,12,.3)"); x.fillStyle = g; x.fillRect(0, 0, AN, AL); return c; })();
 
 // ==== Estado de la partida ====
 let mundo, modo = "desafio", nivel = 0, dia = 0, objetivoDia = 0, decidido = true, puntero = null, chispas = [], temporizador = null;
@@ -426,18 +456,31 @@ function bucle(ahora) {
   dibujar(ahora / 1000); requestAnimationFrame(bucle);
 }
 function dibujar(t) {
-  const x = cx; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
-  x.drawImage(fondoNoche, 0, 0); x.globalAlpha = dia; x.drawImage(fondoDia, 0, 0); x.globalAlpha = 1;
+  const x = cx; x.setTransform(ESC, 0, 0, ESC, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; x.imageSmoothingQuality = "high";
+  if (bgListo) {
+    x.drawImage(fondoImg, 0, 0, AN, AL);
+    if (Math.abs(dia - ultimoDia) > .008) recolorarMarco(dia);
+    if (dia > .01) {                                      // el cielo se aclara un poco y el marco se enciende, cada vez más vivo
+      x.globalCompositeOperation = "lighter";
+      x.globalAlpha = dia * .10; x.drawImage(fondoImg, 0, 0, AN, AL);
+      x.globalAlpha = Math.min(1, dia * .9); x.drawImage(marcoColor, 0, 0, AN, AL);
+      x.globalAlpha = dia * .5; x.drawImage(marcoBloom, 0, 0, AN, AL);
+      x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
+    }
+  } else { x.drawImage(fondoNoche, 0, 0); x.globalAlpha = dia; x.drawImage(fondoDia, 0, 0); x.globalAlpha = 1; }
   for (const e of mundo.esporas) {                     // esporas
     const k = e.estado === 2 ? Math.max(0, 1 - e.t / 0.4) : 1, alfa = e.aparece > 0 ? 1 - e.aparece : k;
     const f = e.estado === 1 ? 2 : (Math.sin(e.fase) > 0 ? 0 : 1);
-    const tam = e.r * 3 * (e.estado === 1 ? 1.12 : 1) * (e.estado === 2 ? 1 + (1 - k) * 0.6 : 1);
+    const tam = e.r * 3.4 * (e.estado === 1 ? 1.12 : 1) * (e.estado === 2 ? 1 + (1 - k) * 0.6 : 1);
     const b = bichos[e.tipo][f];
     const flota = e.estado === 0 ? Math.sin(e.fase * 0.5) * 2 : 0;
-    x.globalCompositeOperation = "lighter"; x.globalAlpha = alfa * (0.75 - dia * 0.45); x.drawImage(brillo, e.x - tam * 1.1, e.y + flota - tam * 1.1, tam * 2.2, tam * 2.2);
+    x.globalCompositeOperation = "lighter"; x.globalAlpha = alfa * (0.8 - dia * 0.35); x.drawImage(brilloC[e.tipo], e.x - tam * 1.1, e.y + flota - tam * 1.1, tam * 2.2, tam * 2.2);
     x.globalCompositeOperation = "source-over";
-    x.globalAlpha = alfa * (1 - dia); x.drawImage(b.noche, e.x - tam / 2, e.y + flota - tam / 2, tam, tam);
-    x.globalAlpha = alfa * dia; x.drawImage(b.dia, e.x - tam / 2, e.y + flota - tam / 2, tam, tam);
+    const sn = Math.sin(e.fase), asust = e.estado === 1;   // respira y se balancea; al despertar se sobresalta y tiembla
+    x.save(); x.translate(e.x + (asust ? (Math.random() - .5) * 2.4 : 0), e.y + flota); x.rotate(asust ? (Math.random() - .5) * .25 : sn * .07); x.scale(1 + .05 * sn, 1 - .05 * sn);
+    x.globalAlpha = alfa * (1 - dia); x.drawImage(b.noche, -tam / 2, -tam / 2, tam, tam);
+    x.globalAlpha = alfa * dia; x.drawImage(b.dia, -tam / 2, -tam / 2, tam, tam);
+    x.restore();
   }
   x.globalAlpha = 1;
   for (const o of mundo.ondas) {                       // ondas
