@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rompepíxeles</title>
+<style>
+  :root { --texto:#dff6ff; --linea:rgba(120,220,255,.75); --panel:rgba(4,16,26,.88); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  html, body { height:100%; }
+  body { margin:0; background:#010305; color:var(--texto); font-family:"Trebuchet MS", Verdana, sans-serif; overflow:hidden; user-select:none; -webkit-user-select:none; }
+  #app { position:relative; height:calc(100% - 44px); overflow:hidden; }
+  #c { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:crosshair; }
+  #hud { position:absolute; left:50%; top:6px; transform:translateX(-50%); display:flex; gap:8px; pointer-events:none; }
+  .caja { background:var(--panel); border:1px solid var(--linea); padding:3px 10px; text-align:center; min-width:78px; }
+  .caja small { display:block; font:700 .56rem "Trebuchet MS"; letter-spacing:.14em; text-transform:uppercase; color:#7fb8cc; }
+  .caja b { font:900 1.15rem/1.1 "Trebuchet MS"; font-variant-numeric:tabular-nums; }
+  #bolas { position:absolute; left:6px; top:6px; display:flex; flex-direction:column; gap:6px; }
+  .bola { width:62px; padding:5px 2px 3px; background:var(--panel); border:2px solid #284b5c; color:#dff6ff; cursor:pointer; font:800 .68rem "Trebuchet MS"; text-align:center; position:relative; }
+  .bola.sel { border-color:#fff; box-shadow:0 0 12px rgba(255,255,255,.5); }
+  .bola.no { opacity:.45; }
+  .bola.falta .p { color:#ff7a7a; }
+  .bola .ic { display:block; width:30px; height:30px; margin:0 auto 2px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #fff 0, var(--c) 40%, color-mix(in srgb, var(--c) 40%, #000) 100%); box-shadow:0 0 10px var(--c); }
+  .bola .p { display:block; font-variant-numeric:tabular-nums; }
+  .bola .g { color:#7dffb0; }
+  .bola .n { position:absolute; right:3px; top:2px; font-size:.6rem; color:#8fb; }
+  #abajo { position:absolute; left:6px; bottom:6px; display:flex; gap:6px; align-items:flex-end; }
+  .b { width:46px; height:46px; background:var(--panel); border:2px solid #cfeeff; color:#fff; font:900 1.3rem "Trebuchet MS"; cursor:pointer; padding:0; display:grid; place-items:center; }
+  .b:active { transform:translateY(2px); }
+  #b-rec { width:54px; height:54px; border-color:#ffe14a; }
+  #b-rec span { width:24px; height:24px; border:3px solid #ffe14a; border-radius:50%; display:block; }
+  #b-rec small { position:absolute; font:800 .6rem "Trebuchet MS"; margin-top:34px; color:#7dffb0; }
+  #b-est { position:absolute; right:6px; top:6px; width:60px; height:60px; border-color:#2bff6a; background:var(--panel); }
+  #b-est b { display:block; font-size:1.7rem; color:#2bff6a; line-height:1; text-shadow:0 0 10px #2bff6a; }
+  #b-est small { font:800 .85rem "Trebuchet MS"; color:#fff; }
+  #msg { position:absolute; left:50%; bottom:70px; transform:translateX(-50%); max-width:88%; background:var(--panel); border:1px solid var(--linea); padding:6px 14px; font:700 .9rem "Trebuchet MS"; text-align:center; opacity:0; transition:opacity .3s; pointer-events:none; }
+  #msg.ver { opacity:1; }
+  .capa { position:absolute; inset:0; background:rgba(0,6,12,.82); display:grid; place-items:center; padding:10px; z-index:5; }
+  .capa .ventana { background:#04121c; border:2px solid var(--linea); max-width:520px; width:100%; max-height:100%; overflow:auto; padding:14px 16px; }
+  .capa h2 { margin:0 0 8px; font:900 1.1rem "Trebuchet MS"; letter-spacing:.14em; text-transform:uppercase; color:#7fe8ff; }
+  .pod { display:grid; grid-template-columns:1fr auto; gap:2px 10px; padding:8px 0; border-top:1px solid #1d3d4d; align-items:center; }
+  .pod b { font-size:.95rem; } .pod small { color:#8fb8c8; grid-column:1; }
+  .pod button, .capa .cerrar, .capa .acc { font:800 .85rem "Trebuchet MS"; padding:7px 12px; background:#06202e; border:2px solid #7fe8ff; color:#fff; cursor:pointer; grid-row:1 / span 2; grid-column:2; }
+  .capa .cerrar, .capa .acc { grid-row:auto; grid-column:auto; margin:10px 8px 0 0; }
+  .pod button:disabled { opacity:.4; cursor:default; }
+  .pod button.ok { border-color:#2bff6a; color:#2bff6a; }
+  button:focus-visible { outline:3px solid #7dffb0; outline-offset:2px; }
+  @media (max-width:560px) { .bola { width:54px; } .caja { min-width:62px; padding:2px 6px; } .caja b { font-size:1rem; } }
+</style>
+<link rel="stylesheet" href="../../marco-juego.css">
+<script src="../../pantalla-juego.js"></script>
+</head>
+<body>
+<nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
+<div class="marco-hueco" aria-hidden="true"></div>
+<div id="app">
+  <canvas id="c" aria-label="Mapa de píxeles"></canvas>
+  <div id="hud"><div class="caja"><small>Dinero</small><b id="h-din">0</b></div><div class="caja"><small>Despejado</small><b id="h-pct">0 %</b></div></div>
+  <div id="bolas"></div>
+  <button class="b" id="b-est" type="button" aria-label="Poderes"><b>★</b><small id="h-est">0</small></button>
+  <div id="abajo">
+    <button class="b" id="b-cen" type="button" aria-label="Centrar">◎</button>
+    <button class="b" id="b-men" type="button" aria-label="Alejar">−</button>
+    <button class="b" id="b-mas" type="button" aria-label="Acercar">+</button>
+    <button class="b" id="b-menu" type="button" aria-label="Menú">≡</button>
+    <button class="b" id="b-rec" type="button" aria-label="Recoger bolas" hidden><span></span><small id="h-lib"></small></button>
+  </div>
+  <div id="msg" role="status"></div>
+  <div class="capa" id="tienda" hidden><div class="ventana"><h2>Poderes · <span id="t-est">0</span> ★</h2><div id="t-lista"></div><button class="cerrar" id="t-x" type="button">Cerrar</button></div></div>
+  <div class="capa" id="menu" hidden><div class="ventana"><h2>Menú</h2>
+    <p style="font-size:.9rem;line-height:1.4;margin:0 0 6px">Elige una bola a la izquierda y arrastra hacia atrás desde la zona despejada: saldrá en sentido contrario. Para mover el mapa, arrastra desde una zona sin despejar o usa dos dedos (ratón: botón derecho). Zoom: pellizco o rueda.</p>
+    <button class="acc" id="m-son" type="button">Sonido: sí</button><button class="acc" id="m-rei" type="button">Empezar de nuevo</button><button class="cerrar" id="m-x" type="button">Cerrar</button></div></div>
+</div>
+
+<script>
+// ==== Mapa: 120 × 70 píxeles, generado con una semilla (siempre el mismo dibujo) ====
+const W = 120, H = 70, SEMILLA = 20261229, INI = { x: 60, y: 35 };
+const BLANCO = 255;
+function mulberry(a) { return function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function generar() {
+  const A = mulberry(SEMILLA), blanco = new Uint8Array(W * H);
+  const set = (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) blanco[y * W + x] = 1; };
+  const rect = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y); };
+  const anillo = (cx, cy, r, ang, hueco) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const dx = x + .5 - cx, dy = y + .5 - cy, d = Math.hypot(dx, dy); if (d < r - 1 || d >= r + 1) continue;
+    let da = Math.abs(Math.atan2(dy, dx) - ang); if (da > Math.PI) da = 2 * Math.PI - da; if (da * r < hueco) continue; set(x, y); } };
+  const linea = (x0, y0, x1, y1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); set(x, y); set(x + 1, y); } };
+  rect(0, 0, W - 1, 1); rect(0, H - 2, W - 1, H - 1); rect(0, 0, 1, H - 1); rect(W - 2, 0, W - 1, H - 1);   // marco
+  rect(2, 22, 103, 23); rect(108, 22, 117, 23);         // pared larga de arriba: solo se pasa por un hueco estrecho a la derecha
+  rect(6, 47, 117, 48);                                  // pared larga de abajo: el hueco queda a la izquierda
+  anillo(34, 35, 9, 0, 3.5); anillo(88, 34, 8, Math.PI, 3.5); anillo(30, 12, 6, Math.PI / 2, 3); anillo(82, 12, 7, Math.PI, 3.5); anillo(60, 58, 6, 0, 3);
+  rect(59, 2, 60, 14); rect(40, 55, 41, 67); rect(80, 49, 81, 60);
+  linea(14, 28, 24, 38); linea(100, 30, 92, 42); linea(20, 6, 28, 14); linea(100, 54, 108, 62); linea(104, 8, 112, 16); linea(12, 52, 20, 60);
+  for (let i = 0; i < 28; i++) { const x = 4 + (A() * (W - 10) | 0), y = 4 + (A() * (H - 10) | 0); if (Math.hypot(x - INI.x, y - INI.y) < 8) continue; rect(x, y, x + 1, y + 1); }
+  // ¿qué se puede alcanzar desde el punto de partida? Lo demás queda sellado (blanco)
+  const d = new Int32Array(W * H).fill(-1), cola = [INI.y * W + INI.x]; d[cola[0]] = 0; let maxD = 0;
+  for (let i = 0; i < cola.length; i++) { const k = cola[i], x = k % W, y = (k / W) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const nk = ny * W + nx; if (d[nk] >= 0 || blanco[nk]) continue; d[nk] = d[k] + 1; maxD = Math.max(maxD, d[nk]); cola.push(nk); } }
+  const hp = new Uint8Array(W * H), est = new Uint8Array(W * H); let total = 0;
+  for (let k = 0; k < W * H; k++) {
+    if (d[k] < 0) { hp[k] = BLANCO; continue; }
+    let h = 1 + Math.floor(d[k] / maxD * 6.99); const r = A(); if (r < .1) h++; else if (r < .2) h--; hp[k] = Math.max(1, Math.min(7, h)); total++;
+  }
+  for (let y = INI.y - 1; y <= INI.y + 1; y++) for (let x = INI.x - 1; x <= INI.x + 1; x++) { hp[y * W + x] = 0; total--; }
+  const est0 = []; let intentos = 0;
+  while (est0.length < 60 && intentos++ < 20000) {
+    const x = 3 + (A() * (W - 6) | 0), y = 3 + (A() * (H - 6) | 0), k = y * W + x;
+    if (hp[k] === 0 || hp[k] === BLANCO || d[k] < 14 || est0.some(([a, b]) => Math.hypot(a - x, b - y) < 6)) continue;
+    est0.push([x, y]); est[k] = 1; hp[k] = Math.max(hp[k], 2);
+  }
+  return { hp, est, total, maxD };
+}
+let hp, hpMax, est, total;
+{ const g = generar(); hp = g.hp; est = g.est; total = g.total; hpMax = Uint8Array.from(hp); }
+
+// ==== Bolas y poderes ====
+const TIPOS = [
+  { n: "Naranja",  col: "#ff9a3d", base: 10,  crece: 1.13, vel: 7, dano: 1, des: 0,   info: "Rebota como una bola de billar." },
+  { n: "Verde",    col: "#3dff8a", base: 60,  crece: 1.15, vel: 9, dano: 2, des: 40,  info: "Más rápida y más fuerte." },
+  { n: "Azul",     col: "#3fb6ff", base: 180, crece: 1.16, vel: 8, dano: 2, des: 160, recta: true, info: "Solo va en línea recta: arriba, abajo, izquierda o derecha." },
+  { n: "Amarilla", col: "#ffe14a", base: 600, crece: 1.18, vel: 8, dano: 2, des: 400, rayo: true, info: "Cada tres golpes dispara un rayo que atraviesa varios píxeles." }
+];
+const PODERES = [
+  { id: "dano", n: "Daño", d: "+1 de daño en cada golpe", coste: [2, 3, 4, 6, 8] },
+  { id: "vel",  n: "Velocidad", d: "+12 % de velocidad", coste: [1, 1, 2, 3, 4] },
+  { id: "ing",  n: "Ingresos", d: "+25 % de dinero por píxel", coste: [1, 2, 3, 4, 5] },
+  { id: "rec",  n: "Recoger bolas", d: "Aparece un recuadro para recuperar bolas del mapa y volver a lanzarlas donde quieras", coste: [2] },
+  { id: "recn", n: "Recoger más", d: "+1 bola en cada recogida", coste: [2, 3, 4, 5], req: "rec" }
+];
+const R = 0.32;                                    // radio de una bola (en píxeles del mapa)
+const CLAVE = "rompepixeles-v1";
+let dinero = 10, estrellas = 0, rotos = 0, nivelP = {}, compradas = [0, 0, 0, 0], libres = [0, 0, 0, 0], bolas = [], parts = [], rayos = [], sel = 0;
+let vista = { x: INI.x + .5, y: INI.y + .5, z: 46 }, sonidoOn = true;
+
+// ==== Guardado ====
+function guardar() {
+  try {
+    let s = ""; for (let i = 0; i < hp.length; i += 8192) s += String.fromCharCode.apply(null, hp.subarray(i, i + 8192));
+    localStorage.setItem(CLAVE, JSON.stringify({ hp: btoa(s), dinero, estrellas, rotos, nivelP, compradas, libres, sel, sonidoOn, vista,
+      bolas: bolas.map(b => [+b.x.toFixed(2), +b.y.toFixed(2), +b.vx.toFixed(2), +b.vy.toFixed(2), b.t]) }));
+  } catch (e) { /* sin almacenamiento */ }
+}
+function cargar() {
+  try {
+    const o = JSON.parse(localStorage.getItem(CLAVE) || "null"); if (!o) return;
+    const s = atob(o.hp); if (s.length !== hp.length) return;
+    for (let i = 0; i < s.length; i++) hp[i] = s.charCodeAt(i);
+    dinero = o.dinero; estrellas = o.estrellas; rotos = o.rotos; nivelP = o.nivelP || {}; compradas = o.compradas || compradas; libres = o.libres || libres; sel = o.sel || 0; sonidoOn = o.sonidoOn !== false;
+    if (o.vista) vista = o.vista; bolas = (o.bolas || []).map(a => ({ x: a[0], y: a[1], vx: a[2], vy: a[3], t: a[4], idle: 0, n: 0 }));
+  } catch (e) { /* partida estropeada: se empieza de cero */ }
+}
+cargar();
+
+// ==== Sonido ====
+const Sonido = {
+  ctx: null, ult: 0,
+  iniciar() { if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); },
+  nota(f, d, v, tipo, ini, f2) {
+    if (!this.ctx || !sonidoOn) return; const c = this.ctx, t = c.currentTime + (ini || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = tipo || "sine"; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + .02);
+  },
+  roto(h) { const n = performance.now(); if (n - this.ult < 35) return; this.ult = n; this.nota(380 + h * 90, .07, .035, "square"); },
+  golpe() { const n = performance.now(); if (n - this.ult < 35) return; this.ult = n; this.nota(240, .04, .02, "triangle"); },
+  compra() { this.nota(520, .1, .08, "triangle"); this.nota(780, .14, .06, "triangle", .07); },
+  lanza() { this.nota(200, .15, .07, "sine", 0, 500); },
+  estrella() { [660, 880, 1320].forEach((f, i) => this.nota(f, .25, .08, "triangle", i * .07)); },
+  rayo() { this.nota(1400, .12, .05, "sawtooth", 0, 300); },
+  mal() { this.nota(150, .18, .08, "sawtooth", 0, 80); }
+};
+
+// ==== Física ====
+const nivel = id => nivelP[id] || 0;
+const dañoDe = t => TIPOS[t].dano + nivel("dano");
+const velDe = t => TIPOS[t].vel * (1 + .12 * nivel("vel"));
+const precio = t => Math.round(TIPOS[t].base * Math.pow(TIPOS[t].crece, compradas[t]));
+function msg(t) { const m = document.getElementById("msg"); m.textContent = t; m.classList.add("ver"); clearTimeout(msg.t); msg.t = setTimeout(() => m.classList.remove("ver"), 2600); }
+
+function romper(k, b) {
+  hp[k] = 0; rotos++; dinero += Math.round(hpMax[k] * (1 + .25 * nivel("ing")));
+  const x = k % W + .5, y = ((k / W) | 0) + .5, esEst = est[k] === 1;
+  if (esEst) { est[k] = 0; estrellas++; Sonido.estrella(); msg("¡Estrella! ★"); pintarEstrellas(); }
+  for (let i = 0; i < (esEst ? 16 : 5); i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 3; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, vida: .35 + Math.random() * .4, col: esEst ? "#2bff6a" : COL[hpMax[k]] }); }
+  Sonido.roto(hpMax[k]); if (b) b.idle = 0;
+  if (rotos >= total) setTimeout(victoria, 600);
+}
+function dañar(k, d, b) {
+  if (hp[k] === BLANCO || hp[k] === 0) return;
+  hp[k] -= d; if (hp[k] <= 0 || hp[k] > 200) romper(k, b); else Sonido.golpe();
+}
+function resolver(b) {
+  const x0 = Math.floor(b.x - R), x1 = Math.floor(b.x + R), y0 = Math.floor(b.y - R), y1 = Math.floor(b.y + R), T = TIPOS[b.t];
+  for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+    const out = cx < 0 || cy < 0 || cx >= W || cy >= H, k = cy * W + cx;
+    if (!out && hp[k] === 0) continue;
+    const px = Math.max(cx, Math.min(cx + 1, b.x)), py = Math.max(cy, Math.min(cy + 1, b.y));
+    let dx = b.x - px, dy = b.y - py; const d2 = dx * dx + dy * dy; if (d2 >= R * R) continue;
+    let d = Math.sqrt(d2);
+    if (d < 1e-6) { if (Math.abs(b.vx) > Math.abs(b.vy)) { dx = -Math.sign(b.vx) || 1; dy = 0; } else { dy = -Math.sign(b.vy) || 1; dx = 0; } d = 1; }
+    let nx = dx / d, ny = dy / d;
+    if (T.recta) { if (Math.abs(nx) > Math.abs(ny)) { nx = Math.sign(nx); ny = 0; } else { ny = Math.sign(ny); nx = 0; } }
+    b.x = px + nx * (R + .001) * (d < 1e-6 ? 0 : 1) + (d < 1e-6 ? 0 : 0); if (d >= 1e-6) b.y = py + ny * (R + .001);
+    const dot = b.vx * nx + b.vy * ny;
+    if (dot < 0) {
+      b.vx -= 2 * dot * nx; b.vy -= 2 * dot * ny;
+      if (!out) dañar(k, dañoDe(b.t), b);
+      if (T.rayo) { b.n++; if (b.n % 3 === 0) disparar(b); }
+    }
+  }
+}
+function disparar(b) {
+  const l = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / l, uy = b.vy / l; let x = b.x, y = b.y; const pts = [[x, y]];
+  for (let s = 0; s < 40; s++) { x += ux * .25; y += uy * .25; const cx = Math.floor(x), cy = Math.floor(y); if (cx < 0 || cy < 0 || cx >= W || cy >= H) break; const k = cy * W + cx;
+    if (hp[k] === BLANCO) break; if (hp[k] > 0) { dañar(k, dañoDe(b.t), b); } }
+  pts.push([x, y]); rayos.push({ a: pts[0], b: pts[1], t: 0 }); Sonido.rayo();
+}
+function pasoBola(b, dt) {
+  const T = TIPOS[b.t], v = velDe(b.t), l = Math.hypot(b.vx, b.vy) || 1; b.vx = b.vx / l * v; b.vy = b.vy / l * v; b.idle += dt;
+  const n = Math.max(1, Math.ceil(v * dt / .12)), h = dt / n;
+  for (let i = 0; i < n; i++) { b.x += b.vx * h; b.y += b.vy * h; resolver(b); }
+}
+function paso(dt) {
+  for (const b of bolas) pasoBola(b, dt);
+  for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; } parts = parts.filter(p => p.t < p.vida);
+  for (const r of rayos) r.t += dt; rayos = rayos.filter(r => r.t < .2);
+}
+function lanzar(t, x, y, dx, dy) {
+  const T = TIPOS[t]; let l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+  if (T.recta) { if (Math.abs(dx) > Math.abs(dy)) { dx = Math.sign(dx); dy = 0; } else { dy = Math.sign(dy); dx = 0; } }
+  bolas.push({ x, y, vx: dx * velDe(t), vy: dy * velDe(t), t, idle: 0, n: 0 }); Sonido.lanza();
+}
+function intentarLanzar(x, y, dx, dy) {
+  if (nivelDesbloqueado(sel) === false) { Sonido.mal(); return msg("Esa bola aún está bloqueada: despeja " + TIPOS[sel].des + " píxeles."); }
+  if (libres[sel] > 0) libres[sel]--;
+  else { const p = precio(sel); if (dinero < p) { Sonido.mal(); return msg("Te falta dinero para esta bola (" + p + ")."); } dinero -= p; compradas[sel]++; Sonido.compra(); }
+  lanzar(sel, x, y, dx, dy); pintarBolas(); guardar();
+}
+const nivelDesbloqueado = t => rotos >= TIPOS[t].des;
+function recoger() {
+  if (!nivel("rec")) return; let n = 1 + nivel("recn");
+  while (n-- > 0 && bolas.length) { let m = 0; for (let i = 1; i < bolas.length; i++) if (bolas[i].idle > bolas[m].idle) m = i; libres[bolas[m].t]++; bolas.splice(m, 1); }
+  Sonido.compra(); pintarBolas(); guardar();
+}
+function victoria() {
+  guardar(); PantallaJuego.mostrar({ tipo: "fin", titulo: "¡Mapa despejado!", texto: ["Has roto todos los píxeles que se podían romper y el dibujo ha quedado a la vista.", "Dinero: " + Math.round(dinero) + " · Estrellas: " + estrellas], boton: "Seguir mirando", boton2: "Empezar de nuevo", alCerrar2: reiniciar });
+}
+function reiniciar() { try { localStorage.removeItem(CLAVE); } catch (e) { /* nada */ } location.reload(); }
+
+// ==== Interfaz ====
+const $ = id => document.getElementById(id);
+const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "k" : String(Math.floor(n));
+function pintarBolas() {
+  const c = $("bolas"); c.innerHTML = "";
+  TIPOS.forEach((T, i) => {
+    const b = document.createElement("button"); b.type = "button"; const des = nivelDesbloqueado(i);
+    b.className = "bola" + (i === sel ? " sel" : "") + (des ? "" : " no"); b.style.setProperty("--c", T.col); b.title = T.n + ": " + T.info;
+    const p = precio(i), lib = libres[i];
+    b.innerHTML = '<span class="ic"></span>' + (des ? (lib > 0 ? '<span class="p g">GRATIS ' + lib + '</span>' : '<span class="p">' + fmt(p) + '</span>') : '<span class="p">🔒 ' + T.des + '</span>') + (compradas[i] ? '<span class="n">' + bolas.filter(x => x.t === i).length + '</span>' : "");
+    if (des && !lib && dinero < p) b.classList.add("falta");
+    b.addEventListener("click", () => { Sonido.iniciar(); sel = i; if (!des) msg("Bloqueada: despeja " + T.des + " píxeles."); else msg(T.n + ". " + T.info); pintarBolas(); });
+    c.appendChild(b);
+  });
+  $("b-rec").hidden = !nivel("rec"); const tot = libres.reduce((a, b) => a + b, 0); $("h-lib").textContent = tot ? "GRATIS " + tot : "";
+}
+function pintarEstrellas() { $("h-est").textContent = estrellas; $("t-est").textContent = estrellas; }
+function pintarHud() { $("h-din").textContent = fmt(dinero); $("h-pct").textContent = (rotos / total * 100).toFixed(rotos / total < .1 ? 1 : 0) + " %"; }
+function pintarTienda() {
+  const l = $("t-lista"); l.innerHTML = "";
+  for (const P of PODERES) {
+    const n = nivel(P.id), max = P.coste.length, coste = P.coste[n], bloq = P.req && !nivel(P.req);
+    const d = document.createElement("div"); d.className = "pod";
+    d.innerHTML = "<b>" + P.n + (max > 1 ? " · nivel " + n + "/" + max : n ? " ✔" : "") + "</b><small>" + P.d + "</small>";
+    const b = document.createElement("button"); b.type = "button";
+    if (n >= max) { b.textContent = "Máximo"; b.disabled = true; } else if (bloq) { b.textContent = "Necesita «Recoger bolas»"; b.disabled = true; }
+    else { b.textContent = coste + " ★"; b.disabled = estrellas < coste; if (estrellas >= coste) b.classList.add("ok");
+      b.addEventListener("click", () => { estrellas -= coste; nivelP[P.id] = n + 1; Sonido.compra(); pintarEstrellas(); pintarTienda(); pintarBolas(); guardar(); }); }
+    d.appendChild(b); l.appendChild(d);
+  }
+}
+$("b-est").addEventListener("click", () => { Sonido.iniciar(); pintarTienda(); $("tienda").hidden = false; });
+$("t-x").addEventListener("click", () => { $("tienda").hidden = true; });
+$("b-menu").addEventListener("click", () => { Sonido.iniciar(); $("m-son").textContent = "Sonido: " + (sonidoOn ? "sí" : "no"); $("menu").hidden = false; });
+$("m-x").addEventListener("click", () => { $("menu").hidden = true; });
+$("m-son").addEventListener("click", () => { sonidoOn = !sonidoOn; $("m-son").textContent = "Sonido: " + (sonidoOn ? "sí" : "no"); guardar(); });
+$("m-rei").addEventListener("click", () => { if (confirm("¿Empezar de nuevo? Se perderá todo el progreso.")) reiniciar(); });
+$("b-rec").addEventListener("click", recoger);
+$("b-mas").addEventListener("click", () => zoomA(1.4)); $("b-men").addEventListener("click", () => zoomA(1 / 1.4));
+$("b-cen").addEventListener("click", () => { let sx = 0, sy = 0; for (const b of bolas) { sx += b.x; sy += b.y; } if (bolas.length) { vista.x = sx / bolas.length; vista.y = sy / bolas.length; } else { vista.x = INI.x + .5; vista.y = INI.y + .5; } limitar(); });
+
+// ==== Vista (zoom y desplazamiento) ====
+const cv = $("c"), g = cv.getContext("2d"); let CW = 0, CH = 0, DPR = 1;
+function ajustar() { DPR = Math.min(2, window.devicePixelRatio || 1); CW = cv.clientWidth; CH = cv.clientHeight; cv.width = CW * DPR; cv.height = CH * DPR; limitar(); }
+addEventListener("resize", ajustar);
+const zMin = () => Math.max(3, Math.min(CW / W, CH / H) * .98), zMax = 56;
+function limitar() { vista.z = Math.max(zMin(), Math.min(zMax, vista.z)); vista.x = Math.max(0, Math.min(W, vista.x)); vista.y = Math.max(0, Math.min(H, vista.y)); }
+function zoomA(f, sx, sy) {
+  sx = sx === undefined ? CW / 2 : sx; sy = sy === undefined ? CH / 2 : sy; const w = pantallaAMapa(sx, sy); vista.z *= f; limitar();
+  vista.x += w.x - pantallaAMapa(sx, sy).x; vista.y += w.y - pantallaAMapa(sx, sy).y; limitar();
+}
+const pantallaAMapa = (sx, sy) => ({ x: vista.x + (sx - CW / 2) / vista.z, y: vista.y + (sy - CH / 2) / vista.z });
+
+// ==== Entrada: un dedo lanza (desde la zona despejada) o mueve el mapa; dos dedos mueven y hacen zoom ====
+const punt = new Map(); let modo = null, ancla = null, aim = null, prevC = null, prevD = 0;
+function posEv(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+cv.addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("pointerdown", e => {
+  Sonido.iniciar(); cv.setPointerCapture(e.pointerId); const p = posEv(e); punt.set(e.pointerId, p);
+  if (punt.size >= 2) { modo = "dos"; aim = null; const [a, b] = [...punt.values()]; prevC = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; prevD = Math.hypot(a.x - b.x, a.y - b.y); return; }
+  if (e.button === 2 || e.button === 1) { modo = "mover"; prevC = p; return; }
+  const m = pantallaAMapa(p.x, p.y), cx = Math.floor(m.x), cy = Math.floor(m.y);
+  if (cx >= 0 && cy >= 0 && cx < W && cy < H && hp[cy * W + cx] === 0) { modo = "apuntar"; ancla = { sx: p.x, sy: p.y, mx: m.x, my: m.y }; aim = null; }
+  else { modo = "mover"; prevC = p; }
+});
+cv.addEventListener("pointermove", e => {
+  if (!punt.has(e.pointerId)) return; const p = posEv(e); punt.set(e.pointerId, p);
+  if (modo === "dos" && punt.size >= 2) {
+    const [a, b] = [...punt.values()], c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+    vista.x -= (c.x - prevC.x) / vista.z; vista.y -= (c.y - prevC.y) / vista.z; limitar(); zoomA(d / (prevD || d), c.x, c.y); prevC = c; prevD = d;
+  } else if (modo === "mover") { vista.x -= (p.x - prevC.x) / vista.z; vista.y -= (p.y - prevC.y) / vista.z; prevC = p; limitar(); }
+  else if (modo === "apuntar") { const dx = ancla.sx - p.x, dy = ancla.sy - p.y; aim = Math.hypot(dx, dy) > 16 ? { dx, dy } : null; }
+});
+function soltar(e) {
+  if (!punt.has(e.pointerId)) return; punt.delete(e.pointerId);
+  if (modo === "apuntar" && aim && e.type === "pointerup") intentarLanzar(ancla.mx, ancla.my, aim.dx, aim.dy);
+  if (!punt.size) { modo = null; aim = null; } else if (punt.size === 1 && modo === "dos") { modo = "mover"; prevC = [...punt.values()][0]; }
+}
+cv.addEventListener("pointerup", soltar); cv.addEventListener("pointercancel", soltar);
+cv.addEventListener("wheel", e => { e.preventDefault(); const p = posEv(e); zoomA(e.deltaY < 0 ? 1.15 : 1 / 1.15, p.x, p.y); }, { passive: false });
+
+// ==== Dibujo ====
+const COL = ["", "#c3c9d1", "#7fe8ff", "#3f8cff", "#a06bff", "#ff5fd0", "#ff9a3d", "#ffe14a"];
+const FONDO = "#010305", ZONA = "#0a2230";      // la zona despejada se distingue del fondo con un leve tono azulado
+const bola = (t, x, y, r) => { g.fillStyle = TIPOS[t].col; g.shadowColor = TIPOS[t].col; g.shadowBlur = Math.min(14, r * 1.6); g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); g.shadowBlur = 0; g.fillStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.arc(x - r * .3, y - r * .3, r * .35, 0, 6.3); g.fill(); };
+function dibujar(t) {
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = FONDO; g.fillRect(0, 0, CW, CH);
+  const z = vista.z, ox = CW / 2 - vista.x * z, oy = CH / 2 - vista.y * z;
+  const x0 = Math.max(0, Math.floor((0 - ox) / z)), x1 = Math.min(W - 1, Math.ceil((CW - ox) / z)), y0 = Math.max(0, Math.floor((0 - oy) / z)), y1 = Math.min(H - 1, Math.ceil((CH - oy) / z));
+  const m = z > 9 ? 1 : 0;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const k = y * W + x, h = hp[k]; if (h === 0) { g.fillStyle = ZONA; g.fillRect(ox + x * z, oy + y * z, z + .6, z + .6); continue; }
+    const vis = (x === 0 || hp[k - 1] === 0) || (x === W - 1 || hp[k + 1] === 0) || (y === 0 || hp[k - W] === 0) || (y === H - 1 || hp[k + W] === 0);
+    if (!vis) continue;
+    if (h === BLANCO) g.fillStyle = "#f2f8ff"; else if (est[k]) g.fillStyle = "#2bff6a"; else g.fillStyle = COL[Math.min(7, h)];
+    g.fillRect(ox + x * z + m * .5, oy + y * z + m * .5, z - m, z - m);
+    if (est[k] && z > 8) { g.fillStyle = "rgba(255,255,255,.7)"; g.fillRect(ox + x * z + z * .3, oy + y * z + z * .3, z * .4, z * .4); }
+  }
+  for (const r of rayos) { g.globalAlpha = 1 - r.t / .2; g.strokeStyle = "#fff6a8"; g.lineWidth = Math.max(2, z * .25); g.shadowColor = "#ffe14a"; g.shadowBlur = 12; g.beginPath(); g.moveTo(ox + r.a[0] * z, oy + r.a[1] * z); g.lineTo(ox + r.b[0] * z, oy + r.b[1] * z); g.stroke(); g.shadowBlur = 0; g.globalAlpha = 1; }
+  for (const b of bolas) bola(b.t, ox + b.x * z, oy + b.y * z, Math.max(2.5, R * z));
+  for (const p of parts) { g.globalAlpha = Math.max(0, 1 - p.t / p.vida); g.fillStyle = p.col; const s = Math.max(2, z * .18); g.fillRect(ox + p.x * z - s / 2, oy + p.y * z - s / 2, s, s); } g.globalAlpha = 1;
+  if (modo === "apuntar" && aim) {                                        // línea de puntería (sale en sentido contrario al arrastre)
+    let dx = aim.dx, dy = aim.dy; const l = Math.hypot(dx, dy); dx /= l; dy /= l; if (TIPOS[sel].recta) { if (Math.abs(dx) > Math.abs(dy)) { dx = Math.sign(dx); dy = 0; } else { dy = Math.sign(dy); dx = 0; } }
+    const sx = ox + ancla.mx * z, sy = oy + ancla.my * z; g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 2; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + dx * z * 7, sy + dy * z * 7); g.stroke(); g.setLineDash([]);
+    g.globalAlpha = .7; bola(sel, sx, sy, Math.max(3, R * z)); g.globalAlpha = 1;
+    g.strokeStyle = "rgba(255,255,255,.3)"; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ancla.sx - (aim.dx) * 0 + 0, ancla.sy); g.stroke();
+  }
+}
+
+// ==== Bucle ====
+let ant = 0, acum = 0, tg = 0;
+function bucle(ahora) {
+  const dt = Math.min(.05, (ahora - ant) / 1000 || .016); ant = ahora; paso(dt); dibujar(ahora / 1000);
+  acum += dt; if (acum > .25) { acum = 0; pintarHud(); const necesita = TIPOS.map((T, i) => (nivelDesbloqueado(i) ? 1 : 0) + (dinero >= precio(i) ? 2 : 0)).join(""); if (necesita !== bucle.n) { bucle.n = necesita; pintarBolas(); } }
+  tg += dt; if (tg > 6) { tg = 0; guardar(); }
+  requestAnimationFrame(bucle);
+}
+addEventListener("pagehide", guardar); document.addEventListener("visibilitychange", () => { if (document.hidden) guardar(); });
+ajustar(); pintarBolas(); pintarEstrellas(); pintarHud(); requestAnimationFrame(bucle);
+window.__px = { paso, lanzar, intentarLanzar, get s() { return { dinero, estrellas, rotos, total, bolas: bolas.length, compradas, libres }; }, hp, set sel(v) { sel = v; }, comprar: (id) => { }, nivelP, hpMax, est };
+if (!rotos && !bolas.length) PantallaJuego.mostrar({ titulo: "Rompepíxeles", texto: ["Estás en un pequeño hueco de un mapa enorme y oscuro.", "Elige una bola a la izquierda, arrastra hacia atrás desde la zona despejada y suéltala: al rebotar romperá píxeles y el espacio se irá agrandando.", "Los blancos no se rompen. Los verdes dan estrellas ★ para comprar poderes."], boton: "Jugar", alCerrar: () => Sonido.iniciar() });
+</script>
+</body>
+</html>

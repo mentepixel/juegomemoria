@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Palabra oculta</title>
+<style>
+  :root { --lila:#8a6bff; --azul:#4aa8ff; --texto:#e8e6ff; --ok:#27d98b; --casi:#ffc83d; --no:#2a2468; --celda:min(13vw, 58px); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  html, body { height:100%; }
+  body { margin:0; font-family:"Trebuchet MS", Verdana, sans-serif; color:var(--texto); overflow:hidden; user-select:none; -webkit-user-select:none;
+         background:radial-gradient(ellipse at 50% 40%, #1d1259 0, #0d0b3b 45%, #05061c 100%); }
+  #fx { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+  #juego { position:relative; z-index:1; height:calc(100% - 44px); max-width:560px; margin:0 auto; padding:8px 10px 10px; display:flex; flex-direction:column; align-items:center; gap:8px; }
+  h1 { margin:0; font:900 1.35rem "Trebuchet MS"; letter-spacing:.2em; text-transform:uppercase; color:#fff; text-shadow:0 0 12px #6b8cff, 0 0 26px #8a6bff; }
+  #niveles { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
+  #niveles button { font:800 .85rem "Trebuchet MS"; min-width:52px; padding:5px 8px; border-radius:14px; border:1px solid rgba(138,107,255,.8); color:#e8e6ff; cursor:pointer;
+                    background:linear-gradient(rgba(90,70,200,.6), rgba(30,20,90,.8)); box-shadow:0 0 10px rgba(110,80,255,.35); }
+  #niveles button.sel { background:linear-gradient(#8a6bff,#4a35c0); border-color:#cbbdff; box-shadow:0 0 16px #8a6bff; color:#fff; }
+  #niveles button small { display:block; font-size:.6rem; opacity:.85; letter-spacing:.08em; }
+  #zona-grid { flex:0 0 auto; padding:10px; border-radius:16px; background:rgba(8,6,44,.62); border:1px solid rgba(138,107,255,.55); box-shadow:0 0 20px rgba(110,80,255,.3), inset 0 0 14px rgba(120,160,255,.12); backdrop-filter:blur(3px); }
+  #grid { display:grid; gap:6px; }
+  .fila { display:grid; gap:6px; }
+  .c { width:var(--celda); height:var(--celda); display:grid; place-items:center; font:900 calc(var(--celda) * .56) "Trebuchet MS"; color:#fff; border-radius:10px; text-transform:uppercase;
+       background:rgba(30,22,100,.55); border:2px solid rgba(138,107,255,.4); perspective:300px; transition:border-color .15s; }
+  .c.lleno { border-color:#b9a8ff; animation:pop .12s ease-out; }
+  .c.ok { background:var(--ok); border-color:#9bffd3; text-shadow:0 0 8px rgba(0,80,40,.6); box-shadow:0 0 14px rgba(39,217,139,.6); }
+  .c.casi { background:var(--casi); border-color:#ffe9a6; color:#2b1d00; box-shadow:0 0 14px rgba(255,200,61,.55); }
+  .c.no { background:var(--no); border-color:#463f9a; color:#a7a3d9; }
+  .c.gira { animation:gira .5s ease-in-out both; }
+  @keyframes gira { 0% { transform:rotateX(0); } 50% { transform:rotateX(90deg); } 100% { transform:rotateX(0); } }
+  @keyframes pop { 50% { transform:scale(1.12); } }
+  .fila.mal { animation:mal .35s; }
+  @keyframes mal { 20%,60% { transform:translateX(-7px); } 40%,80% { transform:translateX(7px); } }
+  .fila.gana .c { animation:salto .6s ease-in-out both; animation-delay:calc(var(--i) * 80ms); }
+  @keyframes salto { 40% { transform:translateY(-14px); } }
+  #msg { min-height:2.4em; text-align:center; font:700 .95rem "Trebuchet MS"; display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; }
+  #msg button { font:800 .85rem "Trebuchet MS"; padding:6px 14px; border-radius:14px; border:1px solid #cbbdff; color:#fff; cursor:pointer; background:linear-gradient(#8a6bff,#4a35c0); box-shadow:0 0 14px #8a6bff; }
+  #teclado { width:100%; margin-top:auto; display:flex; flex-direction:column; gap:6px; padding:8px 4px 4px; border-radius:16px; background:rgba(8,6,44,.62); border:1px solid rgba(138,107,255,.45); backdrop-filter:blur(3px); }
+  .tf { display:flex; gap:5px; justify-content:center; }
+  .t { flex:1 1 0; max-width:48px; height:clamp(42px, 7.2vh, 56px); font:800 1rem "Trebuchet MS"; border-radius:9px; border:1px solid rgba(160,140,255,.7); color:#fff; cursor:pointer; padding:0;
+       background:linear-gradient(rgba(100,80,220,.75), rgba(50,36,150,.85)); box-shadow:0 2px 0 rgba(10,6,60,.8); transition:background .2s; }
+  .t.ancha { flex:1.6 1 0; max-width:76px; font-size:.7rem; }
+  .t:active { transform:translateY(2px); box-shadow:none; }
+  .t.ok { background:var(--ok); border-color:#9bffd3; text-shadow:0 0 6px rgba(0,80,40,.6); }
+  .t.casi { background:var(--casi); border-color:#ffe9a6; color:#2b1d00; }
+  .t.no { background:#1a1550; border-color:#332c80; color:#6f6aa8; }
+  button:focus-visible { outline:3px solid #7dffb0; outline-offset:2px; }
+  @media (max-height:640px) { h1 { font-size:1.05rem; } #juego { gap:5px; } :root { --celda:min(11vw, 46px); } }
+</style>
+<link rel="stylesheet" href="../../marco-juego.css">
+<script src="../../pantalla-juego.js"></script>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
+<div class="marco-hueco" aria-hidden="true"></div>
+<main id="juego">
+  <h1>Palabra oculta</h1>
+  <div id="niveles" role="group" aria-label="Nivel"></div>
+  <div id="zona-grid"><div id="grid" aria-label="Intentos"></div></div>
+  <div id="msg" role="status" aria-live="polite"></div>
+  <div id="teclado" aria-label="Teclado"></div>
+</main>
+
+<script>
+// ==== Banco de palabras (3 a 7 letras; se comparan sin tildes) ====
+const BANCO = {
+  3: "eje par por uno dos ion mol gas ley red luz sol mar sal oro voz ave ola eco paz",
+  4: "suma seno dato cero diez raíz área masa peso base lado cubo cono onda nodo tubo fase tipo pila mapa",
+  5: "plano punto recta radio cifra primo curva calor vapor ácido grado metro láser átomo media ratio clase campo orden tabla",
+  6: "número módulo vector matriz esfera ángulo límite factor prisma teoría protón sensor célula núcleo código átomos método fuerza sólido modelo",
+  7: "función fórmula sistema materia planeta teorema fractal decimal carbono oxígeno especie álgebra química biólogo saturno isótopo orbital energía paridad silicio"
+};
+const sinTildes = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+const PALABRAS = {}; for (const n in BANCO) PALABRAS[n] = BANCO[n].split(/\s+/).map(sinTildes);
+const INTENTOS = 6, MIN = 3, MAX = 7, CLAVE = "palabra-oculta-v1";
+
+// ==== Datos guardados ====
+let prog = { ganados: {}, ultimas: {} };
+try { Object.assign(prog, JSON.parse(localStorage.getItem(CLAVE) || "{}")); } catch (e) { /* sin almacenamiento */ }
+function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(prog)); } catch (e) { /* nada */ } }
+
+// ==== Estado ====
+const $ = id => document.getElementById(id);
+let largo = MIN, secreta = "", filas = [], actual = "", fin = false, bloqueo = false;
+const estadoTecla = {};      // mejor resultado conocido de cada letra: ok > casi > no
+
+function elegirPalabra() {
+  const lista = PALABRAS[largo], ult = prog.ultimas[largo] || [];
+  let cand = lista.filter(p => !ult.includes(p)); if (!cand.length) cand = lista;
+  secreta = cand[Math.floor(Math.random() * cand.length)];
+  prog.ultimas[largo] = ult.concat(secreta).slice(-Math.floor(lista.length / 2)); guardar();
+}
+function empezar(n) {
+  largo = n; fin = false; bloqueo = false; actual = ""; filas = [];
+  for (const k in estadoTecla) delete estadoTecla[k];
+  elegirPalabra(); $("juego").style.setProperty("--cols", n);
+  pintarNiveles(); pintarGrid(); pintarTeclado(); $("msg").textContent = "Adivina la palabra de " + n + " letras.";
+}
+function pintarNiveles() {
+  $("niveles").innerHTML = "";
+  for (let n = MIN; n <= MAX; n++) {
+    const b = document.createElement("button"); b.type = "button"; b.className = n === largo ? "sel" : "";
+    b.innerHTML = n + " letras" + (prog.ganados[n] ? "<small>★ " + prog.ganados[n] + "</small>" : "<small>&nbsp;</small>");
+    b.addEventListener("click", () => { b.blur(); empezar(n); }); $("niveles").appendChild(b);
+  }
+}
+function pintarGrid() {
+  const g = $("grid"); g.innerHTML = "";
+  for (let r = 0; r < INTENTOS; r++) {
+    const f = document.createElement("div"); f.className = "fila"; f.style.gridTemplateColumns = "repeat(" + largo + ", var(--celda))"; f.id = "f" + r;
+    for (let c = 0; c < largo; c++) { const d = document.createElement("div"); d.className = "c"; d.id = "c" + r + "-" + c; d.style.setProperty("--i", c); f.appendChild(d); }
+    g.appendChild(f);
+  }
+  filas.forEach((w, r) => pintarFila(r, w, false)); pintarActual();
+}
+function pintarActual() {
+  if (fin) return; const r = filas.length;
+  for (let c = 0; c < largo; c++) { const d = $("c" + r + "-" + c); const l = actual[c] || ""; d.textContent = l; d.classList.toggle("lleno", !!l); }
+}
+const FILAS_TECLADO = ["QWERTYUIOP", "ASDFGHJKLÑ", "*ZXCVBNM<"];
+function pintarTeclado() {
+  const t = $("teclado"); t.innerHTML = "";
+  for (const fila of FILAS_TECLADO) {
+    const f = document.createElement("div"); f.className = "tf";
+    for (const ch of fila) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "t";
+      if (ch === "*") { b.textContent = "ENTER"; b.className += " ancha"; b.dataset.k = "ENTER"; }
+      else if (ch === "<") { b.textContent = "⌫"; b.className += " ancha"; b.dataset.k = "BORRAR"; b.setAttribute("aria-label", "Borrar"); }
+      else { b.textContent = ch; b.dataset.k = ch; b.id = "t" + ch; if (estadoTecla[ch]) b.classList.add(estadoTecla[ch]); }
+      b.addEventListener("click", () => { b.blur(); tecla(b.dataset.k); });
+      f.appendChild(b);
+    }
+    t.appendChild(f);
+  }
+}
+// Evalúa un intento con las reglas habituales (las letras repetidas se cuentan bien)
+function evaluar(intento, sec) {
+  const res = Array(sec.length).fill("no"), resto = {};
+  for (let i = 0; i < sec.length; i++) { if (intento[i] === sec[i]) res[i] = "ok"; else resto[sec[i]] = (resto[sec[i]] || 0) + 1; }
+  for (let i = 0; i < sec.length; i++) if (res[i] !== "ok" && resto[intento[i]] > 0) { res[i] = "casi"; resto[intento[i]]--; }
+  return res;
+}
+function pintarFila(r, palabra, animar) {
+  const res = evaluar(palabra, secreta);
+  for (let c = 0; c < largo; c++) {
+    const d = $("c" + r + "-" + c); d.textContent = palabra[c]; d.classList.remove("lleno");
+    const poner = () => { d.classList.add(res[c]); const k = $("t" + palabra[c]); mejorarTecla(palabra[c], res[c], k); };
+    if (animar) { d.style.animationDelay = c * 0.28 + "s"; d.classList.add("gira"); setTimeout(poner, c * 280 + 250); }
+    else { poner(); }
+  }
+  return res;
+}
+const RANGO = { no: 1, casi: 2, ok: 3 };
+function mejorarTecla(letra, est, el) {
+  if ((RANGO[estadoTecla[letra]] || 0) >= RANGO[est]) return;
+  estadoTecla[letra] = est;
+  if (el) { el.classList.remove("no", "casi", "ok"); el.classList.add(est); }
+}
+function tecla(k) {
+  if (fin || bloqueo) return; Sonido.iniciar();
+  if (k === "ENTER") return enviar();
+  if (k === "BORRAR") { actual = actual.slice(0, -1); Sonido.tecla(); return pintarActual(); }
+  if (/^[A-ZÑ]$/.test(k) && actual.length < largo) { actual += k; Sonido.tecla(); pintarActual(); }
+}
+function enviar() {
+  const r = filas.length;
+  if (actual.length < largo) { const f = $("f" + r); f.classList.remove("mal"); void f.offsetWidth; f.classList.add("mal"); $("msg").textContent = "Faltan letras: la palabra tiene " + largo + "."; Sonido.mal(); return; }
+  const palabra = actual; filas.push(palabra); actual = ""; bloqueo = true;
+  const res = pintarFila(r, palabra, true); $("msg").textContent = "";
+  const espera = largo * 280 + 450;
+  res.forEach((x, c) => setTimeout(() => Sonido.letra(x, c), c * 280 + 250));
+  setTimeout(() => {
+    bloqueo = false;
+    if (palabra === secreta) return ganar(r);
+    if (filas.length >= INTENTOS) return perder();
+    $("msg").textContent = "Te quedan " + (INTENTOS - filas.length) + " intento" + (INTENTOS - filas.length === 1 ? "" : "s") + ".";
+  }, espera);
+}
+function botonOtra(texto, f) { const b = document.createElement("button"); b.type = "button"; b.textContent = texto; b.addEventListener("click", f); return b; }
+function ganar(r) {
+  fin = true; prog.ganados[largo] = (prog.ganados[largo] || 0) + 1; guardar(); pintarNiveles(); Sonido.victoria();
+  $("f" + r).classList.add("gana"); explosion();
+  const m = $("msg"); m.textContent = "¡Lo has conseguido en " + (r + 1) + (r === 0 ? " intento! " : " intentos! ");
+  m.appendChild(botonOtra("Otra palabra", () => empezar(largo)));
+  if (largo < MAX) m.appendChild(botonOtra("Subir a " + (largo + 1) + " letras", () => empezar(largo + 1)));
+}
+function perder() {
+  fin = true; Sonido.derrota();
+  const m = $("msg"); m.textContent = "La palabra era " + secreta + ". "; m.appendChild(botonOtra("Reintentar", () => empezar(largo)));
+}
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || PantallaJuego.abierta) return;
+  if (e.key === "Enter") { e.preventDefault(); tecla("ENTER"); }
+  else if (e.key === "Backspace") { e.preventDefault(); tecla("BORRAR"); }
+  else if (e.key.length === 1) { const k = sinTildes(e.key); if (/^[A-ZÑ]$/.test(e.key.toUpperCase() === "Ñ" ? "Ñ" : k)) tecla(e.key.toUpperCase() === "Ñ" ? "Ñ" : k); }
+});
+
+// ==== Sonido sintetizado (suave, estilo reactor) ====
+const Sonido = {
+  ctx: null,
+  iniciar() { if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); },
+  nota(f, d, v, tipo, ini, f2) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime + (ini || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = tipo || "sine"; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02);
+  },
+  tecla() { this.nota(520, .06, .05, "triangle"); },
+  mal() { this.nota(160, .2, .1, "sawtooth", 0, 90); },
+  letra(x, c) { const f = 300 + c * 40; if (x === "ok") { this.nota(f * 2, .22, .09, "triangle"); this.nota(f * 3, .25, .05, "sine", .03); } else if (x === "casi") this.nota(f * 1.5, .16, .07, "triangle"); else this.nota(f * .8, .08, .03, "sine"); },
+  victoria() { [523, 659, 784, 1047].forEach((f, i) => { this.nota(f, .4, .09, "triangle", i * .1); this.nota(f * 2, .4, .04, "sine", i * .1 + .02); }); },
+  derrota() { this.nota(220, .5, .09, "sawtooth", 0, 70); }
+};
+
+// ==== Fondo animado: átomos con órbitas y destellos, como en Atom Merge ====
+const cv = $("fx"), g = cv.getContext("2d");
+let W = 0, H = 0, atomos = [], chispas = [];
+const COLORES = ["#8fe3ff", "#ffd166", "#c9a8ff", "#7ab0ff", "#ff9ae0"];
+function ajustar() {
+  const d = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+  const n = Math.round(Math.min(26, Math.max(12, W * H / 38000)));
+  atomos = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * 14, vy: (Math.random() - .5) * 14, r: 6 + Math.random() * 16,
+    col: COLORES[Math.random() * COLORES.length | 0], fase: Math.random() * 6.28, e: 1 + (Math.random() * 3 | 0), inc: Math.random() * 3 }));
+}
+addEventListener("resize", ajustar); ajustar();
+function explosion() {
+  const r = $("grid").getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  for (let i = 0; i < 90; i++) { const a = Math.random() * 6.28, v = 80 + Math.random() * 320; chispas.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, vida: .8 + Math.random() * .9, col: COLORES[i % 5] }); }
+}
+let ant = 0, arco = 0;
+function bucle(ahora) {
+  const dt = Math.min(.05, (ahora - ant) / 1000 || .016); ant = ahora; const t = ahora / 1000;
+  g.clearRect(0, 0, W, H);
+  for (const a of atomos) {
+    a.x += a.vx * dt; a.y += a.vy * dt; if (a.x < -40) a.x = W + 40; if (a.x > W + 40) a.x = -40; if (a.y < -40) a.y = H + 40; if (a.y > H + 40) a.y = -40;
+    const gr = g.createRadialGradient(a.x, a.y, 0, a.x, a.y, a.r * 3.2); gr.addColorStop(0, a.col + "aa"); gr.addColorStop(.35, a.col + "33"); gr.addColorStop(1, a.col + "00");
+    g.fillStyle = gr; g.beginPath(); g.arc(a.x, a.y, a.r * 3.2, 0, 6.3); g.fill();
+    g.fillStyle = a.col; g.globalAlpha = .55; g.beginPath(); g.arc(a.x, a.y, a.r * .5, 0, 6.3); g.fill(); g.globalAlpha = .28; g.strokeStyle = a.col; g.lineWidth = 1;
+    for (let k = 0; k < a.e; k++) {                                   // órbitas con su electrón
+      const ang = a.inc + k * 1.05; g.beginPath(); g.ellipse(a.x, a.y, a.r * 1.9, a.r * .7, ang, 0, 6.3); g.stroke();
+      const q = t * (1.2 + k * .5) + a.fase, ex = Math.cos(q) * a.r * 1.9, ey = Math.sin(q) * a.r * .7;
+      g.globalAlpha = .8; g.fillStyle = "#fff"; g.beginPath(); g.arc(a.x + ex * Math.cos(ang) - ey * Math.sin(ang), a.y + ex * Math.sin(ang) + ey * Math.cos(ang), 1.8, 0, 6.3); g.fill(); g.globalAlpha = .28;
+    }
+    g.globalAlpha = 1;
+  }
+  arco -= dt;
+  if (arco <= 0 && atomos.length > 1) {                              // un rayo corto entre dos átomos cercanos
+    arco = .5 + Math.random() * 1.5; const a = atomos[Math.random() * atomos.length | 0]; let b = null, md = 1e9;
+    for (const o of atomos) { if (o === a) continue; const d = Math.hypot(o.x - a.x, o.y - a.y); if (d < md && d < 260) { md = d; b = o; } }
+    if (b) chispas.push({ rayo: true, a, b, t: 0, vida: .18 });
+  }
+  g.globalCompositeOperation = "lighter";
+  for (const c of chispas) {
+    c.t += dt;
+    if (c.rayo) {
+      g.globalAlpha = 1 - c.t / c.vida; g.strokeStyle = "#bfd4ff"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(c.a.x, c.a.y);
+      for (let k = 1; k < 6; k++) { const u = k / 6; g.lineTo(c.a.x + (c.b.x - c.a.x) * u + (Math.random() - .5) * 16, c.a.y + (c.b.y - c.a.y) * u + (Math.random() - .5) * 16); }
+      g.lineTo(c.b.x, c.b.y); g.stroke();
+    } else { c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 120 * dt; g.globalAlpha = Math.max(0, 1 - c.t / c.vida); g.fillStyle = c.col; g.beginPath(); g.arc(c.x, c.y, 2.6, 0, 6.3); g.fill(); }
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; chispas = chispas.filter(c => c.t < c.vida);
+  requestAnimationFrame(bucle);
+}
+requestAnimationFrame(bucle);
+
+// ==== Arranque ====
+empezar(Math.min(MAX, Math.max(MIN, parseInt(location.hash.slice(1), 10) || MIN)));
+PantallaJuego.mostrar({ titulo: "Palabra oculta", texto: ["Hay una palabra escondida y tienes 6 intentos para encontrarla.", "Puedes probar cualquier combinación de letras, aunque no signifique nada: sirve para descubrir pistas.", "Verde: letra en su sitio. Amarillo: está en la palabra, pero en otro lugar."],
+  boton: "Jugar", alCerrar: () => Sonido.iniciar() });
+</script>
+</body>
+</html>

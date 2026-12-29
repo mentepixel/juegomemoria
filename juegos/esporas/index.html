@@ -50,6 +50,7 @@
 // ==LOGICA==
 // Reglas del juego, sin nada de pantalla: así se pueden simular miles de partidas para ajustar los niveles.
 const AN = 1000, AL = 562, MARG = 36;
+const IMPULSO = 190, ROZA = 3.2;   // empujón (px/s) que recibe una espora al ser alcanzada por una onda, y lo deprisa que se frena
 const ESCALA = [0, 2, 4, 7, 9];   // escala pentatónica: suena bien sea cual sea el orden de las notas
 function crearAzar(semilla) {                      // generador de números al azar con semilla (mulberry32)
   let a = semilla >>> 0;
@@ -72,7 +73,8 @@ class Mundo {
     const c = this.cfg, A = this.azar;
     let x = 0, y = 0;
     for (let k = 0; k < 30; k++) {
-      x = MARG + A() * (AN - 2 * MARG); y = MARG + A() * (AL - 2 * MARG - 40);
+      const m = Math.max(MARG, c.r + 8);
+      x = m + A() * (AN - 2 * m); y = m + A() * (AL - 2 * m - 40);
       if (this.esporas.every(e => Math.hypot(e.x - x, e.y - y) > c.r * 3)) break;
     }
     const ang = A() * Math.PI * 2, v = c.vel * (0.6 + 0.8 * A());
@@ -108,20 +110,34 @@ class Mundo {
           const v = Math.hypot(e.vx, e.vy), a = Math.atan2(e.vy, e.vx) + (this.azar() - 0.5) * 1.2;
           e.vx = Math.cos(a) * v; e.vy = Math.sin(a) * v; e.giro = 1 + this.azar() * 2.5;
         }
-        e.x += e.vx * dt; e.y += e.vy * dt;
-        if (e.x < MARG) { e.x = MARG; e.vx = Math.abs(e.vx); } else if (e.x > AN - MARG) { e.x = AN - MARG; e.vx = -Math.abs(e.vx); }
-        if (e.y < MARG) { e.y = MARG; e.vy = Math.abs(e.vy); } else if (e.y > AL - MARG - 40) { e.y = AL - MARG - 40; e.vy = -Math.abs(e.vy); }
         if (e.aparece > 0) e.aparece = Math.max(0, e.aparece - dt);
-      } else if (e.estado === 1) {
-        e.t += dt;
-        if (e.t >= c.retardo) this.explotar(e);
-      } else e.t += dt;
+      } else {                                     // alcanzada: sale despedida y se frena poco a poco
+        e.t += dt; const fr = Math.exp(-ROZA * dt); e.vx *= fr; e.vy *= fr;
+        if (e.estado === 1 && e.t >= c.retardo) this.explotar(e);
+      }
+      e.x += e.vx * dt; e.y += e.vy * dt;
+      const m = Math.max(MARG, c.r + 8);
+      if (e.x < m) { e.x = m; e.vx = Math.abs(e.vx); } else if (e.x > AN - m) { e.x = AN - m; e.vx = -Math.abs(e.vx); }
+      if (e.y < m) { e.y = m; e.vy = Math.abs(e.vy); } else if (e.y > AL - m - 40) { e.y = AL - m - 40; e.vy = -Math.abs(e.vy); }
+    }
+    for (const a of this.esporas) {                // choque: una espora que sale despedida empuja a las libres que encuentra
+      if (a.estado === 0 || Math.hypot(a.vx, a.vy) < 40) continue;
+      for (const b of this.esporas) {
+        if (b.estado !== 0 || b.aparece > 0) continue;
+        const d = Math.hypot(b.x - a.x, b.y - a.y);
+        if (d < (a.r + b.r) * 0.95 && d > 0.01) { const sp = Math.hypot(b.vx, b.vy) + 45, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d; b.vx = ux * sp; b.vy = uy * sp; b.giro = 1.5 + this.azar() * 1.5; }
+      }
     }
     for (const o of this.ondas) o.t += dt;
     for (const e of this.esporas) {                // ¿alguna espora libre toca una onda?
       if (e.estado !== 0 || e.aparece > 0) continue;
       for (const o of this.ondas) {
-        if (Math.hypot(e.x - o.x, e.y - o.y) < this.radio(o) + e.r) { e.estado = 1; e.t = 0; break; }
+        const d = Math.hypot(e.x - o.x, e.y - o.y);
+        if (d < this.radio(o) + e.r) {
+          e.estado = 1; e.t = 0;                   // el empujón es mayor cuanto más cerca del centro de la onda
+          const ux = d > 1 ? (e.x - o.x) / d : 1, uy = d > 1 ? (e.y - o.y) / d : 0, k = IMPULSO * (1.15 - 0.6 * Math.min(1, d / o.R));
+          e.vx = ux * k + e.vx * 0.2; e.vy = uy * k + e.vy * 0.2; break;
+        }
       }
     }
     this.ondas = this.ondas.filter(o => o.t < o.vida);
@@ -152,14 +168,16 @@ if (typeof module !== "undefined") module.exports = { Mundo, crearAzar, simular,
 
 <script>
 // ==== Niveles (ajustados con simulaciones: con un toque al azar casi nunca se consigue; buscando un buen sitio, sí) ====
+// Los niveles crecen con un multiplicador geométrico: cada nivel tiene ~1,25 veces más esporas, ~0,9 veces su tamaño y ~0,9 veces el radio de la onda
+// (n = 9·1,245^i, r = 30·0,905^i, R = 105·0,90^i). Los objetivos son ~0,7 del mejor resultado habitual con un toque bien elegido (tabla calculada con simulaciones).
 const NIVELES = [
-  { n: 18, vel: 30, R: 80, obj: 5 },  { n: 24, vel: 32, R: 75, obj: 7 },  { n: 30, vel: 34, R: 70, obj: 11 },
-  { n: 34, vel: 40, R: 70, obj: 16 }, { n: 38, vel: 42, R: 70, obj: 20 }, { n: 42, vel: 44, R: 70, obj: 26 },
-  { n: 50, vel: 48, R: 62, obj: 34 }, { n: 54, vel: 50, R: 62, obj: 39 }, { n: 58, vel: 52, R: 60, obj: 46 },
-  { n: 62, vel: 54, R: 60, obj: 52 }
+  { n: 9,  vel: 26, r: 30,   R: 105, obj: 3 },  { n: 11, vel: 29, r: 27.2, R: 95, obj: 4 },  { n: 14, vel: 32, r: 24.6, R: 85, obj: 6 },
+  { n: 17, vel: 35, r: 22.2, R: 77,  obj: 7 },  { n: 22, vel: 38, r: 20.1, R: 69, obj: 9 },  { n: 27, vel: 40, r: 18.2, R: 62, obj: 11 },
+  { n: 34, vel: 43, r: 16.5, R: 56,  obj: 17 }, { n: 42, vel: 46, r: 14.9, R: 50, obj: 21 }, { n: 52, vel: 49, r: 13.5, R: 45, obj: 27 },
+  { n: 65, vel: 52, r: 12.2, R: 41,  obj: 36 }
 ];
-const BASE = { r: 15, vida: 2.2, retardo: 0.18 };
-const LIBRE = Object.assign({}, BASE, { n: 30, vel: 38, R: 66, toques: Infinity, repone: true, repT: 0.7 });
+const BASE = { r: 15, vida: 2.2, retardo: 0.35 };
+const LIBRE = Object.assign({}, BASE, { n: 30, vel: 38, R: 58, r: 16, toques: Infinity, repone: true, repT: 0.7 });
 const CLAVE = "esporas-v1";
 // Si más adelante hay imágenes propias, se activan aquí (nombres en img/esporas/): fondo.webp y bicho-1-a.png ... bicho-4-c.png
 const IMAGENES = { fondo: true, bichos: true };
@@ -291,6 +309,15 @@ function jardin(x, dia) {
     x.beginPath(); x.moveTo(a - 5, b); x.quadraticCurveTo(a, b - h * 0.6, a + d, b - h); x.quadraticCurveTo(a + 3, b - h * 0.5, a + 6, b); x.fill();
   }
 }
+// Versión en blanco y negro (las esporas duermen sin color hasta que algo las alcanza)
+function aGris(src) {
+  const c = document.createElement("canvas"); c.width = src.width; c.height = src.height; const x = c.getContext("2d");
+  x.drawImage(src, 0, 0);
+  x.globalCompositeOperation = "saturation"; x.fillStyle = "rgb(128,128,128)"; x.fillRect(0, 0, c.width, c.height);
+  x.globalCompositeOperation = "source-over"; x.globalAlpha = .12; x.fillStyle = "#050510"; x.fillRect(0, 0, c.width, c.height);
+  x.globalAlpha = 1; x.globalCompositeOperation = "destination-in"; x.drawImage(src, 0, 0);
+  return c;
+}
 // Versión «noche» de una imagen en color (para los gráficos propios que lleguen más adelante)
 function aNoche(src) {
   const c = document.createElement("canvas"); c.width = src.width; c.height = src.height; const x = c.getContext("2d");
@@ -357,10 +384,10 @@ function dibujarBicho(v, f) {
   else { x.beginPath(); x.arc(0, 10, 8, 0.2, Math.PI - 0.2); x.stroke(); }
   return c;
 }
-const bichos = [0, 1, 2, 3].map(v => [0, 1, 2].map(f => { const d = dibujarBicho(v, f); return { dia: d, noche: aNoche(d) }; }));
+const bichos = [0, 1, 2, 3].map(v => [0, 1, 2].map(f => { const d = dibujarBicho(v, f); return { dia: d, noche: aNoche(d), gris: aGris(d) }; }));
 if (IMAGENES.bichos) {   // una sola imagen por color: el movimiento (aleteo, sorpresa) se hace por código
   [0, 1, 2, 3].forEach(v => [0, 1, 2].forEach(f => {
-    const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = c.height = 200; c.getContext("2d").drawImage(im, 0, 0, 200, 200); bichos[v][f] = { dia: c, noche: c }; };
+    const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = c.height = 200; c.getContext("2d").drawImage(im, 0, 0, 200, 200); bichos[v][f] = { dia: c, noche: c, gris: aGris(c) }; };
     im.src = "../../img/esporas/bicho-" + (v + 1) + ".webp";
   }));
 }
@@ -370,6 +397,8 @@ const viñeta = (() => { const c = fondoCanvas(), x = c.getContext("2d"); const 
 
 // ==== Estado de la partida ====
 let mundo, modo = "desafio", nivel = 0, dia = 0, objetivoDia = 0, decidido = true, puntero = null, chispas = [], temporizador = null;
+let luces = [], metaFlash = 0, metaHecha = false;   // luces que suben del marco y fogonazo al llegar al objetivo
+const lucecita = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"); const g = x.createRadialGradient(32, 32, 1, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.25, "rgba(200,245,255,.8)"); g.addColorStop(1, "rgba(120,200,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; })();
 const $ = id => document.getElementById(id);
 const aviso = $("aviso");
 
@@ -388,14 +417,14 @@ function empezarNivel(i) {
   modo = "desafio"; nivel = Math.max(0, Math.min(i, NIVELES.length - 1));
   const c = NIVELES[nivel];
   mundo = new Mundo(Object.assign({}, BASE, c, { toques: 1 }), crearAzar((Math.random() * 1e9) | 0));
-  decidido = false; objetivoDia = 0; chispas = [];
+  decidido = false; objetivoDia = 0; chispas = []; luces = []; metaFlash = 0; metaHecha = false;
   aviso.textContent = "Toca una sola vez, donde creas que la reacción llegará más lejos.";
   $("b-modo").textContent = "Modo libre"; rellenarNiveles(); actualizarInfo();
 }
 function empezarLibre() {
   clearTimeout(temporizador); PantallaJuego.cerrar();
   modo = "libre"; mundo = new Mundo(Object.assign({}, LIBRE), crearAzar((Math.random() * 1e9) | 0));
-  decidido = true; objetivoDia = 0; chispas = [];
+  decidido = true; objetivoDia = 0; chispas = []; luces = []; metaFlash = 0; metaHecha = false;
   aviso.textContent = "Toca cuando quieras: aquí no hay límite de toques ni de nivel. Cada espora despertada suma.";
   $("b-modo").textContent = "Volver a los niveles"; rellenarNiveles(); actualizarInfo();
 }
@@ -448,6 +477,17 @@ function bucle(ahora) {
   }
   if (modo === "libre" && mundo.cuenta === 0) objetivoDia = 0; else if (modo === "libre") objetivoDia = Math.min(1, mundo.cuenta / 60);
   else if (!decidido) objetivoDia = Math.min(1, mundo.cuenta / NIVELES[nivel].obj);
+  if (modo === "desafio" && !metaHecha && mundo.cuenta >= NIVELES[nivel].obj) {   // ¡objetivo conseguido!: fogonazo de luz desde el marco
+    metaHecha = true; metaFlash = 1;
+    for (let i = 0; i < 90; i++) { const lado = i % 4, a = Math.random(); const x = lado < 2 ? (lado ? AN - Math.random() * 70 : Math.random() * 70) : a * AN, y = lado < 2 ? a * AL : (lado === 2 ? Math.random() * 60 : AL - Math.random() * 60);
+      luces.push({ x, y, vx: (AN / 2 - x) * (.02 + Math.random() * .05), vy: (AL / 2 - y) * (.02 + Math.random() * .05) - 10, t: 0, vida: 1.8 + Math.random() * 1.8, r: 8 + Math.random() * 20, f: Math.random() * 6.3 }); }
+  }
+  metaFlash = Math.max(0, metaFlash - dt / 1.7);
+  if (dia > .12 && luces.length < 220 && Math.random() < dia * 1.4 * dt * 60 / 4) {   // luciérnagas que nacen en el marco y suben
+    const borde = Math.random() < .6, x = borde ? (Math.random() < .5 ? Math.random() * 90 : AN - Math.random() * 90) : Math.random() * AN, y = borde ? Math.random() * AL : (Math.random() < .5 ? Math.random() * 70 : AL - Math.random() * 70);
+    luces.push({ x, y, vx: (Math.random() - .5) * 14, vy: -(8 + Math.random() * 22), t: 0, vida: 2.5 + Math.random() * 2.5, r: 6 + Math.random() * 14, f: Math.random() * 6.3 });
+  }
+  luces.forEach(l => { l.t += dt; l.x += l.vx * dt + Math.sin(l.t * 2 + l.f) * 8 * dt; l.y += l.vy * dt; }); luces = luces.filter(l => l.t < l.vida);
   dia += (objetivoDia - dia) * Math.min(1, dt * 1.6);
   Sonido.luz = dia; if (Sonido.ctx && Math.abs(dia - (Sonido.ult || 0)) > 0.02) { Sonido.ult = dia; Sonido.progreso(dia); }
   if (modo === "desafio" && !decidido && mundo.toques > 0 && !mundo.enCurso()) terminarNivel();
@@ -460,11 +500,23 @@ function dibujar(t) {
   if (bgListo) {
     x.drawImage(fondoImg, 0, 0, AN, AL);
     if (Math.abs(dia - ultimoDia) > .008) recolorarMarco(dia);
-    if (dia > .01) {                                      // el cielo se aclara un poco y el marco se enciende, cada vez más vivo
+    if (dia > .01) {                                      // el cielo se aclara y el marco se enciende, cada vez más vivo y con pulsos de luz
+      const pul = .82 + .18 * Math.sin(t * 3.2), fl = metaFlash, k = dia * dia;
       x.globalCompositeOperation = "lighter";
-      x.globalAlpha = dia * .10; x.drawImage(fondoImg, 0, 0, AN, AL);
-      x.globalAlpha = Math.min(1, dia * .9); x.drawImage(marcoColor, 0, 0, AN, AL);
-      x.globalAlpha = dia * .5; x.drawImage(marcoBloom, 0, 0, AN, AL);
+      x.globalAlpha = Math.min(1, dia * .16 + fl * .25); x.drawImage(fondoImg, 0, 0, AN, AL);
+      x.globalAlpha = Math.min(1, (dia * 1.0 + fl * .7) * pul); x.drawImage(marcoColor, 0, 0, AN, AL);
+      x.globalAlpha = Math.min(1, (dia * .75 + fl * 1.2) * pul); x.drawImage(marcoBloom, 0, 0, AN, AL);
+      x.globalAlpha = Math.min(1, (k * .7 + fl * .8) * pul); x.drawImage(marcoBloom, -AN * .03, -AL * .03, AN * 1.06, AL * 1.06);   // resplandor ancho
+      if (k > .05 || fl > 0) {                            // luz que entra desde los bordes (el centro queda tenue para ver bien las esporas)
+        const c = colorMarco(1).match(/\d+/g), g = x.createRadialGradient(AN / 2, AL / 2, AL * .25, AN / 2, AL / 2, AN * .6);
+        g.addColorStop(0, "rgba(" + c + ",0)"); g.addColorStop(1, "rgba(" + c + "," + Math.min(.7, k * .22 + fl * .35) + ")");
+        x.globalAlpha = 1; x.fillStyle = g; x.fillRect(0, 0, AN, AL);
+      }
+      x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
+    }
+    if (luces.length) {
+      x.globalCompositeOperation = "lighter";
+      for (const l of luces) { const u = l.t / l.vida, al = Math.sin(Math.min(1, u) * Math.PI) * (.55 + .45 * Math.sin(l.t * 7 + l.f)); x.globalAlpha = Math.max(0, al); x.drawImage(lucecita, l.x - l.r, l.y - l.r, l.r * 2, l.r * 2); }
       x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
     }
   } else { x.drawImage(fondoNoche, 0, 0); x.globalAlpha = dia; x.drawImage(fondoDia, 0, 0); x.globalAlpha = 1; }
@@ -474,12 +526,16 @@ function dibujar(t) {
     const tam = e.r * 3.4 * (e.estado === 1 ? 1.12 : 1) * (e.estado === 2 ? 1 + (1 - k) * 0.6 : 1);
     const b = bichos[e.tipo][f];
     const flota = e.estado === 0 ? Math.sin(e.fase * 0.5) * 2 : 0;
-    x.globalCompositeOperation = "lighter"; x.globalAlpha = alfa * (0.8 - dia * 0.35); x.drawImage(brilloC[e.tipo], e.x - tam * 1.1, e.y + flota - tam * 1.1, tam * 2.2, tam * 2.2);
+    const col = e.estado === 0 ? 0 : e.estado === 1 ? Math.min(1, e.t / 0.06) : 1;   // blanco y negro hasta que algo las alcanza
+    x.globalCompositeOperation = "lighter";
+    x.globalAlpha = alfa * (1 - col) * 0.45; x.drawImage(brilloC[0], e.x - tam * 1.0, e.y + flota - tam * 1.0, tam * 2.0, tam * 2.0);
+    if (col > 0) { x.globalAlpha = alfa * col * (0.95 - dia * 0.3); x.drawImage(brilloC[e.tipo], e.x - tam * 1.25, e.y + flota - tam * 1.25, tam * 2.5, tam * 2.5); }
     x.globalCompositeOperation = "source-over";
     const sn = Math.sin(e.fase), asust = e.estado === 1;   // respira y se balancea; al despertar se sobresalta y tiembla
     x.save(); x.translate(e.x + (asust ? (Math.random() - .5) * 2.4 : 0), e.y + flota); x.rotate(asust ? (Math.random() - .5) * .25 : sn * .07); x.scale(1 + .05 * sn, 1 - .05 * sn);
-    x.globalAlpha = alfa * (1 - dia); x.drawImage(b.noche, -tam / 2, -tam / 2, tam, tam);
-    x.globalAlpha = alfa * dia; x.drawImage(b.dia, -tam / 2, -tam / 2, tam, tam);
+    if (col < 1) { x.globalAlpha = alfa * (1 - col); x.drawImage(b.gris, -tam / 2, -tam / 2, tam, tam); }
+    if (col > 0) { x.globalAlpha = alfa * col * (1 - dia); x.drawImage(b.noche, -tam / 2, -tam / 2, tam, tam);
+                   x.globalAlpha = alfa * col * dia; x.drawImage(b.dia, -tam / 2, -tam / 2, tam, tam); }
     x.restore();
   }
   x.globalAlpha = 1;

@@ -21,6 +21,8 @@
   #pts.sube { animation:sube .3s ease-out; }
   @keyframes sube { 40% { transform:scale(1.3); } }
   #sig-p { padding:2px 10px 2px; min-width:70px; }
+  @keyframes pulsoNeu { 0%,100% { filter:drop-shadow(0 0 3px #bfe3ff); } 50% { filter:drop-shadow(0 0 11px #ffffff) drop-shadow(0 0 18px #6fb8ff); transform:scale(1.12); } }
+  #sig.neu { animation:pulsoNeu .8s ease-in-out infinite; }
   #sig { display:block; margin:-1px auto -3px; width:44px; height:44px; }
   .btn { font:700 .72rem "Trebuchet MS", sans-serif; min-width:54px; padding:5px 7px 4px; border:1px solid rgba(138,107,255,.8); border-radius:14px; background:linear-gradient(rgba(90,70,200,.6), rgba(30,20,90,.8)); color:#e8e6ff; cursor:pointer;
          display:flex; flex-direction:column; align-items:center; line-height:1.1; box-shadow:0 0 10px rgba(110,80,255,.35); }
@@ -81,11 +83,11 @@ const NIV = [
   { s: "Fe", n: "Hierro",    z: 26, col: "#ff4d2e", e: [2, 8, 14, 2],  f: "¡Hierro! La fusión ya no da energía: ¡el núcleo es inestable y va a explotar!" }
 ];
 const NL = NIV.length, ULT = NL - 1;
-const R0 = 0.050, FACT = 1.18;                       // radios en unidades del radio del reactor
+const R0 = 0.055, FACT = 1.18;                       // radios en unidades del radio del reactor
 const radioDe = L => R0 * Math.pow(FACT, L);
 const PROB_SIG = [40, 30, 19, 11];                   // H, He, C, O
 const W0 = 0.55, KT = 2.2, KR = 3.2, CR = 2.4, REST = 0.12, RC = 0.085, VMAX = 3;
-const CALOR_MAX = 0.30;
+const CALOR_MAX = 0.36;
 const KQ = 0.014;                                    // intensidad de la fuerza entre iones                              // fracción del área que llena el reactor al 100 % de temperatura
 const FUSIBLE_T = 4.8;                               // segundos hasta que el hierro explota
 const RADIO_SN = 0.55;                               // alcance de la supernova
@@ -173,6 +175,8 @@ const Sonido = (function () {
     critico() { if (!ok()) return; ruidoFuente(2.2, 2500, 50, .5, .6, "lowpass"); tono("sawtooth", 220, 30, 2, .22); tono("sine", 70, 25, 2, .45); },
     ion() { if (!ok()) return; tono("sawtooth", 300, 1500, .25, .1); ruidoFuente(.2, 6000, 2500, 2, .15); },
     neutraliza() { if (!ok()) return; ruidoFuente(.5, 9000, 500, .8, .35); tono("sawtooth", 2400, 120, .35, .12); tono("sine", 120, 40, .4, .3); },
+    // «wing, wing»: dos barridos rápidos de agudo a grave-agudo, con un destello metálico
+    neutron(vol) { if (!ok()) return; vol = vol || 1; tono("sine", 500, 1900, .13, .16 * vol); tono("triangle", 1000, 3800, .13, .06 * vol); tono("sine", 560, 2200, .16, .16 * vol, .17); tono("triangle", 1120, 4400, .16, .06 * vol, .17); ruidoFuente(.08, 9000, 6000, 3, .05 * vol, "highpass"); },
     captura() { if (!ok()) return; tono("sine", 880, 1760, .18, .14); tono("triangle", 1320, 2640, .22, .08, .05); },
     nucleo(L) { if (!ok()) return; const f = 80 + L * 16; tono("sine", f, f * 2.4, .45, .12 + L * .008); tono("triangle", f * 3, f * 6, .4, .05, .05); ruidoFuente(.3, 600, 3000 + L * 300, 1.5, .06); },
     rayoGrande() { if (!ok()) return; tono("sawtooth", 140, 55, CARGA_T + .1, .13); tono("square", 1900, 380, CARGA_T, .05); ruidoFuente(CARGA_T, 2500, 9000, .9, .2, "highpass"); for (let i = 0; i < 4; i++) ruidoFuente(.06, rnd(3000, 8000), 800, 2, .18); },
@@ -247,8 +251,8 @@ function elegirSiguiente() {
     if (!vistoIon) { vistoIon = true; aviso("¡Un ion! Los iguales se repelen y los opuestos (+ y −) se atraen: si se tocan, se neutralizan y saltan al siguiente elemento.", 5); }
   } else if (contNeu >= proxNeu) {
     contNeu = 0; proxNeu = 12 + (Math.random() * 5 | 0);
-    sigTipo = "n"; siguiente = 0; stats.neutrones++;
-    if (!vistoNeu) { vistoNeu = true; aviso("¡Un neutrón! Si choca con un átomo, lo sube de nivel sin necesitar pareja.", 5); }
+    sigTipo = "n"; siguiente = 0; stats.neutrones++; Sonido.neutron(.7);
+    if (!vistoNeu) { vistoNeu = true; aviso("¡Un neutrón! Es una partícula muy importante: si choca con un átomo, lo sube de nivel sin necesitar pareja.", 5); }
   } else siguiente = sorteoSig();
 }
 function anilloDe(a) { return clamp(0.80 - a.r * 1.25, 0.42, 0.76); }
@@ -259,6 +263,7 @@ function lanzar() {
   const neu = sigTipo === "n", q = sigTipo === "+" ? 1 : sigTipo === "-" ? -1 : 0, r = neu ? radioDe(1) * 0.85 : radioDe(siguiente), px = Math.cos(aim) * (1 - r), py = Math.sin(aim) * (1 - r), v = 1.7;
   const a = nuevoAtomo(px, py, siguiente, -Math.cos(aim) * v - Math.sin(aim) * 0.15, -Math.sin(aim) * v + Math.cos(aim) * 0.15, q, neu);
   atomos.push(a); Sonido.lanzar(); chispas(px, py, colorDe(a), 6, .5); if (q) Sonido.ion();
+  if (neu) { Sonido.neutron(1); onda_anillo(px, py, "#cfe6ff", .22, .5); onda_anillo(px, py, "#ffffff", .14, .32); chispas(px, py, "#ffffff", 16, .9); destello = Math.min(1, destello + .15); }
   elegirSiguiente(); enfriar = 0.5; pintarSig();
 }
 
@@ -382,7 +387,7 @@ function paso(dt) {
   }
   cargas = cargas.filter(c => !c.fin);
   for (const [a, b] of neutra) { atomos.splice(atomos.indexOf(a), 1); atomos.splice(atomos.indexOf(b), 1); fusionar(a, b, Math.min(ULT, Math.max(a.L, b.L) + 1), 2, "neut"); }
-  for (const [a, b] of capt) { atomos.splice(atomos.indexOf(a), 1); atomos.splice(atomos.indexOf(b), 1); fusionar(a, b, b.L + 1, 1, "capt"); }
+  for (const [a, b] of capt) { atomos.splice(atomos.indexOf(a), 1); atomos.splice(atomos.indexOf(b), 1); fusionar(a, b, b.L + 1, 1, "capt"); const nn = atomos[atomos.length - 1]; texto(nn.x, nn.y - nn.r - .09, "+1 nivel", "#ffffff"); onda_anillo(nn.x, nn.y, "#cfe6ff", nn.r * 4.2 + .1, .6); chispas(nn.x, nn.y, "#ffffff", 14, 1); }
   for (const a of quitar) {
     const k = atomos.indexOf(a); if (k < 0) continue; atomos.splice(k, 1);
     chispas(a.x, a.y, colorDe(a), 10, .8); onda_anillo(0, 0, "#8a6bff", .2, .4); crearRayo(0, 0, a.x, a.y, { v: .25, w: 1.6 }); Sonido.absorber(); Sonido.zap(.7); destello = Math.min(1, destello + .1);
@@ -648,6 +653,7 @@ function dibujar() {
 function pintarSig() {
   const g = sigCx; g.clearRect(0, 0, 88, 88);
   const rs = sigTipo === "n" ? radioDe(1) * .85 : radioDe(siguiente), k = 36 / (R0 * Math.pow(FACT, 3)), ant = R; R = k; dibujarAtomo(g, 44, 44, rs, siguiente, { fase: 0, q: sigTipo === "+" ? 1 : sigTipo === "-" ? -1 : 0, neu: sigTipo === "n" }); R = ant;
+  $("sig").classList.toggle("neu", sigTipo === "n");
   $("sig-t").textContent = sigTipo === "n" ? "Neutrón" : sigTipo === "+" ? "Ion +" : sigTipo === "-" ? "Ion −" : "Siguiente";
 }
 
