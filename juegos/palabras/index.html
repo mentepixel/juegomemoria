@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Palabra oculta</title>
 <style>
-  :root { --lila:#8a6bff; --azul:#4aa8ff; --texto:#e8e6ff; --ok:#27d98b; --casi:#ffc83d; --no:#2a2468; --celda:min(13vw, 58px); }
+  :root { --lila:#8a6bff; --azul:#4aa8ff; --texto:#e8e6ff; --ok:#27d98b; --casi:#ffc83d; --no:#2a2468; --kh:clamp(36px, 6vh, 50px); --celda:clamp(26px, min(13vw, calc((100vh - 330px - 3 * var(--kh)) / 6)), 58px); }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   [hidden] { display:none !important; }
   html, body { height:100%; }
   body { margin:0; font-family:"Trebuchet MS", Verdana, sans-serif; color:var(--texto); overflow:hidden; user-select:none; -webkit-user-select:none;
          background:radial-gradient(ellipse at 50% 40%, #1d1259 0, #0d0b3b 45%, #05061c 100%); }
   #fx { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
-  #juego { position:relative; z-index:1; height:calc(100% - 44px); max-width:560px; margin:0 auto; padding:8px 10px 10px; display:flex; flex-direction:column; align-items:center; gap:8px; }
+  #juego { position:relative; z-index:1; height:calc(100% - 44px); max-width:560px; margin:0 auto; padding:8px 10px 10px; display:flex; flex-direction:column; align-items:center; gap:8px; overflow-y:auto; overflow-x:hidden; }
   h1 { margin:0; font:900 1.35rem "Trebuchet MS"; letter-spacing:.2em; text-transform:uppercase; color:#fff; text-shadow:0 0 12px #6b8cff, 0 0 26px #8a6bff; }
   #niveles { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
   #niveles button { font:800 .85rem "Trebuchet MS"; min-width:52px; padding:5px 8px; border-radius:14px; border:1px solid rgba(138,107,255,.8); color:#e8e6ff; cursor:pointer;
@@ -39,7 +39,7 @@
   #msg button { font:800 .85rem "Trebuchet MS"; padding:6px 14px; border-radius:14px; border:1px solid #cbbdff; color:#fff; cursor:pointer; background:linear-gradient(#8a6bff,#4a35c0); box-shadow:0 0 14px #8a6bff; }
   #teclado { width:100%; margin-top:auto; display:flex; flex-direction:column; gap:6px; padding:8px 4px 4px; border-radius:16px; background:rgba(8,6,44,.62); border:1px solid rgba(138,107,255,.45); backdrop-filter:blur(3px); }
   .tf { display:flex; gap:5px; justify-content:center; }
-  .t { flex:1 1 0; max-width:48px; height:clamp(42px, 7.2vh, 56px); font:800 1rem "Trebuchet MS"; border-radius:9px; border:1px solid rgba(160,140,255,.7); color:#fff; cursor:pointer; padding:0;
+  .t { flex:1 1 0; max-width:48px; height:var(--kh); font:800 1rem "Trebuchet MS"; border-radius:9px; border:1px solid rgba(160,140,255,.7); color:#fff; cursor:pointer; padding:0;
        background:linear-gradient(rgba(100,80,220,.75), rgba(50,36,150,.85)); box-shadow:0 2px 0 rgba(10,6,60,.8); transition:background .2s; }
   .t.ancha { flex:1.6 1 0; max-width:76px; font-size:.7rem; }
   .t:active { transform:translateY(2px); box-shadow:none; }
@@ -47,7 +47,7 @@
   .t.casi { background:var(--casi); border-color:#ffe9a6; color:#2b1d00; }
   .t.no { background:#1a1550; border-color:#332c80; color:#6f6aa8; }
   button:focus-visible { outline:3px solid #7dffb0; outline-offset:2px; }
-  @media (max-height:640px) { h1 { font-size:1.05rem; } #juego { gap:5px; } :root { --celda:min(11vw, 46px); } }
+  @media (max-height:640px) { h1 { font-size:1.05rem; } #juego { gap:5px; } #zona-grid { padding:6px; } #grid, .fila { gap:4px; } }
 </style>
 <link rel="stylesheet" href="../../marco-juego.css">
 <script src="../../pantalla-juego.js"></script>
@@ -84,7 +84,7 @@ function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(prog)); } 
 
 // ==== Estado ====
 const $ = id => document.getElementById(id);
-let largo = MIN, secreta = "", filas = [], actual = "", fin = false, bloqueo = false;
+let largo = MIN, secreta = "", filas = [], actual = "", fin = false, bloqueo = false, partida = 0;
 const estadoTecla = {};      // mejor resultado conocido de cada letra: ok > casi > no
 
 function elegirPalabra() {
@@ -94,7 +94,7 @@ function elegirPalabra() {
   prog.ultimas[largo] = ult.concat(secreta).slice(-Math.floor(lista.length / 2)); guardar();
 }
 function empezar(n) {
-  largo = n; fin = false; bloqueo = false; actual = ""; filas = [];
+  largo = n; fin = false; bloqueo = false; actual = ""; filas = []; partida++;
   for (const k in estadoTecla) delete estadoTecla[k];
   elegirPalabra(); $("juego").style.setProperty("--cols", n);
   pintarNiveles(); pintarGrid(); pintarTeclado(); $("msg").textContent = "Adivina la palabra de " + n + " letras.";
@@ -183,9 +183,13 @@ function botonOtra(texto, f) { const b = document.createElement("button"); b.typ
 function ganar(r) {
   fin = true; prog.ganados[largo] = (prog.ganados[largo] || 0) + 1; guardar(); pintarNiveles(); Sonido.victoria();
   $("f" + r).classList.add("gana"); explosion();
-  const m = $("msg"); m.textContent = "¡Lo has conseguido en " + (r + 1) + (r === 0 ? " intento! " : " intentos! ");
-  m.appendChild(botonOtra("Otra palabra", () => empezar(largo)));
-  if (largo < MAX) m.appendChild(botonOtra("Subir a " + (largo + 1) + " letras", () => empezar(largo + 1)));
+  const m = $("msg"), tok = partida, ultimo = largo >= MAX;
+  m.textContent = "¡Lo has conseguido en " + (r + 1) + (r === 0 ? " intento! " : " intentos! ") + (ultimo ? "" : "Ahora, " + (largo + 1) + " letras…");
+  setTimeout(() => {
+    if (tok !== partida) return;                                   // si has cambiado de nivel a mano, no hacemos nada
+    if (!ultimo) return empezar(largo + 1);
+    PantallaJuego.mostrar({ tipo: "fin", titulo: "¡Reto completado!", texto: ["Has acertado una palabra de cada longitud, de 3 a 7 letras."], boton: "Jugar otra vez", alCerrar: () => empezar(MIN) });
+  }, ultimo ? 1800 : 2300);
 }
 function perder() {
   fin = true; Sonido.derrota();

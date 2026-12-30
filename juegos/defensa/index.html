@@ -10,12 +10,22 @@
   [hidden] { display:none !important; }
   body { margin:0; min-height:100vh; padding:12px; color:#f5f1e3; font-family: Georgia, "Times New Roman", serif;
          background: radial-gradient(ellipse at 50% 0%, #2c5a4e 0%, var(--pizarra) 60%, #142b26 100%); }
-  main { max-width:1020px; margin:0 auto; display:flex; flex-direction:column; gap:8px; }
+  main { max-width:1400px; margin:0 auto; }
+  .juego { display:flex; gap:14px; align-items:flex-start; }
+  .izq { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:6px; }
+  .der { flex:0 0 330px; display:flex; flex-direction:column; gap:8px; max-height:calc(100vh - 66px); overflow-y:auto; padding-right:2px; }
+  .der h2 { margin:0; font-size:1.05rem; }
+  #torres { display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; }
+  #torres .torre-btn { min-width:0; padding:7px 6px; }
+  .ctrl { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .ctrl #b-lanzar { grid-column:1 / -1; }
+  .ayuda { font-size:.82rem; line-height:1.35; margin:2px 0 0; opacity:.9; }
+  @media (max-width: 900px) { .juego { flex-direction:column; } .der { flex:none; width:100%; max-height:none; } #lienzo { width:100% !important; } }
   a.volver { color:#f5f1e3; }
-  h1 { margin:0; font-size:1.5rem; text-shadow:0 2px 0 rgba(0,0,0,.35); }
+  h1 { margin:0; font-size:1.3rem; text-shadow:0 2px 0 rgba(0,0,0,.35); }
   .hud { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:1.1rem; align-items:center; }
   .hud b { font-size:1.25rem; }
-  #lienzo { width:100%; height:auto; background:var(--papel); border-radius:10px; touch-action:manipulation;
+  #lienzo { width:min(100%, calc((100vh - 200px) * 1.779)); height:auto; background:var(--papel); border-radius:10px; touch-action:manipulation;
             box-shadow:0 8px 20px rgba(0,0,0,.5); cursor:crosshair; display:block; }
   #mensaje { min-height:1.6em; margin:0; font-style:italic; }
   .fila { display:flex; flex-wrap:wrap; gap:8px; }
@@ -58,25 +68,32 @@
 <nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
 <div class="marco-hueco" aria-hidden="true"></div>
 <main>
-  <h1>Defensa del escritorio</h1>
-  <div class="hud">
-    <span>Oleada <b id="h-ola">0</b>/30</span><span>Oro <b id="h-oro">0</b></span>
-    <span>Vidas <b id="h-vidas">0</b></span><span>Puntos <b id="h-puntos">0</b></span><span>Récord: <b id="h-record">0</b></span>
+  <div class="juego">
+    <div class="izq">
+      <h1>Defensa del escritorio</h1>
+      <div class="hud">
+        <span>Oleada <b id="h-ola">0</b>/30</span><span>Oro <b id="h-oro">0</b></span>
+        <span>Vidas <b id="h-vidas">0</b></span><span>Puntos <b id="h-puntos">0</b></span><span>Récord: <b id="h-record">0</b></span>
+      </div>
+      <div id="prev"><div class="barra"><i id="barra-i"></i></div><span id="prev-txt"></span></div>
+      <canvas id="lienzo" width="1000" height="562" aria-label="Tablero de juego"></canvas>
+      <p id="mensaje" role="status"></p>
+    </div>
+    <aside class="der">
+      <h2>Torres</h2>
+      <div id="torres"></div>
+      <div id="panel" hidden></div>
+      <div class="ctrl">
+        <button id="b-lanzar">Adelantar oleada 1</button>
+        <button id="b-tuto" class="suave">? Tutorial</button>
+        <button id="b-vel" class="suave">Velocidad ×1</button>
+        <button id="b-pausa" class="suave">Pausa</button>
+      </div>
+      <label class="opc"><input type="checkbox" id="c-camino"> Mostrar camino</label>
+      <label class="opc">Dificultad <select id="dif"><option value="facil">Fácil: entrada por la izquierda</option><option value="normal" selected>Difícil: izquierda y norte</option></select></label>
+      <p class="ayuda">Construye torres sobre la mesa para formar un laberinto: los enemigos entran por las flechas de la izquierda (y, en modo difícil, también por la de arriba), salen por la de la derecha (los de arriba, por la de abajo) y siempre siguen el camino más corto, pero nunca puedes cerrarlo del todo. Cada 20 segundos sale una oleada nueva; puedes adelantarla para ganar oro, pero no frenarla. Los voladores solo caen ante el Francotirador. Pulsa «? Tutorial» para ver torres y enemigos (la partida se pausa).</p>
+    </aside>
   </div>
-  <div id="prev"><div class="barra"><i id="barra-i"></i></div><span id="prev-txt"></span></div>
-  <canvas id="lienzo" width="1000" height="562" aria-label="Tablero de juego"></canvas>
-  <p id="mensaje" role="status"></p>
-  <div class="fila" id="torres"></div>
-  <div id="panel" hidden></div>
-  <div class="fila">
-    <button id="b-lanzar">Adelantar oleada 1</button>
-    <button id="b-tuto" class="suave">? Tutorial</button>
-    <button id="b-vel" class="suave">Velocidad ×1</button>
-    <button id="b-pausa" class="suave">Pausa</button>
-    <label class="opc"><input type="checkbox" id="c-camino"> Mostrar camino</label>
-    <label class="opc">Dificultad <select id="dif"><option value="facil">Fácil: entrada por la izquierda</option><option value="normal" selected>Difícil: izquierda y norte</option></select></label>
-  </div>
-  <p style="font-size:.9rem;margin:0">Construye torres sobre la mesa para formar un laberinto: los enemigos entran por las flechas (en modo difícil, también por la de arriba), salen por la de la derecha y siempre siguen el camino más corto, pero nunca puedes cerrarlo del todo. Cada 20 segundos sale una oleada nueva; puedes adelantarla para ganar oro, pero no frenarla. Los voladores solo caen ante el Francotirador. Pulsa «? Tutorial» para ver torres y enemigos (la partida se pausa).</p>
 </main>
 <div id="tuto" hidden><div class="caja" role="dialog" aria-labelledby="t-t"><h2 id="t-t">Tutorial</h2><div id="t-c"></div><p style="margin:12px 0 0"><button id="t-x">Cerrar y seguir jugando</button></p></div></div>
 <div id="fin" hidden><div class="caja" role="dialog" aria-labelledby="f-t"><h2 id="f-t"></h2><p id="f-p"></p><button id="b-nueva">Nueva partida</button></div></div>
@@ -86,10 +103,10 @@
 const COLS = 25, FILAS = 14, T = 38, OX = 23, OY = 21;   // 25×14 casillas de 38 px, alineadas con las flechas del escritorio
 const px = c => OX + c * T + T / 2, py = f => OY + f * T + T / 2;   // centro de una casilla en píxeles
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-// Fácil: un carril (entrada por la flecha de la izquierda). Difícil: además entra otra tanda por la flecha de arriba.
-// Todos salen por la flecha de la derecha.
+// Fácil: un carril (entrada por la flecha de la izquierda). Difícil: además entra otra tanda por la flecha de arriba, que sale por la de abajo.
+// En el carril de la izquierda salen por la flecha de la derecha; en el del norte, por la flecha de abajo.
 const CARR_FACIL = [{ sc: 0, sf: 6, ec: 24, ef: 6 }];
-const CARR_DIFICIL = [{ sc: 0, sf: 6, ec: 24, ef: 6 }, { sc: 12, sf: 3, ec: 24, ef: 6 }];
+const CARR_DIFICIL = [{ sc: 0, sf: 6, ec: 24, ef: 6 }, { sc: 12, sf: 3, ec: 12, ef: 11 }];
 let CARRILES = CARR_DIFICIL;
 const TIEMPO_OLA = 20;                           // segundos entre oleadas (la siguiente sale siempre; se puede adelantar, nunca frenar)
 let CANTX = 1;                                   // multiplicador de la cantidad de enemigos según la dificultad
@@ -395,7 +412,7 @@ function abrirTuto(abrir) {
   if (!abrir) return;
   $("t-c").innerHTML =
     '<p>Los bitxets quieren cruzar la mesa. Construye torres para formar un laberinto: los enemigos de suelo siguen el camino más corto, y nunca puedes cerrarlo del todo. <b>La partida está en pausa mientras lees esto.</b></p>' +
-    '<p>Cada <b>20 segundos</b> sale una oleada nueva aunque queden bichos de la anterior. Puedes <b>adelantarla</b> (botón o barra espaciadora) y ganas oro por cada segundo que te ahorras, pero nunca puedes frenarla. En modo difícil también entran enemigos por la flecha de arriba.</p>' +
+    '<p>Cada <b>20 segundos</b> sale una oleada nueva aunque queden bichos de la anterior. Puedes <b>adelantarla</b> (botón o barra espaciadora) y ganas oro por cada segundo que te ahorras, pero nunca puedes frenarla. En modo difícil también entran enemigos por la flecha de arriba, y esos intentan salir por la flecha de abajo (los de la izquierda, por la de la derecha).</p>' +
     '<h3>Torretas</h3>' +
     Object.keys(TORRES).map((k, i) => { const b = TORRES[k];
       return '<div class="it"><span class="ico" style="background-position:-' + b.ico[0] * 40 + 'px -' + b.ico[1] * 40 + 'px"></span><p><b>' + (i + 1) + '. ' + b.n + '</b> · ' + b.precio + ' oro · daño ' + b.dano + ' · alcance ' + b.alcance +

@@ -16,20 +16,36 @@
   .caja { background:var(--panel); border:2px solid #3a2c7a; padding:3px 10px; text-align:center; min-width:74px; }
   .caja small { display:block; font:700 .56rem "Trebuchet MS"; letter-spacing:.14em; text-transform:uppercase; color:#b9a8ff; }
   .caja b { font:900 1.1rem/1.1 "Trebuchet MS"; font-variant-numeric:tabular-nums; }
-  #oro b { color:#ffd24a; }
+  .oro b { color:#ffd24a; }
   #lado { position:absolute; right:6px; top:6px; display:flex; flex-direction:column; gap:6px; }
   .b { font:800 .85rem "Trebuchet MS"; padding:8px 12px; background:var(--panel); border:2px solid var(--linea); color:#fff; cursor:pointer; }
   .b:active { transform:translateY(2px); }
   .b.on { background:#3a2412; }
   #msg { position:absolute; left:50%; top:52px; transform:translateX(-50%); max-width:90%; background:var(--panel); border:2px solid var(--linea); padding:6px 14px; font:700 .9rem "Trebuchet MS"; text-align:center; opacity:0; transition:opacity .3s; pointer-events:none; }
   #msg.ver { opacity:1; }
-  #tienda { position:absolute; left:0; right:0; bottom:0; max-height:46%; overflow:auto; background:var(--panel); border-top:3px solid var(--linea); padding:8px 10px 10px; }
-  #tienda .rejilla { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:6px 10px; }
-  .it { display:grid; grid-template-columns:1fr auto; gap:0 10px; align-items:center; padding:6px 8px; border:1px solid #3a2c7a; background:rgba(40,28,100,.4); }
-  .it b { font-size:.9rem; } .it small { grid-column:1; color:#c7b8ff; font-size:.72rem; }
-  .it button { grid-row:1 / span 2; grid-column:2; font:800 .8rem "Trebuchet MS"; padding:7px 10px; background:#2a1a08; border:2px solid #ffd24a; color:#ffd24a; cursor:pointer; min-width:72px; }
-  .it button:disabled { opacity:.4; cursor:default; }
-  .it button.ok { background:#3a2a08; box-shadow:0 0 10px rgba(255,210,74,.5); }
+  /* Página de mejoras */
+  #pag { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; background:radial-gradient(ellipse at 50% 20%, #1d1259 0, #0d0b3b 55%, #05061c 100%); }
+  .pag-cab { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-bottom:2px solid #3a2c7a; }
+  .pestanas { display:flex; gap:6px; padding:8px 10px 0; }
+  .pestanas button { flex:1; font:800 .9rem "Trebuchet MS"; padding:9px 6px; background:rgba(40,28,100,.5); color:#c7b8ff; border:2px solid #3a2c7a; border-bottom:none; cursor:pointer; }
+  .pestanas button.on { background:#2a1a6a; color:#fff; border-color:var(--linea); }
+  #p-cuerpo { flex:1; overflow:auto; padding:10px; border-top:2px solid var(--linea); }
+  .lista { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; max-width:1100px; margin:0 auto; }
+  .car { display:flex; gap:10px; padding:10px; border:2px solid #3a2c7a; background:rgba(40,28,100,.45); }
+  .car.bloq { border-style:dashed; }
+  .spr { flex:none; image-rendering:pixelated; background-repeat:no-repeat; }
+  .bloq .spr { filter:grayscale(1) brightness(.5); }
+  .inf { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+  .inf > b { font-size:1rem; }
+  .st { font:700 .8rem "Trebuchet MS"; color:#ffe9b0; }
+  .st i { font-style:normal; color:#7dffb0; }
+  .bts { display:flex; flex-wrap:wrap; gap:5px; margin-top:2px; }
+  .bts button { font:800 .74rem "Trebuchet MS"; padding:6px 8px; background:#2a1a08; border:2px solid #ffd24a; color:#ffd24a; cursor:pointer; text-align:left; line-height:1.25; }
+  .bts button small { display:block; font-weight:600; color:#ffe9b0; }
+  .bts button:disabled { opacity:.4; cursor:default; }
+  .bts button.ok { background:#3a2a08; box-shadow:0 0 10px rgba(255,210,74,.45); }
+  .bts button.eq { border-color:#7dffb0; color:#7dffb0; background:#0e2a1c; opacity:1; }
+  .nota { max-width:1100px; margin:0 auto 10px; color:#c7b8ff; font-size:.82rem; }
   button:focus-visible { outline:3px solid #7dffb0; outline-offset:2px; }
 </style>
 <link rel="stylesheet" href="../../marco-juego.css">
@@ -40,39 +56,59 @@
 <div class="marco-hueco" aria-hidden="true"></div>
 <div id="app">
   <canvas id="c" aria-label="Torre"></canvas>
-  <div id="hud"><div class="caja" id="oro"><small>Oro</small><b id="h-oro">0</b></div><div class="caja"><small>Piso</small><b id="h-piso">1</b></div><div class="caja"><small>Récord</small><b id="h-rec">1</b></div></div>
-  <div id="lado"><button class="b" id="b-tienda" type="button">Mejoras ▲</button><button class="b" id="b-seguir" type="button">Seguir al grupo</button><button class="b" id="b-menu" type="button">≡</button></div>
+  <div id="hud"><div class="caja oro"><small>Oro</small><b id="h-oro">0</b></div><div class="caja"><small>Piso</small><b id="h-piso">1</b></div><div class="caja"><small>Récord</small><b id="h-rec">1</b></div></div>
+  <div id="lado"><button class="b" id="b-tienda" type="button">Mejoras</button><button class="b" id="b-seguir" type="button">Seguir al grupo</button><button class="b" id="b-menu" type="button">≡</button></div>
   <div id="msg" role="status"></div>
-  <div id="tienda" hidden><div class="rejilla" id="t-lista"></div></div>
+  <div id="pag" hidden>
+    <div class="pag-cab"><button class="b" id="p-volver" type="button">← Volver a la torre</button><div class="caja oro"><small>Oro</small><b id="p-oro">0</b></div></div>
+    <div class="pestanas"><button type="button" data-t="av" class="on">Aventureros</button><button type="button" data-t="co">Compañeros</button><button type="button" data-t="as">Aspectos</button></div>
+    <div id="p-cuerpo"><div id="t-av"></div><div id="t-co" hidden></div><div id="t-as" hidden></div></div>
+  </div>
 </div>
 
 <script>
 // ==== Constantes de la torre ====
-const PISOS = 100, LW = 600, CL = 70, FH = 104, PER = LW + CL;     // largo de cada piso, escalera y alto de cada piso (unidades lógicas)
+const PISOS = 100, LW = 600, CL = 90, FH = 150, PER = LW + CL;     // largo de cada piso, escalera y alto de cada piso (unidades lógicas)
 const GAP = 24, CONTACTO = 30, GOLPE = 0.6, RESPAWN = 16, VBASE = 70, CURA = 0.15;
-const CLAVE = "torre-exploradores-v1";
+const CLAVE = "torre-exploradores-v2";
+const PLAT_COD = /codigo/.test(location.hash);        // #codigo → plataformas dibujadas por código (para comparar)
 
-// ==== Mejoras (coste = base · crece^nivel) ====
-const MEJORAS = [
-  { id: "ata", n: "Ataque", d: "Más daño en cada golpe de los aventureros", base: 15, crece: 1.32 },
-  { id: "vid", n: "Vida (escudo)", d: "Más vida para cada aventurero", base: 15, crece: 1.32 },
-  { id: "fil", n: "Más aventureros", d: "Un miembro más en la fila (máx. 12)", base: 120, crece: 2.3, max: 9 },
-  { id: "vel", n: "Velocidad de marcha", d: "+10 % de velocidad (máx. nivel 10)", base: 45, crece: 1.6, max: 10 },
-  { id: "oro", n: "Botín", d: "+20 % de oro por enemigo", base: 70, crece: 1.7 },
-  { id: "apo", n: "Exploradores: fuerza", d: "Los exploradores de apoyo ganan ataque y vida", base: 30, crece: 1.38 },
-  { id: "fre", n: "Exploradores: frecuencia", d: "Salen más seguido desde el piso 1 (mín. cada 4 s)", base: 50, crece: 1.55, max: 12 },
-  { id: "vex", n: "Exploradores: velocidad", d: "+10 % de velocidad para los exploradores (máx. nivel 10)", base: 40, crece: 1.5, max: 10 }
+// ==== Datos: aventureros ====
+const MEJ_AV = [
+  { id: "ata", n: "Ataque", d: "Más daño en cada golpe", base: 15, crece: 1.32 },
+  { id: "vid", n: "Vida", d: "Más vida para cada aventurero", base: 15, crece: 1.32 },
+  { id: "fil", n: "Más aventureros", d: "Un miembro más en la fila", base: 120, crece: 2.3, max: 9 },
+  { id: "vel", n: "Velocidad de marcha", d: "+10 % de velocidad", base: 45, crece: 1.6, max: 10 },
+  { id: "oro", n: "Botín", d: "+20 % de oro por enemigo", base: 70, crece: 1.7 }
 ];
+// ==== Datos: compañeros (se compran en orden; cada uno se mejora por separado) ====
+const COMPS = [
+  { n: "Perro", c: 0 }, { n: "Búho", c: 2 }, { n: "Brote", c: 3 }, { n: "Gato negro", c: 4 }, { n: "Babosa", c: 5 },
+  { n: "Abeja", c: 6 }, { n: "Pingüino", c: 7 }, { n: "Pájaro", c: 8 }, { n: "Zorro", c: 9 }
+];                                                    // c = celda en img/torre/companeros.webp
+const MEJ_CO = [
+  { id: "ata", n: "Ataque", f: 1 }, { id: "vid", n: "Vida", f: 1 }, { id: "fre", n: "Frecuencia", f: 1.7, max: 15 }
+];
+// ==== Datos: aspectos de los aventureros ====
+const ASPECTOS = [
+  { n: "Explorador", fr: null, c: 0 }, { n: "Minero", fr: 5, c: 150 }, { n: "Gorra roja", fr: 6, c: 600 },
+  { n: "Sombrero de paja", fr: 7, c: 2500 }, { n: "Sombrero azul", fr: 8, c: 10000 }
+];                                                    // fr = fotograma de img/torre/exploradores.webp (null = ciclo de caminar)
+
 let niv = {}, oro = 0, maxPiso = 1, ganado = false;
-const lv = id => niv[id] || 0, coste = M => Math.round(M.base * Math.pow(M.crece, lv(M.id)));
+let cs = COMPS.map(() => ({ own: false, ata: 0, vid: 0, fre: 0 })), aspOwn = [true, false, false, false, false], aspSel = 0;
+const lv = id => niv[id] || 0, costeAv = M => Math.round(M.base * Math.pow(M.crece, lv(M.id)));
 const ATA = () => 3 * Math.pow(1.17, lv("ata")), VID = () => 20 * Math.pow(1.17, lv("vid")), NFIL = () => 3 + lv("fil");
-const VEL = () => VBASE * (1 + .1 * lv("vel")), VEX = () => VBASE * .9 * (1 + .1 * lv("vex"));
-const ATAH = () => 2 * Math.pow(1.17, lv("apo")), VIDH = () => 12 * Math.pow(1.17, lv("apo")), INTERVALO = () => Math.max(4, 20 * Math.pow(.9, lv("fre")));
-const monHP = f => 10 * Math.pow(1.13, f - 1), monDano = f => 2 * Math.pow(1.105, f - 1), monOro = f => Math.ceil(3 * Math.pow(1.12, f - 1) * (1 + .2 * lv("oro")));
+const VEL = () => VBASE * (1 + .1 * lv("vel")), VEX = VBASE * .9;
+// compañero i: ataque, vida, intervalo entre salidas, coste de compra y de mejora
+const cAta = i => 2 * Math.pow(1.5, i) * Math.pow(1.17, cs[i].ata), cVid = i => 12 * Math.pow(1.5, i) * Math.pow(1.17, cs[i].vid);
+const cInt = i => Math.max(3, 10 * Math.pow(.9, cs[i].fre)), cCompra = i => Math.round(80 * Math.pow(3.2, i));
+const cCoste = (i, M) => Math.round(25 * Math.pow(2.4, i) * M.f * Math.pow(1.4, cs[i][M.id]));
+const monHP = f => 10 * Math.pow(1.13, f - 1), monDano = f => 2 * Math.pow(1.105, f - 1), monOro = f => Math.ceil(6 * Math.pow(1.125, f - 1) * (1 + .2 * lv("oro")));
 
 // ==== Guardado (sin ganancias con la página cerrada) ====
-function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify({ niv, oro, maxPiso, ganado })); } catch (e) { /* nada */ } }
-try { const o = JSON.parse(localStorage.getItem(CLAVE) || "null"); if (o) { niv = o.niv || {}; oro = o.oro || 0; maxPiso = o.maxPiso || 1; ganado = !!o.ganado; } } catch (e) { /* nada */ }
+function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify({ niv, oro, maxPiso, ganado, cs, aspOwn, aspSel })); } catch (e) { /* nada */ } }
+try { const o = JSON.parse(localStorage.getItem(CLAVE) || "null"); if (o) { niv = o.niv || {}; oro = o.oro || 0; maxPiso = o.maxPiso || 1; ganado = !!o.ganado; if (Array.isArray(o.cs)) o.cs.forEach((x, i) => { if (cs[i]) Object.assign(cs[i], x); }); if (Array.isArray(o.aspOwn)) aspOwn = ASPECTOS.map((_, i) => !!o.aspOwn[i] || i === 0); aspSel = aspOwn[o.aspSel] ? o.aspSel : 0; } } catch (e) { /* nada */ }
 
 // ==== Posiciones: cada unidad tiene una coordenada s a lo largo del recorrido en zigzag ====
 const pisoDe = s => Math.max(1, Math.min(PISOS, Math.floor(s / PER) + 1));
@@ -88,12 +124,12 @@ for (let f = 1; f <= PISOS; f++) {
   for (let i = 0; i < n; i++) lista.push({ f, sm: (f - 1) * PER + LW * pos[i], modelo: 0, hp: 0, hpMax: 0, vivo: false, t: 0, jefe: f % 10 === 0 });
   monstruos.push(lista);
 }
-function aparecer(m) { m.modelo = Math.floor(Math.random() * 8); m.hpMax = monHP(m.f) * (m.jefe ? 6 : 1); m.hp = m.hpMax; m.vivo = true; }
+function aparecer(m) { m.modelo = m.jefe ? 9 : Math.floor(Math.random() * 9); m.hpMax = monHP(m.f) * (m.jefe ? 6 : 1); m.hp = m.hpMax; m.vivo = true; }
 monstruos.forEach(l => l.forEach(aparecer));
 const mon = f => monstruos[f - 1] || [];
 
 // ==== Grupo y exploradores ====
-let grupo = [], liderS = 0, helpers = [], temporH = 12, textos = [], chispas = [], muertoT = 0;
+let grupo = [], liderS = 0, helpers = [], tmrC = COMPS.map((_, i) => 2 + i), textos = [], chispas = [], muertoT = 0;
 const nuevoAv = () => ({ hp: VID(), cd: 0 });
 function revivir(piso) { liderS = (Math.max(1, piso) - 1) * PER; grupo = Array.from({ length: NFIL() }, nuevoAv); muertoT = 0; }
 function bloqueo(s) {            // primer monstruo vivo por delante de s (en el mismo piso o el siguiente)
@@ -118,10 +154,13 @@ function pasoMundo(dt) {
     if (!grupo.length) muertoT = 1.2;
   } else { muertoT -= dt; if (muertoT <= 0) { const f = pisoDe(liderS); const dest = Math.max(1, f - 3); msg("El grupo ha caído. Revive en el piso " + dest + "."); revivir(dest); } }
   // exploradores de apoyo
-  temporH -= dt; if (temporH <= 0 && helpers.length < 8) { temporH = INTERVALO(); helpers.push({ s: 0, hp: VIDH(), cd: 0, skin: Math.floor(Math.random() * 5) }); }
+  COMPS.forEach((_, i) => {     // cada compañero comprado sale solo, cada cierto tiempo, aunque haya otros vivos
+    if (!cs[i].own) return; tmrC[i] -= dt;
+    if (tmrC[i] <= 0) { tmrC[i] += cInt(i); if (helpers.length < 80) helpers.push({ s: 0, i, hp: cVid(i), hpMax: cVid(i), atk: cAta(i), cd: 0 }); }
+  });
   helpers = helpers.filter(h => {
-    const b = bloqueo(h.s), v = VEX() * dt;
-    if (b && h.s + v >= b.sm - CONTACTO) { h.s = Math.max(h.s, b.sm - CONTACTO); h.cd -= dt; if (h.cd <= 0) { h.cd = GOLPE; golpear(h, b, ATAH(), b.f); } } else h.s += v;
+    const b = bloqueo(h.s), v = VEX * dt;
+    if (b && h.s + v >= b.sm - CONTACTO) { h.s = Math.max(h.s, b.sm - CONTACTO); h.cd -= dt; if (h.cd <= 0) { h.cd = GOLPE; golpear(h, b, h.atk, b.f); } } else h.s += v;
     return h.hp > 0 && h.s < PISOS * PER - 5;
   });
   chispas.forEach(c => c.t += dt); chispas = chispas.filter(c => c.t < .25);
@@ -132,21 +171,71 @@ function victoria() { guardar(); PantallaJuego.mostrar({ tipo: "fin", titulo: "�
 // ==== Interfaz ====
 const $ = id => document.getElementById(id);
 const fmt = n => n >= 1e9 ? (n / 1e9).toFixed(2) + "G" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "k" : String(Math.floor(n));
+const num = n => n >= 100 ? fmt(n) : n.toFixed(1).replace(/\.0$/, "");
 function msg(t) { const m = $("msg"); m.textContent = t; m.classList.add("ver"); clearTimeout(msg.t); msg.t = setTimeout(() => m.classList.remove("ver"), 2600); }
-function pintarTienda() {
-  const l = $("t-lista"); l.innerHTML = "";
-  for (const M of MEJORAS) {
-    const n = lv(M.id), tope = M.max !== undefined && n >= M.max, c = coste(M);
-    const d = document.createElement("div"); d.className = "it"; d.innerHTML = "<b>" + M.n + " · nivel " + n + "</b><small>" + M.d + "</small>";
-    const b = document.createElement("button"); b.type = "button"; b.id = "m-" + M.id;
-    if (tope) { b.textContent = "Máximo"; b.disabled = true; } else { b.textContent = fmt(c) + " ●"; b.disabled = oro < c; b.classList.toggle("ok", oro >= c);
-      b.addEventListener("click", () => { if (oro < c) return; oro -= c; niv[M.id] = n + 1; if (M.id === "fil" || M.id === "vid") grupo.forEach(a => { }); if (M.id === "fil" && grupo.length) grupo.push(nuevoAv()); pintarTienda(); guardar(); }); }
-    d.appendChild(b); l.appendChild(d);
-  }
+function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
+function spr(img, cw, ch, idx, w) {   // recuadro con una celda de una hoja de sprites
+  const d = el("div", "spr"), k = w / cw; d.style.cssText = "width:" + w + "px;height:" + Math.round(ch * k) + "px;background-image:url(../../img/torre/" + img + ");background-size:auto " + Math.round(ch * k) + "px;background-position:" + (-idx * w) + "px 0";
+  return d;
 }
-$("b-tienda").addEventListener("click", () => { const t = $("tienda"); t.hidden = !t.hidden; $("b-tienda").textContent = t.hidden ? "Mejoras ▲" : "Mejoras ▼"; if (!t.hidden) pintarTienda(); });
+function boton(txt, sub, fn) { const b = el("button"); b.type = "button"; b.append(txt); if (sub !== null) { const s2 = el("small", "", sub); b.append(s2); b.sub = s2; } b.addEventListener("click", fn); return b; }
+const P = { av: {}, co: [], as: [] };       // referencias a los elementos de la página (se actualizan sin reconstruir)
+function activar(b, ok, tope) { b.disabled = tope || !ok; b.classList.toggle("ok", !tope && ok); }
+
+function crearAv() {
+  const cont = $("t-av"), lista = el("div", "lista"), car = el("div", "car");
+  car.append(spr("exploradores.webp", 119, 156, 0, 64)); const inf = el("div", "inf"); inf.append(el("b", "", "Fila de aventureros"));
+  P.av.st = el("div", "st"); inf.append(P.av.st); const bts = el("div", "bts"); P.av.btn = {};
+  for (const M of MEJ_AV) { const b = boton(M.n, "", () => { const c = costeAv(M); if (oro < c) return; oro -= c; niv[M.id] = lv(M.id) + 1; if (M.id === "fil" && grupo.length) grupo.push(nuevoAv()); guardar(); pintarPag(); }); b.title = M.d; P.av.btn[M.id] = b; bts.append(b); }
+  inf.append(bts); car.append(inf); lista.append(car); cont.append(el("p", "nota", "Los aventureros suben la torre juntos y luchan en fila: pelea el primero, y si cae le sustituye el siguiente."), lista);
+}
+function crearCo() {
+  const cont = $("t-co"); cont.append(el("p", "nota", "Cada compañero sale solo desde el piso 1, cada cierto tiempo, y sube luchando. Las mejoras son solo para ese compañero. Al comprar uno, se desbloquea el siguiente."));
+  const lista = el("div", "lista"); cont.append(lista);
+  COMPS.forEach((C, i) => {
+    const car = el("div", "car"), inf = el("div", "inf"), bts = el("div", "bts"), o = { car, btn: {} }; car.append(spr("companeros.webp", 160, 160, C.c, 64));
+    o.nom = el("b", "", C.n); o.st = el("div", "st"); inf.append(o.nom, o.st);
+    o.compra = boton("Comprar", "", () => { const c = cCompra(i); if (oro < c) return; oro -= c; cs[i].own = true; tmrC[i] = 1; guardar(); pintarPag(); }); bts.append(o.compra);
+    for (const M of MEJ_CO) { const b = boton(M.n, "", () => { const c = cCoste(i, M); if (oro < c) return; oro -= c; cs[i][M.id]++; guardar(); pintarPag(); }); o.btn[M.id] = b; bts.append(b); }
+    inf.append(bts); car.append(inf); lista.append(car); P.co.push(o);
+  });
+  P.mas = el("p", "nota", "Más compañeros por descubrir…"); cont.append(P.mas);
+}
+function crearAs() {
+  const cont = $("t-as"); cont.append(el("p", "nota", "Cambia el aspecto de toda la fila de aventureros."));
+  const lista = el("div", "lista"); cont.append(lista);
+  ASPECTOS.forEach((A, i) => {
+    const car = el("div", "car"), inf = el("div", "inf"), bts = el("div", "bts"), o = { car };
+    car.append(spr("exploradores.webp", 119, 156, A.fr === null ? 0 : A.fr, 64)); inf.append(el("b", "", A.n));
+    o.btn = boton("", null, () => { if (!aspOwn[i]) { if (oro < A.c) return; oro -= A.c; aspOwn[i] = true; } aspSel = i; guardar(); pintarPag(); }); bts.append(o.btn);
+    inf.append(bts); car.append(inf); lista.append(car); P.as.push(o);
+  });
+}
+function pintarPag() {
+  $("p-oro").textContent = fmt(oro);
+  // aventureros
+  P.av.st.innerHTML = "Ataque <i>" + num(ATA()) + "</i> · Vida <i>" + num(VID()) + "</i> · Fila <i>" + NFIL() + "</i>";
+  for (const M of MEJ_AV) { const b = P.av.btn[M.id], n = lv(M.id), tope = M.max !== undefined && n >= M.max, c = costeAv(M); b.firstChild.textContent = M.n + " · nv " + n; b.sub.textContent = tope ? "Máximo" : fmt(c) + " ●"; activar(b, oro >= c, tope); }
+  // compañeros: se ven los comprados y el siguiente por comprar
+  let sig = cs.findIndex(x => !x.own); if (sig < 0) sig = COMPS.length;
+  COMPS.forEach((C, i) => {
+    const o = P.co[i], d = cs[i]; o.car.hidden = i > sig; o.car.classList.toggle("bloq", !d.own);
+    if (!d.own) { o.nom.textContent = C.n; o.st.innerHTML = "Ataque <i>" + num(cAta(i)) + "</i> · Vida <i>" + num(cVid(i)) + "</i>"; o.compra.hidden = false; o.compra.firstChild.textContent = "Comprar · " + fmt(cCompra(i)) + " ●"; activar(o.compra, oro >= cCompra(i), false); for (const M of MEJ_CO) o.btn[M.id].hidden = true; return; }
+    o.compra.hidden = true; o.nom.textContent = C.n; o.st.innerHTML = "Ataque <i>" + num(cAta(i)) + "</i> · Vida <i>" + num(cVid(i)) + "</i> · Sale cada <i>" + num(cInt(i)) + " s</i>";
+    for (const M of MEJ_CO) { const b = o.btn[M.id], n = d[M.id], tope = M.max !== undefined && n >= M.max, c = cCoste(i, M); b.hidden = false; b.firstChild.textContent = M.n + " · nv " + n; b.sub.textContent = tope ? "Máximo" : fmt(c) + " ●"; activar(b, oro >= c, tope); }
+  });
+  P.mas.hidden = sig >= COMPS.length;
+  // aspectos
+  ASPECTOS.forEach((A, i) => { const b = P.as[i].btn, tengo = aspOwn[i], sel = aspSel === i; b.textContent = sel ? "Equipado" : tengo ? "Equipar" : "Comprar · " + fmt(A.c) + " ●"; b.classList.toggle("eq", sel); b.disabled = sel || (!tengo && oro < A.c); b.classList.toggle("ok", !tengo && oro >= A.c); P.as[i].car.classList.toggle("bloq", !tengo); });
+}
+let pagAbierta = false;
+function abrirPag(v) { pagAbierta = v; $("pag").hidden = !v; if (v) pintarPag(); }
+$("b-tienda").addEventListener("click", () => abrirPag(true));
+$("p-volver").addEventListener("click", () => abrirPag(false));
+document.querySelectorAll(".pestanas button").forEach(b => b.addEventListener("click", () => { document.querySelectorAll(".pestanas button").forEach(x => x.classList.toggle("on", x === b)); for (const t of ["av", "co", "as"]) $("t-" + t).hidden = t !== b.dataset.t; }));
 $("b-seguir").addEventListener("click", () => { seguir = true; $("b-seguir").classList.remove("on"); });
 $("b-menu").addEventListener("click", () => { if (confirm("¿Empezar de nuevo desde cero?")) { try { localStorage.removeItem(CLAVE); } catch (e) { /* nada */ } location.reload(); } });
+crearAv(); crearCo(); crearAs();
 
 // ==== Dibujo ====
 const cv = $("c"), g = cv.getContext("2d"); let CW = 0, CH = 0, DPR = 1, K = 1;
@@ -158,42 +247,40 @@ cv.addEventListener("pointermove", e => { if (!arrastre) return; const d = (e.cl
 cv.addEventListener("pointerup", () => { arrastre = null; }); cv.addEventListener("pointercancel", () => { arrastre = null; });
 cv.addEventListener("wheel", e => { e.preventDefault(); seguir = false; $("b-seguir").classList.add("on"); camY = Math.max(-(PISOS - 1) * FH - 200, Math.min(200, camY - e.deltaY / K)); }, { passive: false });
 
+const cargar = u => { const i = new Image(); i.src = "../../img/torre/" + u; return i; };
+const atlasMon = cargar("monstruos.webp"), atlasComp = cargar("companeros.webp"), atlasViga = cargar("vigas.webp"), VIGA_H = 81, VIGA_W = 800, CELDA = 160;
+const listo = i => i.complete && i.naturalWidth;
 const atlas = new Image(); atlas.src = "../../img/torre/exploradores.webp"; const AW = 119, AH = 156;
-const ZONAS = [["#ff5a36", "#1a1448"], ["#36d1ff", "#0a1f3a"], ["#7dff6a", "#0f2a1a"], ["#ffd24a", "#2a1a08"], ["#ff5fd0", "#2a0a2a"]];
+const ZONAS = [["#36a0ff", "#0a1a3a"], ["#a04bff", "#1a0f3a"], ["#3fdc3f", "#0a2a1a"], ["#ff4040", "#2a0a12"]];   // mismo orden que las vigas: azul, violeta, verde, rojo
 const COLM = ["#ff9a3d", "#3dff8a", "#3fb6ff", "#ffe14a", "#ff5fd0", "#a06bff", "#ff5a5a", "#7fe8ff"];
 const sx = x => (CW - LW * K) / 2 + x * K, sy = y => CH * .62 + (y - camY) * K;
-function dibujarAv(s, hp, hpMax, marcha, skin) {
-  const p = posDe(s), x = sx(p.x), y = sy(p.y), h = 46 * K, w = h * AW / AH, fr = skin === undefined ? Math.floor(marcha * 7) % 4 : 4 + skin, bob = skin === undefined ? 0 : Math.abs(Math.sin(marcha * 10)) * 3 * K;
-  if (atlas.complete && atlas.naturalWidth) { g.save(); g.translate(x, y - bob); if (p.dir < 0 && !p.sube) g.scale(-1, 1); g.drawImage(atlas, fr * AW, 0, AW, AH, -w / 2, -h, w, h); g.restore(); }
+function dibujarAv(s, hp, hpMax, marcha, i) {
+  const p = posDe(s), x = sx(p.x), y = sy(p.y), h = 46 * K, w = h * AW / AH, A = ASPECTOS[aspSel], fr = A.fr === null ? Math.floor(marcha * 7 + i) % 4 : A.fr, bob = A.fr === null ? 0 : Math.abs(Math.sin(marcha * 10 - i)) * 3 * K;
+  if (listo(atlas)) { g.save(); g.translate(x, y - bob); if (p.dir < 0 && !p.sube) g.scale(-1, 1); g.drawImage(atlas, fr * AW, 0, AW, AH, -w / 2, -h, w, h); g.restore(); }
   else { g.fillStyle = "#ffd24a"; g.fillRect(x - 6 * K, y - 22 * K, 12 * K, 22 * K); }
-  if (hp !== null) { const bw = 30 * K; g.fillStyle = "#400"; g.fillRect(x - bw / 2, y - h - 6 * K, bw, 4 * K); g.fillStyle = "#4dff7a"; g.fillRect(x - bw / 2, y - h - 6 * K, bw * Math.max(0, hp / hpMax), 4 * K); }
+  if (hp !== null) barra(x, y - h - 6 * K, 30 * K, hp / hpMax, "#4dff7a");
 }
-function dibujarMon(m) {            // figuras geométricas provisionales
-  const p = posDe(m.sm), x = sx(p.x), y = sy(p.y), r = (m.jefe ? 30 : 17) * K, c = COLM[m.modelo], cy = y - r - 2 * K;
-  g.fillStyle = c; g.strokeStyle = "#140a2a"; g.lineWidth = 2.5 * K; g.beginPath();
-  switch (m.modelo) {
-    case 0: g.arc(x, cy, r, 0, 6.3); break;
-    case 1: g.rect(x - r, cy - r, 2 * r, 2 * r); break;
-    case 2: g.moveTo(x, cy - r * 1.1); g.lineTo(x + r * 1.1, cy + r); g.lineTo(x - r * 1.1, cy + r); g.closePath(); break;
-    case 3: for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.lineTo(x + Math.cos(a) * r * 1.1, cy + Math.sin(a) * r * 1.1); } g.closePath(); break;
-    case 4: g.moveTo(x, cy - r * 1.2); g.lineTo(x + r, cy); g.lineTo(x, cy + r * 1.2); g.lineTo(x - r, cy); g.closePath(); break;
-    case 5: g.roundRect ? g.roundRect(x - r * 1.2, cy - r * .7, r * 2.4, r * 1.4, r * .7) : g.rect(x - r * 1.2, cy - r * .7, r * 2.4, r * 1.4); break;
-    case 6: for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - 1.57, rr = i % 2 ? r * .55 : r * 1.15; g.lineTo(x + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.closePath(); break;
-    default: g.arc(x, cy - r * .1, r, Math.PI, 0); g.lineTo(x + r, cy + r); for (let i = 3; i >= 0; i--) g.lineTo(x - r + (i * r / 2), cy + r - (i % 2 ? r * .35 : 0)); g.closePath();
-  }
-  g.fill(); g.stroke();
-  g.fillStyle = "#fff"; g.beginPath(); g.arc(x - r * .35, cy - r * .15, r * .22, 0, 6.3); g.arc(x + r * .35, cy - r * .15, r * .22, 0, 6.3); g.fill();
-  g.fillStyle = "#140a2a"; g.beginPath(); g.arc(x - r * .3, cy - r * .12, r * .1, 0, 6.3); g.arc(x + r * .3, cy - r * .12, r * .1, 0, 6.3); g.fill();
-  if (m.jefe) { g.fillStyle = "#fff"; g.beginPath(); g.moveTo(x - r * .8, cy - r * .9); g.lineTo(x - r * .5, cy - r * 1.5); g.lineTo(x - r * .2, cy - r * .9); g.moveTo(x + r * .8, cy - r * .9); g.lineTo(x + r * .5, cy - r * 1.5); g.lineTo(x + r * .2, cy - r * .9); g.fill(); }
-  const bw = (m.jefe ? 52 : 32) * K; g.fillStyle = "#400"; g.fillRect(x - bw / 2, cy - r - 12 * K, bw, 4 * K); g.fillStyle = "#ff5a5a"; g.fillRect(x - bw / 2, cy - r - 12 * K, bw * Math.max(0, m.hp / m.hpMax), 4 * K);
+function barra(x, y, w, f, col) { g.fillStyle = "#400"; g.fillRect(x - w / 2, y, w, 4 * K); g.fillStyle = col; g.fillRect(x - w / 2, y, w * Math.max(0, f), 4 * K); }
+function dibujarComp(h, marcha) {   // compañeros (animalitos)
+  const p = posDe(h.s), x = sx(p.x), y = sy(p.y), sz = 42 * K, bob = Math.abs(Math.sin(marcha * 10 + h.i)) * 3 * K;
+  if (listo(atlasComp)) { g.save(); g.translate(x, y - bob); if (p.dir < 0 && !p.sube) g.scale(-1, 1); g.drawImage(atlasComp, COMPS[h.i].c * CELDA, 0, CELDA, CELDA, -sz / 2, -sz, sz, sz); g.restore(); }
+  barra(x, y - sz - 5 * K, 22 * K, h.hp / h.hpMax, "#4dff7a");
+}
+function dibujarMon(m) {
+  const p = posDe(m.sm), x = sx(p.x), y = sy(p.y), sz = (m.jefe ? 80 : 56) * K;
+  if (listo(atlasMon)) { g.save(); g.translate(x, y + 1); if (p.dir > 0) g.scale(-1, 1); g.drawImage(atlasMon, m.modelo * CELDA, 0, CELDA, CELDA, -sz / 2, -sz, sz, sz); g.restore(); }   // el sprite mira a la derecha: se gira hacia el grupo
+  barra(x, y - sz - 4 * K, (m.jefe ? 52 : 32) * K, m.hp / m.hpMax, "#ff5a5a");
 }
 function dibujarPiso(f, t) {
   const z = ZONAS[Math.floor((f - 1) / 10) % ZONAS.length], y = sy(-(f - 1) * FH), x0 = sx(0), x1 = sx(LW), impar = f % 2 === 1;
   g.fillStyle = z[1]; g.fillRect(0, y - FH * K, CW, FH * K);                         // pared del piso
   g.fillStyle = "rgba(255,255,255,.04)"; for (let i = 0; i < 8; i++) g.fillRect(x0 + i * 80 * K + 30 * K, y - FH * K + 10 * K, 12 * K, 50 * K);
-  g.fillStyle = z[0]; g.fillRect(x0 - 12 * K, y, (LW + 24) * K, 9 * K);                // viga
-  g.fillStyle = "rgba(0,0,0,.35)"; for (let i = 0; i < LW + 24; i += 24) { g.beginPath(); g.moveTo(x0 - 12 * K + i * K, y + 9 * K); g.lineTo(x0 - 12 * K + (i + 12) * K, y); g.lineTo(x0 - 12 * K + (i + 24) * K, y + 9 * K); g.fill(); }
-  g.fillStyle = "#fff6"; for (let i = 0; i < LW; i += 60) g.fillRect(x0 + i * K, y + 2 * K, 3 * K, 3 * K);
+  if (!PLAT_COD && listo(atlasViga)) { const fila = Math.floor((f - 1) / 10) % 4, dw = (LW + 36) * K; g.drawImage(atlasViga, 0, fila * VIGA_H, VIGA_W, VIGA_H, x0 - 18 * K, y - 3 * K, dw, dw * VIGA_H / VIGA_W); }   // viga de píxeles (hoja de plataformas)
+  else {                                                                              // viga dibujada por código
+    g.fillStyle = z[0]; g.fillRect(x0 - 12 * K, y, (LW + 24) * K, 9 * K);
+    g.fillStyle = "rgba(0,0,0,.35)"; for (let i = 0; i < LW + 24; i += 24) { g.beginPath(); g.moveTo(x0 - 12 * K + i * K, y + 9 * K); g.lineTo(x0 - 12 * K + (i + 12) * K, y); g.lineTo(x0 - 12 * K + (i + 24) * K, y + 9 * K); g.fill(); }
+    g.fillStyle = "#fff6"; for (let i = 0; i < LW; i += 60) g.fillRect(x0 + i * K, y + 2 * K, 3 * K, 3 * K);
+  }
   const ex = impar ? x1 : x0;                                                         // escalera hacia el piso siguiente
   if (f < PISOS) { g.strokeStyle = "#7fe8ff"; g.lineWidth = 3 * K; g.beginPath(); g.moveTo(ex - 8 * K, y); g.lineTo(ex - 8 * K, y - FH * K + 9 * K); g.moveTo(ex + 8 * K, y); g.lineTo(ex + 8 * K, y - FH * K + 9 * K); for (let i = 1; i < 6; i++) { g.moveTo(ex - 8 * K, y - i * (FH / 6) * K); g.lineTo(ex + 8 * K, y - i * (FH / 6) * K); } g.stroke(); }
   g.fillStyle = "#fff"; g.font = "900 " + Math.round(13 * K + 3) + "px 'Courier New', monospace"; g.textAlign = "left"; g.fillText(String(f), 6, y - 6 * K);
@@ -202,8 +289,8 @@ function dibujar(t, marcha) {
   g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = "#08061a"; g.fillRect(0, 0, CW, CH);
   const fMin = Math.max(1, Math.floor((camY - CH * .38 / K) / -FH) - 1), fMax = Math.min(PISOS, Math.ceil((camY + CH * .62 / K) / -FH * -1) + 3);
   for (let f = 1; f <= PISOS; f++) { const y = sy(-(f - 1) * FH); if (y < -20 * K || y - FH * K > CH + 20) continue; dibujarPiso(f, t); for (const m of mon(f)) if (m.vivo) dibujarMon(m); }
-  for (let i = grupo.length - 1; i >= 0; i--) dibujarAv(liderS - i * GAP, i === 0 ? grupo[0].hp : null, VID(), marcha);
-  for (const h of helpers) dibujarAv(h.s, h.hp, VIDH(), marcha + h.skin, h.skin);
+  for (let i = grupo.length - 1; i >= 0; i--) dibujarAv(liderS - i * GAP, i === 0 ? grupo[0].hp : null, VID(), marcha, i);
+  for (const h of helpers) dibujarComp(h, marcha);
   g.fillStyle = "#fff"; g.strokeStyle = "#3b1a00"; g.lineWidth = 3; g.font = "900 " + Math.round(12 * K + 4) + "px 'Trebuchet MS'"; g.textAlign = "center";
   for (const c of chispas) { const p = posDe(c.f === 0 ? 0 : (c.f - 1) * PER + 0); }
   for (const tx of textos) { const p = posDe(tx.s); g.globalAlpha = Math.max(0, 1 - tx.t / 1.1); g.fillStyle = tx.col || "#ffd24a"; const yy = sy(p.y) - 70 * K - tx.t * 30 * K; g.strokeText(tx.txt, sx(p.x), yy); g.fillText(tx.txt, sx(p.x), yy); g.globalAlpha = 1; }
@@ -215,14 +302,19 @@ function bucle(ahora) {
   const dt = Math.min(.05, (ahora - ant) / 1000 || .016); ant = ahora; marcha += dt; pasoMundo(dt);
   if (seguir && grupo.length) { const p = posDe(liderS); camY += (p.y - 40 - camY) * Math.min(1, dt * 4); } else if (seguir) { const p = posDe(liderS); camY += (p.y - 40 - camY) * Math.min(1, dt * 4); }
   dibujar(ahora / 1000, marcha);
-  acum += dt; if (acum > .25) { acum = 0; $("h-oro").textContent = fmt(oro); $("h-piso").textContent = pisoDe(liderS); $("h-rec").textContent = maxPiso; if (!$("tienda").hidden) pintarTienda(); }
+  acum += dt; if (acum > .25) { acum = 0; $("h-oro").textContent = fmt(oro); $("h-piso").textContent = pisoDe(liderS); $("h-rec").textContent = maxPiso; if (pagAbierta) pintarPag(); }
   tg += dt; if (tg > 5) { tg = 0; guardar(); }
   requestAnimationFrame(bucle);
 }
 addEventListener("pagehide", guardar); document.addEventListener("visibilitychange", () => { if (document.hidden) guardar(); });
 ajustar(); revivir(Math.max(1, maxPiso - 3)); requestAnimationFrame(bucle);
-window.__torre = { paso: pasoMundo, get s() { return { oro, maxPiso, grupo: grupo.length, helpers: helpers.length, piso: pisoDe(liderS), niv }; }, comprar(id) { const M = MEJORAS.find(x => x.id === id), c = coste(M); if (oro >= c && !(M.max !== undefined && lv(id) >= M.max)) { oro -= c; niv[id] = lv(id) + 1; if (id === "fil" && grupo.length) grupo.push(nuevoAv()); return true; } return false; }, MEJORAS, coste, lv };
-if (!maxPiso || maxPiso <= 1) PantallaJuego.mostrar({ titulo: "Torre de exploradores", texto: ["Tu fila de exploradores sube la torre piso a piso y lucha sola contra los monstruos que encuentra.", "Gana oro y compra mejoras. Si el grupo cae, revive unos pisos más abajo. Los exploradores de apoyo salen solos desde el piso 1.", "Arrastra la pantalla para mirar otros pisos; «Seguir al grupo» vuelve a centrar la cámara. Llega al piso 100."], boton: "Jugar" });
+window.__torre = { paso: pasoMundo, get s() { return { oro, maxPiso, grupo: grupo.length, helpers: helpers.length, piso: pisoDe(liderS), niv, comp: cs.map(c => c.own ? [c.ata, c.vid, c.fre] : null) }; },
+  opciones() { const o = []; for (const M of MEJ_AV) if (!(M.max !== undefined && lv(M.id) >= M.max)) o.push({ c: costeAv(M), f: () => { niv[M.id] = lv(M.id) + 1; if (M.id === "fil" && grupo.length) grupo.push(nuevoAv()); } });
+    const sig = cs.findIndex(x => !x.own); if (sig >= 0) o.push({ c: cCompra(sig), f: () => { cs[sig].own = true; tmrC[sig] = 1; } });
+    cs.forEach((d, i) => { if (d.own) for (const M of MEJ_CO) if (!(M.max !== undefined && d[M.id] >= M.max)) o.push({ c: cCoste(i, M), f: () => { d[M.id]++; } }); });
+    ASPECTOS.forEach((A, i) => { if (!aspOwn[i]) o.push({ c: A.c, f: () => { aspOwn[i] = true; } }); }); return o; },
+  comprarBarato() { const o = this.opciones().sort((a, b) => a.c - b.c)[0]; if (o && oro >= o.c) { oro -= o.c; o.f(); return true; } return false; } };
+if (!maxPiso || maxPiso <= 1) PantallaJuego.mostrar({ titulo: "Torre de exploradores", texto: ["Tu fila de aventureros sube la torre piso a piso y lucha sola contra los monstruos que encuentra.", "Gana oro y compra mejoras en «Mejoras». Los compañeros que compres salen solos desde el piso 1 y suben luchando. Si el grupo cae, revive unos pisos más abajo.", "Arrastra la pantalla para mirar otros pisos; «Seguir al grupo» vuelve a centrar la cámara. Llega al piso 100."], boton: "Jugar" });
 </script>
 </body>
 </html>
