@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mi perrita (prototipo)</title>
+<style>
+  * { box-sizing:border-box; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:#2a1f26; color:#6b4a3a; font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; overflow:hidden; }
+  #caja { position:relative; margin:4px auto 0; overflow:hidden; border-radius:10px; box-shadow:0 8px 30px rgba(0,0,0,.5), 0 0 0 3px #f4b6c4; background:#f6dfe0; touch-action:none; }
+  #escena { position:absolute; left:0; top:0; width:1672px; height:941px; transform-origin:0 0; }
+  canvas { display:block; touch-action:none; }
+  #hab { position:absolute; left:0; top:0; width:1672px; height:941px; }
+  button { font:inherit; cursor:pointer; }
+
+  /* monedero */
+  .moneda { display:inline-block; width:1.15em; height:1.15em; vertical-align:-.2em; background:center/contain no-repeat; }
+  #bolsa { position:absolute; left:26px; top:22px; display:flex; align-items:center; gap:12px; background:#fff6f0; border:5px solid #f0a5b8; border-radius:40px; padding:6px 26px 6px 18px; font-size:44px; font-weight:800; color:#7a4a3a; box-shadow:0 5px 0 #d98aa0; }
+  #bolsa .moneda { width:52px; height:52px; }
+
+  /* cajonera */
+  .cajon { position:absolute; left:1385px; width:235px; height:80px; border:0; background:transparent; border-radius:8px; padding:0; }
+  .cajon:hover, .cajon:focus-visible { background:rgba(255,255,255,.3); outline:4px solid #f59cb0; }
+  .cajon .chip { position:absolute; right:250px; top:10px; white-space:nowrap; background:#fff6f0; border:4px solid #ec94aa; color:#8a4a5a; font-weight:800; font-size:34px; padding:4px 22px; border-radius:30px; box-shadow:0 4px 0 #d98aa0; transition:transform .12s; }
+  .cajon .chip::after { content:""; position:absolute; right:-17px; top:50%; margin-top:-11px; border:11px solid transparent; border-left:15px solid #ec94aa; border-right:0; }
+  .cajon:hover .chip, .cajon:focus-visible .chip { transform:scale(1.08); }
+
+  /* pantallas */
+  .pantalla { position:absolute; inset:0; display:none; }
+  .pantalla.ver { display:block; }
+  .fondo-pastel { background:linear-gradient(160deg,#fbd7e3 0%,#f6e3ee 38%,#cfe6f6 100%); }
+  .titulo { position:absolute; left:0; right:0; top:26px; text-align:center; font-size:64px; font-weight:900; color:#8a4a5a; letter-spacing:.02em; }
+  .btn { background:#ff7da0; color:#fff; border:0; border-radius:60px; padding:14px 46px; font-size:42px; font-weight:800; box-shadow:0 8px 0 #d94f78; text-shadow:0 2px 0 rgba(0,0,0,.15); }
+  .btn:active { transform:translateY(5px); box-shadow:0 3px 0 #d94f78; }
+  .btn.sec { background:#fff6f0; color:#8a4a5a; box-shadow:0 8px 0 #e3b4c0; text-shadow:none; border:4px solid #f0a5b8; padding:10px 40px; }
+  .btn:disabled { background:#cfc4c8; box-shadow:0 6px 0 #a89ca1; cursor:default; }
+  .btn.peq { font-size:32px; padding:8px 30px; box-shadow:0 6px 0 #d94f78; }
+  .btn.sec.peq { padding:6px 24px; }
+  .atras { position:absolute; left:26px; top:22px; }
+
+  /* tienda */
+  #t-vista { position:absolute; left:40px; top:130px; width:640px; height:360px; border-radius:20px; border:6px solid #fff6f0; box-shadow:0 8px 24px rgba(120,60,80,.25); background:#fff; }
+  #t-vista canvas { width:100%; height:100%; border-radius:14px; }
+  #t-bolsa { position:absolute; left:40px; top:520px; width:640px; text-align:center; font-size:46px; font-weight:800; color:#7a4a3a; }
+  #t-bolsa .moneda { width:54px; height:54px; }
+  #t-meta { position:absolute; left:40px; top:610px; width:640px; font-size:30px; text-align:center; color:#8a5a4a; line-height:1.3; }
+  .barra { height:26px; border-radius:20px; background:#fff6f0; border:4px solid #f0a5b8; overflow:hidden; margin:10px auto 0; width:100%; }
+  .barra i { display:block; height:100%; background:linear-gradient(90deg,#ff9bb5,#ff7da0); border-radius:20px; transition:width .5s; }
+  #t-tabs { position:absolute; left:720px; top:120px; width:920px; display:flex; flex-wrap:wrap; gap:10px; }
+  #t-tabs button { background:#fff6f0; border:4px solid #f0a5b8; color:#8a4a5a; border-radius:30px; font-size:30px; font-weight:800; padding:4px 22px; }
+  #t-tabs button.on { background:#ff7da0; border-color:#d94f78; color:#fff; }
+  #t-grid { position:absolute; left:720px; top:240px; width:920px; display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  .it { background:#fff6f0; border:5px solid #f0c0cd; border-radius:26px; padding:10px 14px 14px; text-align:center; position:relative; height:322px; display:flex; flex-direction:column; align-items:center; }
+  .it.puesto { border-color:#7fcfae; background:#f1fff8; }
+  .it .foto { width:100%; height:134px; display:flex; align-items:center; justify-content:center; }
+  .it .foto img { max-width:260px; max-height:130px; }
+  .it .nom { font-size:27px; font-weight:800; line-height:1.1; height:60px; display:flex; align-items:center; }
+  .it .pre { font-size:34px; font-weight:800; color:#a8641c; margin:2px 0 8px; }
+  .it .pre .moneda { width:36px; height:36px; }
+  .it .meta { position:absolute; right:10px; top:6px; border:0; background:none; font-size:44px; color:#e5a24a; padding:0 6px; }
+  .it .acc { display:flex; gap:8px; }
+  #t-aviso { position:absolute; left:720px; top:880px; width:920px; text-align:center; font-size:30px; color:#8a4a5a; font-weight:700; height:40px; }
+
+  /* menú de minijuegos */
+  #m-lista { position:absolute; left:90px; right:90px; top:170px; display:grid; grid-template-columns:repeat(3,1fr); gap:34px; }
+  .mj { background:#fff6f0; border:6px solid #f0a5b8; border-radius:30px; padding:20px 18px 24px; text-align:center; height:340px; display:flex; flex-direction:column; align-items:center; }
+  .mj.no { opacity:.55; filter:grayscale(.5); }
+  .mj .ico { height:150px; display:flex; align-items:center; justify-content:center; }
+  .mj h3 { margin:6px 0 4px; font-size:42px; color:#8a4a5a; }
+  .mj p { margin:0 0 12px; font-size:26px; line-height:1.2; flex:1; }
+
+  /* minijuego */
+  #mj { position:absolute; left:0; top:0; width:1672px; height:941px; }
+  #j-botones { position:absolute; left:26px; top:22px; display:flex; gap:14px; }
+
+  /* fin de partida */
+  #fin { background:rgba(80,40,60,.45); }
+  #f-caja { position:absolute; left:386px; top:130px; width:900px; padding:34px 50px 44px; background:#fff6f0; border:8px solid #f0a5b8; border-radius:44px; text-align:center; box-shadow:0 12px 0 #d98aa0; }
+  #f-tit { font-size:88px; font-weight:900; color:#8a4a5a; line-height:1; }
+  #f-sub { font-size:34px; margin-top:8px; color:#8a6a5a; }
+  #f-gan { margin:26px 0 8px; font-size:78px; font-weight:900; color:#d9892a; }
+  #f-gan .moneda { width:84px; height:84px; }
+  #f-tot { font-size:34px; color:#7a4a3a; margin-bottom:12px; }
+  #f-meta { margin:14px 0 10px; font-size:31px; color:#8a5a4a; min-height:100px; }
+  #f-btns { display:flex; gap:28px; justify-content:center; margin-top:24px; }
+  #toast { position:absolute; left:50%; top:80px; transform:translateX(-50%); background:#fff6f0; border:5px solid #7fcfae; border-radius:40px; padding:10px 34px; font-size:38px; font-weight:800; color:#3d7d63; display:none; z-index:50; }
+</style>
+<link rel="stylesheet" href="../../marco-juego.css">
+</head>
+<body>
+<nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
+<div class="marco-hueco" aria-hidden="true"></div>
+<div id="caja"><div id="escena">
+  <canvas id="hab" width="1672" height="941" aria-label="Habitación de la perrita"></canvas>
+  <div id="bolsa"><i class="moneda"></i><span id="n-mon">0</span></div>
+  <button class="cajon" id="c-tienda"  style="top:242px"><span class="chip">Tienda</span></button>
+  <button class="cajon" id="c-juegos"  style="top:333px"><span class="chip">Minijuegos</span></button>
+  <button class="cajon" id="c-ropero"  style="top:423px"><span class="chip">Mis cosas</span></button>
+  <button class="cajon" id="c-foto"    style="top:515px"><span class="chip">Foto</span></button>
+
+  <!-- TIENDA / MIS COSAS -->
+  <div id="tienda" class="pantalla fondo-pastel">
+    <div class="titulo" id="t-titulo">Tienda</div>
+    <button class="btn sec peq atras" id="t-volver">← Habitación</button>
+    <div id="t-vista"><canvas id="t-lienzo" width="1672" height="941"></canvas></div>
+    <div id="t-bolsa"><i class="moneda"></i> <span id="t-mon">0</span></div>
+    <div id="t-meta"></div>
+    <div id="t-tabs"></div>
+    <div id="t-grid"></div>
+    <div id="t-aviso"></div>
+  </div>
+
+  <!-- MENÚ DE MINIJUEGOS -->
+  <div id="menu" class="pantalla fondo-pastel">
+    <div class="titulo">Minijuegos</div>
+    <button class="btn sec peq atras" id="m-volver">← Habitación</button>
+    <div id="m-lista"></div>
+  </div>
+
+  <!-- MINIJUEGO -->
+  <div id="juego" class="pantalla fondo-pastel">
+    <canvas id="mj" width="1672" height="941"></canvas>
+    <div id="j-botones"><button class="btn sec peq" id="j-salir">← Habitación</button><button class="btn sec peq" id="j-extra"></button></div>
+  </div>
+
+  <!-- FIN DE PARTIDA -->
+  <div id="fin" class="pantalla">
+    <div id="f-caja">
+      <div id="f-tit"></div><div id="f-sub"></div>
+      <div id="f-gan"></div>
+      <div id="f-tot"></div>
+      <div id="f-meta"></div>
+      <div id="f-btns"></div>
+    </div>
+  </div>
+  <div id="toast"></div>
+</div></div>
+
+<script>
+"use strict";
+// ======================= BÁSICOS =======================
+const AN = 1672, AL = 941;
+const $ = id => document.getElementById(id);
+const RUTA = "../../img/perrita/";
+const COIN = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><radialGradient id="g" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff2b0"/><stop offset=".6" stop-color="#f7c948"/><stop offset="1" stop-color="#dc9b22"/></radialGradient></defs><circle cx="32" cy="32" r="29" fill="url(#g)" stroke="#c98a14" stroke-width="3"/><circle cx="32" cy="32" r="23" fill="none" stroke="#fff3b8" stroke-width="2" opacity=".85"/><g fill="#c98a14"><ellipse cx="32" cy="40" rx="9.5" ry="7.5"/><circle cx="20" cy="31" r="4"/><circle cx="27.5" cy="23" r="4"/><circle cx="36.5" cy="23" r="4"/><circle cx="44" cy="31" r="4"/></g></svg>');
+document.head.appendChild(Object.assign(document.createElement("style"), { textContent: ".moneda{background-image:url(\"" + COIN + "\")}" }));
+
+// ======================= CATÁLOGO =======================
+// Muebles: tres huecos fijos de la habitación; cada uno admite varias versiones.
+const COLOC = { alfombra: { x: 840, yb: 932, w: 580 }, cama: { x: 295, yb: 772, w: 410 }, comedero: { x: 1130, yb: 800, w: 300 } };
+// Ropa: medidas en coordenadas de la imagen de la perrita (443×576): w = ancho, x = centro, y = borde superior, yb = borde inferior.
+const CAT = [
+  { id: "b-cama-a", slot: "cama", n: "Camita rosa", p: 0 },
+  { id: "b-cama-b", slot: "cama", n: "Camita azul", p: 25 },
+  { id: "e-cama-a", slot: "cama", n: "Camita de corazones con lazo", p: 70, k: 1.0 },
+  { id: "e-cama-b", slot: "cama", n: "Camita redonda de pana", p: 70, k: 1.0 },
+  { id: "b-alf-a", slot: "alfombra", n: "Alfombra rosa", p: 0 },
+  { id: "b-alf-b", slot: "alfombra", n: "Alfombra gris", p: 25 },
+  { id: "e-alf-a", slot: "alfombra", n: "Alfombra con forma de huella", p: 60, k: .8 },
+  { id: "e-alf-b", slot: "alfombra", n: "Alfombra de cuadros y huesito", p: 60, k: 1.0 },
+  { id: "b-com-a", slot: "comedero", n: "Comedero rosa", p: 0 },
+  { id: "b-com-b", slot: "comedero", n: "Comedero azul", p: 25 },
+  { id: "e-com-a", slot: "comedero", n: "Comedero sobre bandeja de madera", p: 55, k: 1.0 },
+  { id: "e-com-b", slot: "comedero", n: "Comedero con huesito", p: 55, k: 1.0 },
+
+  { id: "collar-rosa", slot: "collar", n: "Collar rosa", p: 15, c: { w: 165, x: 268, y: 234 } },
+  { id: "collar-azul", slot: "collar", n: "Collar azul", p: 15, c: { w: 165, x: 268, y: 234 } },
+  { id: "collar-flores", slot: "collar", n: "Collar de flores", p: 25, c: { w: 168, x: 268, y: 234 } },
+  { id: "collar-lazo", slot: "collar", n: "Collar con lazo", p: 30, c: { w: 178, x: 268, y: 232 } },
+  { id: "panuelo-rosa", slot: "panuelo", n: "Pañuelo rosa", p: 20, c: { w: 215, x: 266, y: 248 } },
+  { id: "panuelo-azul", slot: "panuelo", n: "Pañuelo azul", p: 20, c: { w: 215, x: 266, y: 248 } },
+  { id: "panuelo-corazones", slot: "panuelo", n: "Pañuelo de corazones", p: 25, c: { w: 215, x: 266, y: 248 } },
+  { id: "panuelo-estrellas", slot: "panuelo", n: "Pañuelo de estrellas", p: 25, c: { w: 215, x: 266, y: 248 } },
+  { id: "gorro-rosa", slot: "gorro", n: "Gorro rosa", p: 25, c: { w: 200, x: 276, yb: 84 } },
+  { id: "gorro-crema", slot: "gorro", n: "Gorro crema", p: 25, c: { w: 200, x: 276, yb: 84 } },
+  { id: "gorro-azul", slot: "gorro", n: "Gorro azul", p: 25, c: { w: 200, x: 276, yb: 84 } },
+  { id: "boina-rosa", slot: "gorro", n: "Boina rosa", p: 35, c: { w: 215, x: 280, yb: 70 } },
+  { id: "jersey-rosa", slot: "jersey", n: "Jersey rosa de punto", p: 35, c: { w: 245, x: 268, y: 238 } },
+  { id: "jersey-rayas", slot: "jersey", n: "Jersey de rayas", p: 40, c: { w: 245, x: 268, y: 238 } },
+  { id: "jersey-azul", slot: "jersey", n: "Jersey azul de flores", p: 40, c: { w: 245, x: 268, y: 238 } },
+  { id: "botas-rosa", slot: "botas", n: "Botitas rosas", p: 40, botas: true },
+  { id: "botas-azul", slot: "botas", n: "Botitas azules", p: 40, botas: true }
+];
+const ITEM = {}; CAT.forEach(i => { ITEM[i.id] = i; });
+const BOTAS_PUNTOS = [{ x: 232, yb: 574, i: 1 }, { x: 372, yb: 561, i: 2 }, { x: 82, yb: 546, i: 1 }];
+const TABS = [["cama", "Camitas"], ["alfombra", "Alfombras"], ["comedero", "Comederos"], ["collar", "Collares"], ["panuelo", "Pañuelos"], ["gorro", "Gorros"], ["jersey", "Jerseis"], ["botas", "Botitas"]];
+const ORDEN_ROPA = ["botas", "jersey", "panuelo", "collar", "gorro"];
+
+// ======================= ESTADO Y GUARDADO =======================
+const CLAVE = "perrita-v1";
+let S = { monedas: 30, tengo: { "b-cama-a": 1, "b-alf-a": 1, "b-com-a": 1 }, puesto: { cama: "b-cama-a", alfombra: "b-alf-a", comedero: "b-com-a", collar: null, panuelo: null, gorro: null, jersey: null, botas: null }, meta: null, nivelFlechas: 1, mejorLineas: 0 };
+try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g && g.tengo) S = Object.assign(S, g); } catch (e) { /* sin guardado */ }
+function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch (e) { /* nada */ } }
+function ponerMonedas(n) { S.monedas = Math.max(0, S.monedas + n); guardar(); $("n-mon").textContent = S.monedas; $("t-mon").textContent = S.monedas; }
+
+// ======================= IMÁGENES =======================
+const IM = {}; let faltan = 0, listo = false;
+function cargar(clave, ruta) { faltan++; const i = new Image(); i.onload = () => { faltan--; }; i.onerror = () => { faltan--; console.warn("no cargó", ruta); }; i.src = RUTA + ruta; IM[clave] = i; }
+cargar("hab", "habitacion.webp"); cargar("perrita", "perrita.webp");
+CAT.forEach(i => { if (i.botas) { cargar(i.id + "-1", i.id + "-1.webp"); cargar(i.id + "-2", i.id + "-2.webp"); } else cargar(i.id, i.id + ".webp"); });
+
+// ======================= DIBUJO DE LA HABITACIÓN =======================
+function sprite(g, img, ox, oy, s, w, cx, y, yb) {
+  const h = img.height * w / img.width, top = (yb !== undefined) ? yb - h : y;
+  g.drawImage(img, ox + (cx - w / 2) * s, oy + top * s, w * s, h * s);
+}
+function dibujarPerrita(g, ox, oy, s) {
+  g.drawImage(IM.perrita, ox, oy, IM.perrita.width * s, IM.perrita.height * s);
+  for (const slot of ORDEN_ROPA) {
+    const id = S.puesto[slot]; if (!id) continue; const it = ITEM[id];
+    if (it.botas) { BOTAS_PUNTOS.forEach(b => sprite(g, IM[id + "-" + b.i], ox, oy, s, 70, b.x, 0, b.yb)); continue; }
+    sprite(g, IM[id], ox, oy, s, it.c.w, it.c.x, it.c.y, it.c.yb);
+  }
+}
+const DOG_S = 0.68;
+function dibujarFoto(g) {
+  // el marco apoyado sobre la cajonera muestra una «foto» de la perrita
+  const x = 1410, y = 68, w = 158, h = 94;
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, "#fde7ee"); gr.addColorStop(1, "#f6d4c4"); g.fillStyle = gr; g.fillRect(x, y, w, h);
+  const s = 0.255; dibujarPerrita(g, x + w / 2 - 275 * s, y + 6 - (-48) * s, s);
+  const br = g.createLinearGradient(x, y, x + w, y + h); br.addColorStop(0, "rgba(255,255,255,.35)"); br.addColorStop(.4, "rgba(255,255,255,0)"); g.fillStyle = br; g.fillRect(x, y, w, h);
+  g.restore();
+}
+function dibujarHabitacion(g, foto) {
+  g.drawImage(IM.hab, 0, 0);
+  for (const slot of ["alfombra", "cama", "comedero"]) {
+    const id = S.puesto[slot], it = ITEM[id], c = COLOC[slot], img = IM[id];
+    const w = c.w * (it.k || 1), h = img.height * w / img.width;
+    g.drawImage(img, c.x - w / 2, c.yb - h, w, h);
+  }
+  const ox = 840 - IM.perrita.width * DOG_S / 2, oy = 888 - IM.perrita.height * DOG_S;
+  // sombra suave bajo la perrita
+  g.save(); g.fillStyle = "rgba(90,50,40,.20)"; g.beginPath(); g.ellipse(840, 884, 150, 22, 0, 0, 7); g.fill(); g.restore();
+  dibujarPerrita(g, ox, oy, DOG_S);
+  if (foto !== false) dibujarFoto(g);
+}
+const hab = $("hab"), gh = hab.getContext("2d");
+function repintar() { if (!listo) return; dibujarHabitacion(gh); if ($("tienda").classList.contains("ver")) dibujarVistaTienda(); }
+
+// ======================= PANTALLAS =======================
+function ver(id) { ["tienda", "menu", "juego", "fin"].forEach(p => $(p).classList.toggle("ver", p === id)); }
+function aviso(texto) { const t = $("toast"); t.textContent = texto; t.style.display = "block"; clearTimeout(aviso.h); aviso.h = setTimeout(() => { t.style.display = "none"; }, 1800); }
+function irHabitacion() { cerrarJuego(); ver(null); repintar(); }
+
+// ======================= TIENDA =======================
+let tModo = "tienda", tTab = "cama";
+function abrirTienda(modo) {
+  tModo = modo; $("t-titulo").textContent = modo === "tienda" ? "Tienda" : "Mis cosas";
+  if (!TABS.some(t => t[0] === tTab)) tTab = "cama";
+  ver("tienda"); montarTabs(); montarTienda(); dibujarVistaTienda();
+}
+function montarTabs() {
+  const c = $("t-tabs"); c.innerHTML = "";
+  TABS.forEach(([k, n]) => { const b = document.createElement("button"); b.textContent = n; if (k === tTab) b.className = "on"; b.onclick = () => { tTab = k; montarTabs(); montarTienda(); }; c.appendChild(b); });
+}
+function montarTienda() {
+  const g = $("t-grid"); g.innerHTML = "";
+  $("t-mon").textContent = S.monedas;
+  const lista = CAT.filter(i => i.slot === tTab && (tModo === "tienda" || S.tengo[i.id]));
+  if (!lista.length) { g.innerHTML = '<div style="grid-column:1/3;font-size:34px;text-align:center;padding-top:80px;color:#8a5a4a">Aquí aún no tienes nada.<br>¡Compra algo en la tienda!</div>'; }
+  lista.forEach(it => {
+    const tengo = !!S.tengo[it.id], puesto = S.puesto[it.slot] === it.id;
+    const d = document.createElement("div"); d.className = "it" + (puesto ? " puesto" : "");
+    const ruta = it.botas ? it.id + "-1" : it.id;
+    d.innerHTML = '<div class="foto"><img src="' + RUTA + (it.botas ? it.id + "-1" : it.id) + '.webp" alt=""></div><div class="nom"></div><div class="pre"></div><div class="acc"></div>';
+    d.querySelector(".nom").textContent = it.n;
+    d.querySelector(".pre").innerHTML = tengo ? '<span style="color:#3d7d63">' + (puesto ? "¡Puesto!" : "Es tuyo") + "</span>" : '<i class="moneda"></i> ' + (it.p || "Gratis");
+    const acc = d.querySelector(".acc");
+    if (!tengo) {
+      const b = document.createElement("button"); b.className = "btn peq"; b.textContent = "Comprar"; b.disabled = S.monedas < it.p;
+      b.onclick = () => comprar(it); acc.appendChild(b);
+      const m = document.createElement("button"); m.className = "meta"; m.textContent = S.meta === it.id ? "★" : "☆"; m.title = "Marcar como objetivo";
+      m.onclick = () => { S.meta = (S.meta === it.id) ? null : it.id; guardar(); montarTienda(); }; d.appendChild(m);
+    } else {
+      const esRopa = !!ORDEN_ROPA.includes(it.slot);
+      const b = document.createElement("button"); b.className = "btn peq" + (puesto ? " sec" : "");
+      b.textContent = puesto ? (esRopa ? "Quitar" : "En uso") : "Poner"; b.disabled = puesto && !esRopa;
+      b.onclick = () => { S.puesto[it.slot] = (puesto && esRopa) ? null : it.id; guardar(); montarTienda(); repintar(); };
+      acc.appendChild(b);
+    }
+    g.appendChild(d);
+  });
+  const meta = S.meta && !S.tengo[S.meta] ? ITEM[S.meta] : null;
+  $("t-meta").innerHTML = meta ? "Tu objetivo: <b>" + meta.n + "</b><div class='barra'><i style='width:" + Math.min(100, S.monedas / meta.p * 100) + "%'></i></div>" + (S.monedas >= meta.p ? "¡Ya puedes comprarlo!" : "Te faltan " + (meta.p - S.monedas) + " monedas") : "Pulsa la ☆ de un objeto para marcarlo como objetivo.";
+}
+function comprar(it) {
+  if (S.monedas < it.p || S.tengo[it.id]) return;
+  ponerMonedas(-it.p); S.tengo[it.id] = 1; S.puesto[it.slot] = it.id; if (S.meta === it.id) S.meta = null; guardar();
+  montarTienda(); repintar(); aviso("¡Comprado! " + it.n);
+}
+function dibujarVistaTienda() { const c = $("t-lienzo").getContext("2d"); dibujarHabitacion(c); }
+
+// ======================= FOTO =======================
+function sacarFoto() {
+  const c = document.createElement("canvas"); c.width = AN; c.height = AL; dibujarHabitacion(c.getContext("2d"));
+  c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "mi-perrita.png"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); aviso("¡Foto guardada!"); }, "image/png");
+}
+
+// ======================= PANTALLA FINAL COMÚN =======================
+function finJuego(o) {
+  $("f-tit").textContent = o.titulo; $("f-sub").textContent = o.sub || "";
+  $("f-gan").innerHTML = o.ganadas > 0 ? 'Monedas +' + o.ganadas + ' <i class="moneda"></i>' : "Sin monedas esta vez";
+  if (o.ganadas > 0) ponerMonedas(o.ganadas);
+  $("f-tot").innerHTML = 'Ahora tienes <b>' + S.monedas + '</b> <i class="moneda" style="width:1em;height:1em"></i>';
+  const meta = S.meta && !S.tengo[S.meta] ? ITEM[S.meta] : null;
+  $("f-meta").innerHTML = meta ? "Objetivo: <b>" + meta.n + "</b> (" + meta.p + ")<div class='barra'><i style='width:" + Math.min(100, S.monedas / meta.p * 100) + "%'></i></div>" + (S.monedas >= meta.p ? "<b style='color:#3d7d63'>¡Ya puedes comprarlo!</b>" : "Te faltan " + (meta.p - S.monedas)) : "Marca un objetivo en la tienda con la ☆ para ver cuánto te falta.";
+  const bt = $("f-btns"); bt.innerHTML = "";
+  o.botones.forEach(([t, f, sec]) => { const b = document.createElement("button"); b.className = "btn" + (sec ? " sec" : ""); b.textContent = t; b.onclick = f; bt.appendChild(b); });
+  $("fin").classList.add("ver");
+}
+function cerrarFin() { $("fin").classList.remove("ver"); }
+
+// ======================= MENÚ DE MINIJUEGOS =======================
+const MJS = [
+  { id: "flechas", n: "Flechas", d: "Toca las fichas para sacarlas del tablero sin que se estorben.", ok: true, ico: '<svg width="140" height="140" viewBox="-70 -70 140 140"><path d="M0-62 54-31 54 31 0 62-54 31-54-31Z" fill="#f08a9b" stroke="#c9607a" stroke-width="5" stroke-linejoin="round"/><path d="M-26 0H22M4-20 24 0 4 20" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+  { id: "lineas", n: "Hexa-líneas", d: "Arrastra piezas al tablero y completa líneas para borrarlas.", ok: true, ico: '<svg width="170" height="140" viewBox="0 0 170 140"><g stroke="#fff" stroke-width="4" stroke-linejoin="round"><path d="M40 20 58 30 58 50 40 60 22 50 22 30Z" fill="#6fb6e8"/><path d="M72 20 90 30 90 50 72 60 54 50 54 30Z" transform="translate(18 20)" fill="#6cc4a1"/><path d="M40 20 58 30 58 50 40 60 22 50 22 30Z" transform="translate(70 0)" fill="#f2c14e"/><path d="M40 20 58 30 58 50 40 60 22 50 22 30Z" transform="translate(52 52)" fill="#a98be0"/></g></svg>' },
+  { id: "memoria", n: "Memoria", d: "Próximamente.", ok: false, ico: '<div style="font-size:90px">🐾</div>' },
+  { id: "bloques", n: "Bloques", d: "Próximamente.", ok: false, ico: '<div style="font-size:90px">🧩</div>' },
+  { id: "gominolas", n: "Gominolas", d: "Próximamente.", ok: false, ico: '<div style="font-size:90px">🍬</div>' }
+];
+function abrirMenu() {
+  const l = $("m-lista"); l.innerHTML = "";
+  MJS.forEach(m => {
+    const d = document.createElement("div"); d.className = "mj" + (m.ok ? "" : " no");
+    d.innerHTML = '<div class="ico">' + m.ico + "</div><h3></h3><p></p>"; d.querySelector("h3").textContent = m.n; d.querySelector("p").textContent = m.d;
+    if (m.ok) { const b = document.createElement("button"); b.className = "btn peq"; b.textContent = "Jugar"; b.onclick = () => empezar(m.id); d.appendChild(b); }
+    l.appendChild(d);
+  });
+  ver("menu");
+}
+
+// ======================= MOTOR DE MINIJUEGOS =======================
+const mj = $("mj"), gm = mj.getContext("2d");
+let J = null;   // juego activo: { dibujar(g,dt), down(x,y), move(x,y), up(x,y), salir() }
+const FUENTE = '"Trebuchet MS","Segoe UI",system-ui,sans-serif';
+function posPuntero(e) { const r = mj.getBoundingClientRect(); return [(e.clientX - r.left) * AN / r.width, (e.clientY - r.top) * AL / r.height]; }
+mj.addEventListener("pointerdown", e => { if (!J) return; e.preventDefault(); try { mj.setPointerCapture(e.pointerId); } catch (x) { /* nada */ } const p = posPuntero(e); J.down && J.down(p[0], p[1]); });
+mj.addEventListener("pointermove", e => { if (!J) return; const p = posPuntero(e); J.move && J.move(p[0], p[1]); });
+mj.addEventListener("pointerup", e => { if (!J) return; const p = posPuntero(e); J.up && J.up(p[0], p[1]); });
+mj.addEventListener("pointercancel", e => { if (!J) return; J.up && J.up(-999, -999); });
+function empezar(id) { cerrarFin(); ver("juego"); if (id === "flechas") jugarFlechas(); else jugarLineas(); }
+function cerrarJuego() { cerrarFin(); if (J && J.salir) J.salir(); J = null; }
+$("j-salir").onclick = irHabitacion;
+
+function fondoJuego(g) {
+  const gr = g.createLinearGradient(0, 0, AN, AL); gr.addColorStop(0, "#fbd7e3"); gr.addColorStop(.45, "#f6e3ee"); gr.addColorStop(1, "#cfe6f6"); g.fillStyle = gr; g.fillRect(0, 0, AN, AL);
+  g.fillStyle = "rgba(255,255,255,.35)"; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc((i * 211 + 90) % AN, (i * 137 + 60) % AL, 60 + (i % 3) * 30, 0, 7); g.fill(); }
+}
+function texto(g, t, x, y, tam, col, al) { g.font = "800 " + tam + "px " + FUENTE; g.textAlign = al || "left"; g.textBaseline = "middle"; g.fillStyle = col || "#8a4a5a"; g.fillText(t, x, y); }
+function pastilla(g, x, y, w, h, col) { g.fillStyle = col || "#fff6f0"; g.strokeStyle = "#f0a5b8"; g.lineWidth = 5; g.beginPath(); g.roundRect(x, y, w, h, h / 2); g.fill(); g.stroke(); }
+
+// ------- hexágonos (casillas con vértice hacia arriba) -------
+const R3 = Math.sqrt(3);
+function axPix(q, r, S) { return [S * R3 * (q + r / 2), S * 1.5 * r]; }
+function pixAx(x, y, S) {
+  const q = (R3 / 3 * x - y / 3) / S, r = (2 / 3 * y) / S; let cx = q, cz = r, cy = -q - r;
+  let rx = Math.round(cx), ry = Math.round(cy), rz = Math.round(cz); const dx = Math.abs(rx - cx), dy = Math.abs(ry - cy), dz = Math.abs(rz - cz);
+  if (dx > dy && dx > dz) rx = -ry - rz; else if (dy > dz) ry = -rx - rz; else rz = -rx - ry; return [rx, rz];
+}
+function trazoHex(g, x, y, S) { g.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); const px = x + S * Math.cos(a), py = y + S * Math.sin(a); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); }
+function hexBonito(g, x, y, S, col, claro, oscuro) {
+  g.save(); g.lineJoin = "round";
+  trazoHex(g, x, y + S * .07, S * .93); g.fillStyle = oscuro; g.fill();
+  trazoHex(g, x, y - S * .03, S * .93); const gr = g.createLinearGradient(x, y - S, x, y + S); gr.addColorStop(0, claro); gr.addColorStop(1, col); g.fillStyle = gr; g.fill();
+  g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.55)"; trazoHex(g, x, y - S * .03, S * .83); g.stroke(); g.restore();
+}
+const PAL = [["#f08a9b", "#f8b4c0", "#c9607a"], ["#f4a259", "#f9c78e", "#c97a2e"], ["#6cc4a1", "#a3e0c8", "#3f9a78"], ["#6fb6e8", "#a8d5f4", "#4388b8"], ["#a98be0", "#cdb8f2", "#7a5cb8"], ["#f2c14e", "#f8dd8e", "#c49a22"], ["#e87fb4", "#f4aed0", "#b9568a"]];
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// ======================= MINIJUEGO 1: FLECHAS =======================
+const DIRS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];          // E, SE, SO, O, NO, NE (en pantalla, y hacia abajo)
+const DIR_ANG = [0, 60, 120, 180, 240, 300];
+function jugarFlechas() {
+  let niv = S.nivelFlechas, F = null, ganadas = 0, estado = "juega", reloj = 0, msg = null;
+  function crear(n) {
+    const rng = mulberry(n * 977 + 13);
+    const R = n <= 3 ? 2 : 3, S_ = R === 2 ? 92 : 72;
+    const nt = Math.min(R === 2 ? 5 + n * 1 : 9 + n, R === 2 ? 9 : 21);
+    const todas = []; for (let q = -R; q <= R; q++) for (let r = -R; r <= R; r++) if (Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) <= R) todas.push([q, r]);
+    const nh = n >= 3 ? Math.min(3, 1 + (n >> 3)) : 0;
+    let mejor = null, mejorPun = -1;
+    for (let intento = 0; intento < 4000 && (intento < 400 || !mejor); intento++) {
+      const bar = todas.slice().sort(() => rng() - .5);
+      const huecos = new Set(); let k = 0;
+      for (const c of bar) { if (k >= nh) break; if (Math.max(Math.abs(c[0]), Math.abs(c[1]), Math.abs(c[0] + c[1])) < R) { huecos.add(c[0] + "," + c[1]); k++; } }
+      const libres = todas.filter(c => !huecos.has(c[0] + "," + c[1])).sort(() => rng() - .5);
+      const fichas = libres.slice(0, nt).map(c => ({ q: c[0], r: c[1], d: Math.floor(rng() * 6), col: Math.floor(rng() * PAL.length), est: "quieta", t: 0, sacud: 0 }));
+      const celdas = new Set(libres.map(c => c[0] + "," + c[1]));
+      const mapa = new Map(); fichas.forEach((f, i) => mapa.set(f.q + "," + f.r, i));
+      // dependencias: cada ficha espera a las que tiene delante en su camino
+      const dep = fichas.map((f, i) => { const bl = []; let q = f.q + DIRS[f.d][0], r = f.r + DIRS[f.d][1]; while (celdas.has(q + "," + r)) { if (mapa.has(q + "," + r)) bl.push(mapa.get(q + "," + r)); q += DIRS[f.d][0]; r += DIRS[f.d][1]; } return bl; });
+      // ¿se puede resolver? (orden topológico)
+      const hecha = new Array(fichas.length).fill(false); let prog = true, cuenta = 0;
+      while (prog) { prog = false; fichas.forEach((f, i) => { if (!hecha[i] && dep[i].every(j => hecha[j])) { hecha[i] = true; cuenta++; prog = true; } }); }
+      if (cuenta < fichas.length) continue;
+      const bloq = dep.filter(d => d.length).length, cadena = dep.reduce((s, d) => s + d.length, 0);
+      const objetivo = Math.min(fichas.length - 1, Math.ceil(fichas.length * Math.min(.65, .3 + .03 * n)));
+      const pun = Math.min(bloq, objetivo) * 10 + Math.min(cadena, objetivo * 2);
+      if (pun > mejorPun) { mejorPun = pun; mejor = { R, S: S_, huecos, celdas, fichas }; }
+      if (bloq >= objetivo && cadena >= objetivo) { mejor = { R, S: S_, huecos, celdas, fichas }; break; }
+    }
+    mejor.mov = nt + (n <= 3 ? 3 : 2); mejor.total = nt; mejor.n = n; mejor.cx = 836; mejor.cy = 520;
+    return mejor;
+  }
+  function libre(f) { let q = f.q + DIRS[f.d][0], r = f.r + DIRS[f.d][1]; while (F.celdas.has(q + "," + r)) { if (F.fichas.some(o => o !== f && o.est === "quieta" && o.q === q && o.r === r)) return false; q += DIRS[f.d][0]; r += DIRS[f.d][1]; } return true; }
+  function pixel(f) { const p = axPix(f.q, f.r, F.S); return [F.cx + p[0], F.cy + p[1]]; }
+  function nuevo(n) { F = crear(n); estado = "juega"; msg = null; ganadas = 0; $("j-extra").textContent = "↻ Reiniciar nivel"; $("j-extra").style.display = ""; }
+  $("j-extra").onclick = () => { if (estado === "juega") nuevo(niv); };
+  nuevo(niv);
+  function terminarNivel(gano) {
+    estado = "fin";
+    if (gano) {
+      const sobra = Math.max(0, F.mov); const gan = 4 + Math.min(3, sobra); ganadas = gan; niv++; S.nivelFlechas = niv; guardar();
+      finJuego({ titulo: "¡Nivel " + (niv - 1) + " superado!", sub: sobra ? "Te sobraron " + sobra + " movimientos" : "", ganadas: gan, botones: [["Siguiente nivel", () => { cerrarFin(); nuevo(niv); }], ["Habitación", irHabitacion, true]] });
+    } else {
+      finJuego({ titulo: "Sin movimientos", sub: "Piensa antes de tocar: cada toque cuenta", ganadas: 0, botones: [["Reintentar", () => { cerrarFin(); nuevo(niv); }], ["Habitación", irHabitacion, true]] });
+    }
+  }
+  J = {
+    dbg() { return { F, estado, libre, pixel }; },
+    down(x, y) {
+      if (estado !== "juega") return;
+      let el = null, dm = 1e9; F.fichas.forEach(f => { if (f.est !== "quieta") return; const p = pixel(f), d = Math.hypot(p[0] - x, p[1] - y); if (d < F.S * .95 && d < dm) { dm = d; el = f; } });
+      if (!el) return;
+      if (libre(el)) { el.est = "sale"; el.t = 0; F.mov--; }
+      else { el.sacud = .45; el.rojo = .6; F.mov--; msg = { t: 1.0, x: pixel(el)[0], y: pixel(el)[1] - F.S }; }
+      if (F.fichas.every(f => f.est !== "quieta")) { estado = "casi"; setTimeout(() => { if (J && estado === "casi") terminarNivel(true); }, 650); }
+      else if (F.mov <= 0) { estado = "casi"; setTimeout(() => { if (J && estado === "casi") terminarNivel(false); }, 800); }
+    },
+    dibujar(g, dt) {
+      reloj += dt; fondoJuego(g);
+      pastilla(g, 650, 22, 372, 74); texto(g, "Nivel " + F.n, 700, 59, 44, "#8a4a5a");
+      pastilla(g, 1050, 22, 590, 74); g.fillStyle = "#ffffff"; texto(g, "Movimientos: " + Math.max(0, F.mov), 1086, 59, 44, F.mov <= 2 ? "#d9435f" : "#8a4a5a");
+      // tablero: casillas
+      F.celdas.forEach(k => { const [q, r] = k.split(",").map(Number); const p = axPix(q, r, F.S); trazoHex(g, F.cx + p[0], F.cy + p[1] + 5, F.S * .95); g.fillStyle = "rgba(190,130,150,.35)"; g.fill(); });
+      F.celdas.forEach(k => { const [q, r] = k.split(",").map(Number); const p = axPix(q, r, F.S); trazoHex(g, F.cx + p[0], F.cy + p[1], F.S * .95); g.fillStyle = "#fff6f0"; g.fill(); g.lineWidth = 3; g.strokeStyle = "#ecc3cf"; g.stroke(); g.fillStyle = "#e3b8c5"; g.beginPath(); g.arc(F.cx + p[0], F.cy + p[1], 5, 0, 7); g.fill(); });
+      // fichas
+      F.fichas.forEach(f => {
+        if (f.sacud > 0) f.sacud -= dt; if (f.rojo > 0) f.rojo -= dt;
+        let [x, y] = pixel(f); const pal = PAL[f.col];
+        const dv = DIRS[f.d], vx = F.S * R3 * (dv[0] + dv[1] / 2), vy = F.S * 1.5 * dv[1], vl = Math.hypot(vx, vy);
+        if (f.est === "sale") { f.t += dt; const dis = 2400 * f.t * f.t + 200 * f.t; x += vx / vl * dis; y += vy / vl * dis; if (f.t > .8) f.est = "fuera"; }
+        if (f.est === "fuera") return;
+        if (f.sacud > 0) x += Math.sin(f.sacud * 70) * 9 * (f.sacud / .45);
+        hexBonito(g, x, y, F.S, pal[0], pal[1], pal[2]);
+        g.save(); g.translate(x, y); g.rotate(DIR_ANG[f.d] * Math.PI / 180); g.strokeStyle = "#fff"; g.lineWidth = F.S * .17; g.lineCap = "round"; g.lineJoin = "round";
+        g.beginPath(); g.moveTo(-F.S * .42, 0); g.lineTo(F.S * .38, 0); g.moveTo(F.S * .08, -F.S * .32); g.lineTo(F.S * .4, 0); g.lineTo(F.S * .08, F.S * .32); g.stroke(); g.restore();
+        if (f.rojo > 0) { g.save(); g.globalAlpha = Math.min(1, f.rojo * 2); trazoHex(g, x, y, F.S * .98); g.lineWidth = 8; g.strokeStyle = "#e8384f"; g.stroke(); g.restore(); }
+      });
+      if (msg && msg.t > 0) { msg.t -= dt; g.save(); g.globalAlpha = Math.min(1, msg.t * 2.5); pastilla(g, msg.x - 110, msg.y - 78 - (1 - msg.t) * 20, 220, 56, "#fff"); texto(g, "¡Bloqueo!", msg.x, msg.y - 50 - (1 - msg.t) * 20, 34, "#d9435f", "center"); g.restore(); }
+      // monedero
+      pastilla(g, 26, 100, 270, 68); g.drawImage(coinImg, 40, 108, 52, 52); texto(g, String(S.monedas), 106, 135, 42, "#7a4a3a");
+    }
+  };
+}
+const coinImg = new Image(); coinImg.src = COIN;
+
+// ======================= MINIJUEGO 2: HEXA-LÍNEAS =======================
+const FORMAS = [
+  [[0, 0]], [[0, 0], [1, 0]], [[0, 0], [0, 1]], [[0, 0], [1, -1]],
+  [[0, 0], [1, 0], [2, 0]], [[0, 0], [0, 1], [0, 2]], [[0, 0], [1, -1], [2, -2]],
+  [[0, 0], [1, 0], [0, 1]], [[0, 0], [1, 0], [1, -1]],
+  [[0, 0], [1, 0], [1, 1]], [[0, 0], [0, 1], [1, 1]], [[0, 0], [1, -1], [1, 0]],
+  [[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [0, 1], [0, 2], [0, 3]], [[0, 0], [1, -1], [2, -2], [3, -3]],
+  [[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]], [[0, 0], [0, 1], [1, 0], [1, -1]],
+  [[0, 0], [1, 0], [2, 0], [1, 1]], [[0, 0], [0, 1], [0, 2], [1, 1]], [[0, 0], [1, 0], [2, 0], [2, 1]],
+  [[0, 0], [1, 0], [0, 1], [-1, 1], [-1, 2]]
+];
+const PESOS = [1, 3, 3, 3, 4, 4, 4, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1];
+function jugarLineas() {
+  const R = 4, SB = 54, CX = 560, CY = 520, ST = 38, BAND = [[1330, 250], [1330, 520], [1330, 790]];
+  let celdas, bandeja, arrastre = null, puntos, estado, flashes = [], reloj = 0, ganadasCoins = 0, cobrado = false, subidas = [];
+  const clave = (q, r) => q + "," + r;
+  function nuevo() {
+    celdas = new Map(); for (let q = -R; q <= R; q++) for (let r = -R; r <= R; r++) if (Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) <= R) celdas.set(clave(q, r), 0);
+    puntos = 0; estado = "juega"; flashes = []; arrastre = null; cobrado = false; ganadasCoins = 0; subidas = []; repartir();
+    $("j-extra").textContent = "Terminar"; $("j-extra").style.display = "";
+  }
+  function cabeAlgunaVez(f) { for (const k of celdas.keys()) { const [q, r] = k.split(",").map(Number); if (cabe(f, q, r)) return true; } return false; }
+  function cabe(f, q, r) { return f.every(o => celdas.get(clave(q + o[0], r + o[1])) === 0); }
+  function formaAlea(rng) { let t = PESOS.reduce((a, b) => a + b, 0), x = rng() * t, i = 0; while (x >= PESOS[i]) { x -= PESOS[i]; i++; } return FORMAS[i]; }
+  function repartir() {
+    let nueva;
+    for (let intento = 0; intento < 40; intento++) {
+      nueva = [0, 1, 2].map(() => ({ f: formaAlea(Math.random), col: Math.floor(Math.random() * PAL.length), usada: false }));
+      if (nueva.some(p => cabeAlgunaVez(p.f))) break;
+    }
+    bandeja = nueva;
+  }
+  function centroide(f) { let sx = 0, sy = 0; f.forEach(o => { const p = axPix(o[0], o[1], 1); sx += p[0]; sy += p[1]; }); return [sx / f.length, sy / f.length]; }
+  function lineasLlenas() {
+    const grupos = new Map(); celdas.forEach((v, k) => { const [q, r] = k.split(",").map(Number); [["q", q], ["r", r], ["s", -q - r]].forEach(([e, val]) => { const g = e + val; if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(k); }); });
+    const llenas = []; grupos.forEach(l => { if (l.every(k => celdas.get(k) > 0)) llenas.push(l); }); return llenas;
+  }
+  function colocar(p, q, r) {
+    p.f.forEach(o => celdas.set(clave(q + o[0], r + o[1]), p.col + 1)); p.usada = true; puntos += p.f.length;
+    const ll = lineasLlenas();
+    if (ll.length) {
+      const mult = [0, 1, 2, 4, 8, 16, 32][Math.min(ll.length, 6)]; const gan = 20 * ll.length * mult; puntos += gan;
+      const borrar = new Set(); ll.forEach(l => l.forEach(k => borrar.add(k)));
+      borrar.forEach(k => { flashes.push({ k, t: 0, col: celdas.get(k) - 1 }); celdas.set(k, 0); });
+      subidas.push({ t: 0, txt: "+" + gan + (ll.length > 1 ? "  ¡x" + mult + "!" : "") });
+    }
+    if (bandeja.every(b => b.usada)) repartir();
+    if (!bandeja.some(b => !b.usada && cabeAlgunaVez(b.f))) { estado = "fin"; setTimeout(fin, 900); }
+  }
+  function monedasGanadas() { return Math.floor(puntos / 40); }
+  function cobrar() { if (cobrado) return 0; cobrado = true; const g = monedasGanadas(); return g; }
+  function fin() {
+    if (!J || estado === "cerrado") return; estado = "cerrado";
+    if (puntos > S.mejorLineas) { S.mejorLineas = puntos; guardar(); }
+    finJuego({ titulo: "¡Se acabó el sitio!", sub: puntos + " puntos" + (puntos >= S.mejorLineas && puntos > 0 ? " · ¡récord!" : " · récord " + S.mejorLineas), ganadas: cobrar(), botones: [["Otra partida", () => { cerrarFin(); nuevo(); }], ["Habitación", irHabitacion, true]] });
+  }
+  $("j-extra").onclick = () => { if (estado === "juega") { estado = "cerrado"; fin2(); } };
+  function fin2() { if (puntos > S.mejorLineas) { S.mejorLineas = puntos; guardar(); } finJuego({ titulo: "Partida terminada", sub: puntos + " puntos", ganadas: cobrar(), botones: [["Otra partida", () => { cerrarFin(); nuevo(); }], ["Habitación", irHabitacion, true]] }); }
+  nuevo();
+  function objetivo(a, x, y) {   // celda de anclaje que corresponde a la posición del puntero
+    const c = centroide(a.p.f), px = x - CX - c[0] * SB, py = y + a.dy - CY - c[1] * SB; return pixAx(px, py, SB);
+  }
+  J = {
+    dbg() { return { celdas, bandeja, puntos, estado, BAND, CX, CY, SB, cabe, axPix, centroide }; },
+    salir() { if (estado === "juega") { const g = monedasGanadas(); if (g > 0 && !cobrado) { cobrado = true; ponerMonedas(g); } } },
+    down(x, y) {
+      if (estado !== "juega") return;
+      BAND.forEach((b, i) => { const p = bandeja[i]; if (p.usada || arrastre) return; if (Math.hypot(x - b[0], y - b[1]) < 130) arrastre = { i, p, x, y, dy: -120 }; });
+    },
+    move(x, y) { if (arrastre) { arrastre.x = x; arrastre.y = y; } },
+    up(x, y) {
+      if (!arrastre) return; const a = arrastre; arrastre = null; if (x < -900) return;
+      const [q, r] = objetivo(a, x, y);
+      if (cabe(a.p.f, q, r)) colocar(a.p, q, r);
+    },
+    dibujar(g, dt) {
+      reloj += dt; fondoJuego(g);
+      pastilla(g, 560, 22, 380, 74); texto(g, "Puntos " + puntos, 750, 59, 44, "#8a4a5a", "center");
+      pastilla(g, 970, 22, 420, 74); g.drawImage(coinImg, 988, 31, 56, 56); texto(g, "+" + monedasGanadas() + " monedas", 1060, 59, 38, "#a8641c");
+      texto(g, "Récord " + S.mejorLineas, 1530, 59, 32, "#8a6a5a", "center");
+      // tablero
+      g.save(); g.fillStyle = "rgba(255,246,240,.7)"; g.strokeStyle = "#f0a5b8"; g.lineWidth = 6; g.beginPath(); g.ellipse(CX, CY, 452, 412, 0, 0, 7); g.fill(); g.stroke(); g.restore();
+      celdas.forEach((v, k) => {
+        const [q, r] = k.split(",").map(Number), p = axPix(q, r, SB), x = CX + p[0], y = CY + p[1];
+        if (!v) { trazoHex(g, x, y + 3, SB * .93); g.fillStyle = "rgba(190,130,150,.3)"; g.fill(); trazoHex(g, x, y, SB * .93); g.fillStyle = "#fff"; g.fill(); g.lineWidth = 3; g.strokeStyle = "#ecc3cf"; g.stroke(); }
+        else { const pal = PAL[v - 1]; hexBonito(g, x, y, SB, pal[0], pal[1], pal[2]); }
+      });
+      // sombra de colocación
+      let valido = null;
+      if (arrastre) { const [q, r] = objetivo(arrastre, arrastre.x, arrastre.y); if (cabe(arrastre.p.f, q, r)) valido = [q, r]; }
+      if (valido) { g.save(); g.globalAlpha = .45; const pal = PAL[arrastre.p.col]; arrastre.p.f.forEach(o => { const p = axPix(valido[0] + o[0], valido[1] + o[1], SB); hexBonito(g, CX + p[0], CY + p[1], SB, pal[0], pal[1], pal[2]); }); g.restore(); }
+      // destellos al borrar
+      flashes = flashes.filter(fl => { fl.t += dt; if (fl.t > .45) return false; const [q, r] = fl.k.split(",").map(Number), p = axPix(q, r, SB); g.save(); g.globalAlpha = 1 - fl.t / .45; const pal = PAL[fl.col]; hexBonito(g, CX + p[0], CY + p[1], SB * (1 + fl.t * 1.2), "#fff", "#fff", pal[1]); g.restore(); return true; });
+      // bandeja
+      BAND.forEach((b, i) => {
+        const p = bandeja[i]; g.save(); g.fillStyle = "rgba(255,246,240,.75)"; g.strokeStyle = "#f0c0cd"; g.lineWidth = 5; g.beginPath(); g.roundRect(b[0] - 200, b[1] - 120, 400, 240, 34); g.fill(); g.stroke(); g.restore();
+        if (p.usada || (arrastre && arrastre.i === i)) return;
+        const c = centroide(p.f), pal = PAL[p.col]; p.f.forEach(o => { const q = axPix(o[0], o[1], ST); hexBonito(g, b[0] + q[0] - c[0] * ST, b[1] + q[1] - c[1] * ST, ST, pal[0], pal[1], pal[2]); });
+      });
+      if (arrastre) { const c = centroide(arrastre.p.f), pal = PAL[arrastre.p.col]; arrastre.p.f.forEach(o => { const q = axPix(o[0], o[1], SB); hexBonito(g, arrastre.x + q[0] - c[0] * SB, arrastre.y + arrastre.dy + q[1] - c[1] * SB, SB, pal[0], pal[1], pal[2]); }); }
+      // puntos que suben
+      subidas = subidas.filter(s => { s.t += dt; if (s.t > 1.2) return false; g.save(); g.globalAlpha = 1 - s.t / 1.2; texto(g, s.txt, CX, CY - 40 - s.t * 90, 76, "#d9892a", "center"); g.restore(); return true; });
+    }
+  };
+}
+
+// ======================= BUCLE Y ARRANQUE =======================
+let ult = performance.now();
+function bucle(t) {
+  const dt = Math.min(.05, (t - ult) / 1000); ult = t;
+  if (!listo && faltan <= 0) { listo = true; ponerMonedas(0); repintar(); }
+  if (listo && J && $("juego").classList.contains("ver")) J.dibujar(gm, dt);
+  requestAnimationFrame(bucle);
+}
+requestAnimationFrame(bucle);
+
+$("c-tienda").onclick = () => abrirTienda("tienda");
+$("c-ropero").onclick = () => abrirTienda("ropero");
+$("c-juegos").onclick = abrirMenu;
+$("c-foto").onclick = sacarFoto;
+$("t-volver").onclick = irHabitacion;
+$("m-volver").onclick = irHabitacion;
+
+function ajustar() {
+  const top = document.querySelector(".marco") ? document.querySelector(".marco").offsetHeight + 6 : 0;
+  const s = Math.min((innerWidth - 12) / AN, (innerHeight - top - 10) / AL);
+  const caja = $("caja"); caja.style.width = Math.floor(AN * s) + "px"; caja.style.height = Math.floor(AL * s) + "px";
+  $("escena").style.transform = "scale(" + s + ")";
+}
+addEventListener("resize", ajustar); ajustar();
+window.__per = { S, CAT, ITEM, abrirTienda, abrirMenu, empezar, irHabitacion, repintar, comprar, finJuego, get J() { return J; }, get listo() { return listo; }, ponerMonedas };
+</script>
+</body>
+</html>
