@@ -26,6 +26,7 @@
   <div id="botones">
     <button id="b-pausa">⏳ Pausa</button>
     <button id="b-descoser">Descoser</button>
+    <button id="b-tut">Tutorial</button>
     <button id="b-reiniciar">Reiniciar</button>
   </div>
 </div>
@@ -52,8 +53,8 @@ const NIVELES = [
     pista: "Arrastra la vela y el carrete por la mesa. Cuando la sombra una las dos repisas, ¡pulsa sobre ella para coserla!" },
   { n: 2, pared: 2, gap: [367, 778], dur: 4, objetos: ["carrete", "dedal"], luces: ["quinque"], hilo: 3, manchas: 10, minimo: 7, cada: 3.0,
     pista: "El hueco es mayor. Cada costura se deshilacha con el uso (4 pasos): ¡cose refuerzos a tiempo!" },
-  { n: 3, pared: 3, gap: [367, 912], dur: 3, silla: true, objetos: ["tijeras", "carrete"], luces: ["vela", "quinque"], hilo: 3, manchas: 12, minimo: 8, cada: 2.8,
-    pista: "La silla ya tiene sombra: úsala de apoyo en el centro. Dos luces dan dos sombras por objeto." }
+  { n: 3, pared: 3, gap: [367, 912], dur: 4, silla: true, objetos: ["tijeras", "carrete"], luces: ["vela", "quinque"], hilo: 4, manchas: 12, minimo: 6, cada: 3.6,
+    pista: "El hueco es enorme: hacen falta DOS puentes, uno de la repisa izquierda a la silla y otro de la silla a la repisa derecha. Dos luces dan dos sombras por objeto: ¡prueba combinaciones!" }
 ];
 
 const TMP = document.createElement("canvas"); TMP.width = 1280; TMP.height = 600;
@@ -91,7 +92,7 @@ const nivelActual = () => NIVELES[E.nivel];
 const huecoIzq = () => nivelActual().gap[0], huecoDer = () => nivelActual().gap[1];
 
 function iniciarNivel(i) {
-  E.nivel = i; const N = NIVELES[i];
+  E.nivel = i; const N = NIVELES[i]; TUT.activo = false; TUT.fin = 0;
   E.objetos = N.objetos.map((t, k) => ({ tipo: t, x: 420 + k * 260, y: (RIEL_OBJ.y0 + RIEL_OBJ.y1) / 2 + 6 }));
   E.luces = N.luces.map((t, k) => ({ tipo: t, x: 360 + k * 360, y: (RIEL_LUZ.y0 + RIEL_LUZ.y1) / 2 }));
   E.cosidas = []; E.manchas = []; E.hollin = []; E.churretes = []; E.salpicaduras = []; E.gotas = [];
@@ -187,16 +188,104 @@ function actualizarMancha(m, dt) {
 }
 function desgastar(c) { c.dur--; if (c.dur <= 0) c.rota = true; }
 
+// ============ TUTORIAL (nivel 1, guiado paso a paso) ============
+const TUT = { activo: false, paso: 0, t: 0, ini: null, sol: null, fin: 0 };
+const TUT_TXT = [
+  "Arrastra la VELA por la mesa (la luz). Fíjate cómo se mueven las sombras en la pared.",
+  "Ahora arrastra el CARRETE. Su sombra cambia de tamaño y de sitio según dónde lo pongas.",
+  "Colócalos hasta que la sombra una las dos repisas. Las siluetas doradas te enseñan un sitio donde funciona: arrastra la vela y el carrete hasta ellas (¡también hacia delante y hacia atrás!).",
+  "¡Ya hay puente! Pulsa sobre la sombra para COSERLA. Cada costura gasta 1 hilo.",
+  "Llega una mancha: cruzará por tu puente. Cada cruce desgasta la costura (las puntadas se ponen rojas) y, al romperse, recuperas el hilo."
+];
+function puenteValido(s) {            // ¿puede una mancha ir de la repisa izquierda a la derecha solo con esta sombra?
+  let y = REPISA;
+  for (let x = huecoIzq() - 12; x <= huecoDer() + 12; x += 2) {
+    const c = []; if (x < huecoIzq() || x > huecoDer()) c.push(REPISA);
+    const t = topeSombra(s, x); if (t !== null) c.push(t);
+    let mejor = null; for (const q of c) if (q >= y - PASO_SUBE && q <= y + PASO_BAJA && (mejor === null || q < mejor)) mejor = q;
+    if (mejor === null) return false; y = mejor;
+  }
+  return Math.abs(y - REPISA) < 6;
+}
+function solucionTut() {
+  const l = E.luces[0], o = E.objetos[0]; if (!l || !o) return null;
+  const xs = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
+  const val = (lx, ly, ox, oy) => { const q = proyectar({ tipo: l.tipo, x: lx, y: ly }, { tipo: o.tipo, x: ox, y: oy }); return !!q && puenteValido(q); };
+  let mejor = null;
+  // la franja que sirve es estrecha en altura (luz al fondo, objeto al frente) y fina en x: se busca en una rejilla fina
+  for (const ly of [RIEL_LUZ.y0, RIEL_LUZ.y0 + 3, RIEL_LUZ.y0 + 6]) for (const oy of [RIEL_OBJ.y1, RIEL_OBJ.y1 - 4]) for (const lx of xs(RIEL_LUZ.x0, RIEL_LUZ.x1, 28)) for (let ox = RIEL_OBJ.x0; ox <= RIEL_OBJ.x1; ox += 5) {
+    if (!val(lx, ly, ox, oy)) continue;
+    if (!(val(lx, ly, ox - 5, oy) && val(lx, ly, ox + 5, oy) && val(lx, ly + 2, ox, oy) && val(lx, ly, ox, oy - 2))) continue;
+    const d = Math.abs(lx - l.x) + Math.abs(ox - o.x) + Math.abs(ly - l.y) + Math.abs(oy - o.y); if (!mejor || d < mejor.d) mejor = { lx, ly, ox, oy, d };
+  }
+  return mejor;
+}
+function iniciarTutorial() {
+  TUT.activo = true; TUT.paso = 0; TUT.t = 0; TUT.sol = null; TUT.fin = 0;
+  TUT.ini = { lx: E.luces[0].x, ly: E.luces[0].y, ox: E.objetos[0].x, oy: E.objetos[0].y };
+}
+function terminarTutorial() { TUT.activo = false; TUT.fin = 5; guardado.tutorial = true; guardar(); actualizarBotones(); }
+function actualizarTutorial(dt) {
+  if (TUT.fin > 0) TUT.fin -= dt;
+  if (!TUT.activo || E.fin) return;
+  TUT.t += dt;
+  const l = E.luces[0], o = E.objetos[0], I = TUT.ini, sig = () => { TUT.paso++; TUT.t = 0; };
+  if (TUT.paso === 0 && Math.hypot(l.x - I.lx, l.y - I.ly) > 50) sig();
+  else if (TUT.paso === 1 && Math.hypot(o.x - I.ox, o.y - I.oy) > 50) sig();
+  else if (TUT.paso === 2) { if (E.sombras.some(puenteValido)) sig(); }
+  else if (TUT.paso === 3) { if (E.cosidas.length > 0) { sig(); nuevaMancha(); E.tSpawn = nivelActual().cada; } }
+  else if (TUT.paso === 4 && E.salvadas + E.perdidas >= 1) terminarTutorial();
+}
+function dibujarTutorial() {
+  if (TUT.fin > 0 && !TUT.activo) {
+    cx.fillStyle = "rgba(10,8,14,.82)"; cx.fillRect(AN / 2 - 330, 52, 660, 32); cx.fillStyle = "#f0e6d0"; cx.font = "14px Georgia"; cx.textAlign = "center";
+    cx.fillText("¡Tutorial completado! Consejo: la barra espaciadora (⏳) frena las manchas para colocar con calma.", AN / 2, 73); cx.textAlign = "left"; return;
+  }
+  if (!TUT.activo || E.fin) return;
+  const N = TUT.paso;
+  // cartel con el paso
+  cx.font = "15px Georgia"; const txt = TUT_TXT[N], pal = txt.split(" "), lin = []; let cur = "";
+  for (const w of pal) { const t = cur ? cur + " " + w : w; if (cx.measureText(t).width > 760 && cur) { lin.push(cur); cur = w; } else cur = t; }
+  lin.push(cur);
+  const alto = 30 + lin.length * 20;
+  cx.fillStyle = "rgba(10,8,14,.88)"; cx.fillRect(AN / 2 - 410, 52, 820, alto); cx.strokeStyle = "#e2b84a"; cx.lineWidth = 2; cx.strokeRect(AN / 2 - 410, 52, 820, alto);
+  cx.fillStyle = "#e2b84a"; cx.font = "bold 13px Georgia"; cx.textAlign = "left"; cx.fillText("TUTORIAL " + (N + 1) + "/5", AN / 2 - 398, 70);
+  cx.fillStyle = "#f4efe6"; cx.font = "15px Georgia"; lin.forEach((t, i) => cx.fillText(t, AN / 2 - 398, 90 + i * 20));
+  // manita guía
+  const l = E.luces[0], o = E.objetos[0], ph = (TUT.t % 2.4) / 2.4, e = ph < .8 ? (1 - Math.cos(Math.PI * ph / .8)) / 2 : 1;
+  let a = null, b = null, toque = false;
+  if (N === 0) { a = [l.x, l.y - 30]; b = [l.x - 110, l.y - 30]; }
+  else if (N === 1) { a = [o.x, o.y - 40]; b = [o.x + 110, o.y - 40]; }
+  else if (N === 2) {
+    if (!E.arrastre && !TUT.sol) TUT.sol = solucionTut();
+    const S = TUT.sol;
+    if (S) {
+      cx.save(); cx.globalAlpha = .38 + .12 * Math.sin(E.reloj * 5); cx.setLineDash([6, 5]);
+      for (const [ob, x, y] of [[E.luces[0], S.lx, S.ly], [o, S.ox, S.oy]]) { const im = IMG[ob.tipo], T = TIPOS[ob.tipo]; const w = im.naturalWidth * T.f, h = im.naturalHeight * T.f;
+        cx.drawImage(im, x - w / 2, y - h, w, h); cx.strokeStyle = "#ffd75a"; cx.lineWidth = 2; cx.strokeRect(x - w / 2 - 5, y - h - 5, w + 10, h + 10); }
+      cx.restore();
+      a = [o.x, o.y - 40]; b = [S.ox, S.oy - 40];
+    }
+  }
+  else if (N === 3) { const s = E.sombras.find(puenteValido); if (s) { const x = (huecoIzq() + huecoDer()) / 2, y = topeSombra(s, x); if (y !== null) { a = b = [x, y + 14]; toque = true; } } }
+  if (a) {
+    const hx = a[0] + (b[0] - a[0]) * e, hy = a[1] + (b[1] - a[1]) * e + (toque ? 6 * Math.sin(E.reloj * 8) : 0);
+    cx.save(); cx.font = "46px sans-serif"; cx.textAlign = "center"; cx.shadowColor = "rgba(0,0,0,.8)"; cx.shadowBlur = 6; cx.fillText("👆", hx, hy + 40);
+    if (toque) { cx.shadowBlur = 0; cx.strokeStyle = "rgba(255,215,90," + (1 - (E.reloj * 1.5 % 1)) + ")"; cx.lineWidth = 3; cx.beginPath(); cx.arc(hx, hy + 6, 10 + 26 * (E.reloj * 1.5 % 1), 0, 6.3); cx.stroke(); }
+    cx.restore();
+  }
+}
+
 // ============ ACTUALIZAR ============
 function actualizar(dt) {
   E.reloj += dt; E.fundido = Math.max(0, E.fundido - dt * 1.4);
-  calcularSombras();
+  calcularSombras(); actualizarTutorial(dt);
   if (E.fin) return;
   if (E.pausa) { E.arena -= dt; if (E.arena <= 0) { E.arena = 0; E.pausa = false; actualizarBotones(); } return; }
   if (E.arena < E.arenaMax) E.arena = Math.min(E.arenaMax, E.arena + 0.25 * dt);
   const N = nivelActual();
   E.tSpawn -= dt;
-  if (E.tSpawn <= 0 && E.aparecidas < N.manchas) { nuevaMancha(); E.tSpawn = N.cada; }
+  if (!(TUT.activo && TUT.paso < 4) && E.tSpawn <= 0 && E.aparecidas < N.manchas) { nuevaMancha(); E.tSpawn = N.cada; }
   for (let i = E.manchas.length - 1; i >= 0; i--) if (actualizarMancha(E.manchas[i], dt)) E.manchas.splice(i, 1);
   for (let i = E.hollin.length - 1; i >= 0; i--) { const p = E.hollin[i]; p.vida -= dt; p.y -= 8 * dt; if (p.vida <= 0) E.hollin.splice(i, 1); }
   // retirar puentes rotos cuando ya no los pisa nadie
@@ -304,7 +393,7 @@ function dibujarUI() {
   cx.fillStyle = "rgba(10,8,14,.7)"; cx.fillRect(AN / 2 - 190, 8, 380, 34); cx.strokeStyle = "rgba(226,184,74,.6)"; cx.strokeRect(AN / 2 - 190, 8, 380, 34);
   cx.fillStyle = "#f0e6d0"; cx.font = "bold 15px Georgia"; cx.textAlign = "center";
   cx.fillText("Nivel " + N.n + "  ·  Salvadas " + E.salvadas + "/" + N.minimo + "  ·  Escurridas " + E.perdidas, AN / 2, 30); cx.textAlign = "left";
-  if (E.fundido > 0.01 || E.reloj < 9) {
+  if (!TUT.activo && TUT.fin <= 0 && (E.fundido > 0.01 || E.reloj < 9)) {
     const a = Math.min(1, Math.max(E.fundido, Math.min(1, (9 - E.reloj) / 2)));
     if (E.reloj < 9) {
       cx.fillStyle = "rgba(10,8,14," + 0.78 * a + ")"; cx.fillRect(AN / 2 - 420, 52, 840, 30); cx.fillStyle = "rgba(240,230,205," + a + ")"; cx.font = "14px Georgia"; cx.textAlign = "center";
@@ -336,7 +425,7 @@ function dibujar() {
   // objetos (de atrás hacia delante) y luces
   const todos = E.objetos.concat(E.luces).sort((a, b) => a.y - b.y);
   for (const o of todos) dibujarObjeto(o);
-  dibujarUI();
+  dibujarUI(); dibujarTutorial();
 }
 
 // ============ ENTRADA ============
@@ -381,13 +470,14 @@ lienzo.addEventListener("pointermove", e => {
   const ob = objetoEn(p); E.hover = ob || sombraEn(p) || null;
   lienzo.style.cursor = ob ? "grab" : (E.hover ? "pointer" : "default");
 });
-const soltar = () => { E.arrastre = null; };
+const soltar = () => { E.arrastre = null; TUT.sol = null; };
 lienzo.addEventListener("pointerup", soltar); lienzo.addEventListener("pointercancel", soltar);
 function alternarPausa() { if (E.fin) return; if (!E.pausa && E.arena <= 0.1) return; E.pausa = !E.pausa; actualizarBotones(); }
-function actualizarBotones() { $("b-pausa").classList.toggle("act", E.pausa); $("b-pausa").textContent = E.pausa ? "▶ Reanudar" : "⏳ Pausa"; }
+function actualizarBotones() { if ($("b-tut")) $("b-tut").textContent = TUT.activo ? "Saltar tutorial" : "Tutorial"; $("b-pausa").classList.toggle("act", E.pausa); $("b-pausa").textContent = E.pausa ? "▶ Reanudar" : "⏳ Pausa"; }
 window.addEventListener("keydown", e => { if (e.code === "Space" && !PantallaJuego.abierta) { e.preventDefault(); alternarPausa(); } });
 $("b-pausa").addEventListener("click", alternarPausa);
 $("b-descoser").addEventListener("click", () => { if (E.fin) return; E.hilo += E.cosidas.length; E.cosidas = []; });
+$("b-tut").addEventListener("click", () => { if (TUT.activo) { terminarTutorial(); TUT.fin = 0; } else { iniciarNivel(0); iniciarTutorial(); actualizarBotones(); } });
 $("b-reiniciar").addEventListener("click", () => iniciarNivel(E.nivel));
 
 // ============ AJUSTE DE PANTALLA ============
@@ -409,12 +499,12 @@ function bucle(t) {
 function mostrarInicio() {
   E.fin = true;
   PantallaJuego.mostrar({ titulo: "Sastrería de sombras", texto: ["Unas manchas de tinta caminan por la pared y no ven el abismo. Tú no las controlas: mueve las luces y los objetos de la mesa para proyectar sombras, y cose la sombra con aguja e hilo para que se vuelva sólida.", "Cada costura aguanta solo 3 pasos. Con el reloj de arena (o la barra espaciadora) detienes el tiempo unos segundos."],
-    boton: "Empezar", alCerrar: () => { E.fin = false; E.reloj = 0; } });
+    boton: "Empezar", alCerrar: () => { E.fin = false; E.reloj = 0; if (!guardado.tutorial) { iniciarTutorial(); actualizarBotones(); } } });
 }
 requestAnimationFrame(bucle);
 
 // para pruebas automáticas
-window.__som = { terminar: terminarNivel, PASO_SUBE, PASO_BAJA, E, NIVELES, iniciarNivel, calcularSombras, coser, proyectar, topeSombra, superficies, TIPOS, RIEL_OBJ, RIEL_LUZ, actualizar, listo: () => listo };
+window.__som = { TUT, puenteValido, solucionTut, iniciarTutorial, terminar: terminarNivel, PASO_SUBE, PASO_BAJA, E, NIVELES, iniciarNivel, calcularSombras, coser, proyectar, topeSombra, superficies, TIPOS, RIEL_OBJ, RIEL_LUZ, actualizar, listo: () => listo };
 </script>
 </body>
 </html>

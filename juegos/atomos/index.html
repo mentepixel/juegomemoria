@@ -83,7 +83,7 @@ const NIV = [
   { s: "Fe", n: "Hierro",    z: 26, col: "#ff4d2e", e: [2, 8, 14, 2],  f: "¡Hierro! La fusión ya no da energía: ¡el núcleo es inestable y va a explotar!" }
 ];
 const NL = NIV.length, ULT = NL - 1;
-const R0 = 0.055, FACT = 1.18;                       // radios en unidades del radio del reactor
+const R0 = 0.059, FACT = 1.18;                       // radios en unidades del radio del reactor
 const radioDe = L => R0 * Math.pow(FACT, L);
 const PROB_SIG = [40, 30, 19, 11];                   // H, He, C, O
 const W0 = 0.55, KT = 2.2, KR = 3.2, CR = 2.4, REST = 0.12, RC = 0.085, VMAX = 3;
@@ -639,7 +639,8 @@ function dibujar() {
   // apuntador y átomo siguiente (fuera del reactor)
   if (estado === "jugando") {
     const rs = sigTipo === "n" ? radioDe(1) * .85 : radioDe(siguiente), ax = Math.cos(aim), ay = Math.sin(aim);
-    g.setLineDash([R * .02, R * .03]); g.lineWidth = 2; g.strokeStyle = "rgba(190,200,255," + (enfriar > 0 ? .15 : .45) + ")"; g.beginPath(); g.moveTo(CX + ax * R * 1.0, CY + ay * R * 1.0); g.lineTo(CX + ax * R * .3, CY + ay * R * .3); g.stroke(); g.setLineDash([]);
+    g.setLineDash([R * .02, R * .03]); g.lineWidth = 2; g.strokeStyle = sigTipo === "n" ? "rgba(235,248,255," + (enfriar > 0 ? .25 : .95) + ")" : "rgba(190,200,255," + (enfriar > 0 ? .15 : .45) + ")"; if (sigTipo === "n") g.lineWidth = 3.5; g.beginPath(); g.moveTo(CX + ax * R * 1.0, CY + ay * R * 1.0); g.lineTo(CX + ax * R * .3, CY + ay * R * .3); g.stroke(); g.setLineDash([]);
+    if (sigTipo === "n") resaltarNeutron(g, CX + ax * R * (1.06 + rs), CY + ay * R * (1.06 + rs), rs * R, t, enfriar > 0);
     g.globalAlpha = enfriar > 0 ? .4 : 1; dibujarAtomo(g, CX + ax * R * (1.06 + rs), CY + ay * R * (1.06 + rs), rs, siguiente, { fase: t, q: sigTipo === "+" ? 1 : sigTipo === "-" ? -1 : 0, neu: sigTipo === "n" }); g.globalAlpha = 1;
   }
   // textos flotantes
@@ -650,6 +651,24 @@ function dibujar() {
   if (calor > .8 && estado === "jugando") { g.fillStyle = "rgba(255,30,30," + ((calor - .8) * .35 * (.5 + .5 * Math.sin(t * 9))) + ")"; g.fillRect(0, 0, W, H); }
 }
 
+// El neutrón que espera para lanzarse: halo grande que late, ondas que se expanden, un aro de guiones que gira y chispas que orbitan
+function resaltarNeutron(g, x, y, px, t, apagado) {
+  const a = apagado ? .35 : 1, lat = 1 + .14 * Math.sin(t * 7);
+  g.save(); g.translate(x, y); g.globalCompositeOperation = "lighter";
+  const hg = g.createRadialGradient(0, 0, px * .6, 0, 0, px * 4.4 * lat);
+  hg.addColorStop(0, "rgba(255,255,255," + .7 * a + ")"); hg.addColorStop(.35, "rgba(140,210,255," + .4 * a + ")"); hg.addColorStop(1, "rgba(90,140,255,0)");
+  g.fillStyle = hg; g.beginPath(); g.arc(0, 0, px * 4.4 * lat, 0, 6.2832); g.fill();
+  for (let k = 0; k < 2; k++) {                    // dos ondas que salen de la partícula una tras otra
+    const f = (t * 1.3 + k * .5) % 1;
+    g.lineWidth = Math.max(2, px * .16 * (1 - f)); g.strokeStyle = "rgba(210,240,255," + (1 - f) * .85 * a + ")";
+    g.beginPath(); g.arc(0, 0, px * (1.3 + f * 3.1), 0, 6.2832); g.stroke();
+  }
+  g.rotate(t * 2.2); g.setLineDash([px * .5, px * .4]); g.lineWidth = Math.max(2, px * .13); g.strokeStyle = "rgba(255,255,255," + .95 * a + ")";
+  g.beginPath(); g.arc(0, 0, px * 1.85, 0, 6.2832); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "rgba(255,255,255," + a + ")";
+  for (let k = 0; k < 6; k++) { const an = k * 1.0472 - t * 3.1, rr = px * (2.4 + .25 * Math.sin(t * 5 + k * 2)); g.beginPath(); g.arc(Math.cos(an) * rr, Math.sin(an) * rr, Math.max(1.8, px * .13), 0, 6.2832); g.fill(); }
+  g.restore();
+}
 function pintarSig() {
   const g = sigCx; g.clearRect(0, 0, 88, 88);
   const rs = sigTipo === "n" ? radioDe(1) * .85 : radioDe(siguiente), k = 36 / (R0 * Math.pow(FACT, 3)), ant = R; R = k; dibujarAtomo(g, 44, 44, rs, siguiente, { fase: 0, q: sigTipo === "+" ? 1 : sigTipo === "-" ? -1 : 0, neu: sigTipo === "n" }); R = ant;

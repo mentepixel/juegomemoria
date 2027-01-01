@@ -44,12 +44,50 @@
   .bts button small { display:block; font-weight:600; color:#ffe9b0; }
   .bts button:disabled { opacity:.4; cursor:default; }
   .bts button.ok { background:#3a2a08; box-shadow:0 0 10px rgba(255,210,74,.45); }
+  .bts button.jub { border-color:#9aa; color:#cdd; background:#1b1b1b; }
+  .bts button.jub.ok { border-color:#ff9d6a; color:#ffb48a; background:#3a1a0c; }
+  .dest { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 10px; }
+  .dest .chip { display:flex; align-items:center; gap:4px; font:800 .8rem "Trebuchet MS"; padding:4px 10px; background:#2a1a08; border:2px solid #7a6a3a; color:#ffe9b0; cursor:pointer; }
+  .dest .chip.on { border-color:#ffd24a; color:#ffd24a; box-shadow:0 0 10px rgba(255,210,74,.45); }
   .bts button.eq { border-color:#7dffb0; color:#7dffb0; background:#0e2a1c; opacity:1; }
   .nota { max-width:1100px; margin:0 auto 10px; color:#c7b8ff; font-size:.82rem; }
   button:focus-visible { outline:3px solid #7dffb0; outline-offset:2px; }
+  /* Álbum de fotos de jefes */
+  .album { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:18px 14px; max-width:1100px; margin:6px auto 16px; padding:6px; }
+  .pol { position:relative; background:#fff6e4; padding:8px 8px 0; border:0; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,.55); transform:rotate(var(--rot,0deg)); color:#5a3b22; font:inherit; text-align:center; transition:transform .15s; }
+  .pol:hover, .pol:focus-visible { transform:rotate(0deg) scale(1.04); z-index:1; }
+  .pol .ven { display:block; width:100%; aspect-ratio:3/2; object-fit:cover; background:#1a1450; border:1px solid rgba(0,0,0,.35); }
+  .pol .pie { display:block; padding:7px 2px 9px; font:800 .82rem/1.15 "Trebuchet MS"; font-style:italic; }
+  .pol .pie small { display:block; font-weight:700; font-style:normal; font-size:.66rem; letter-spacing:.12em; color:#9a7a55; }
+  .pol.vacia { cursor:default; background:#cfc6b8; box-shadow:0 3px 8px rgba(0,0,0,.45); }
+  .pol.vacia:hover { transform:rotate(var(--rot,0deg)); }
+  .pol.vacia .ven { display:grid; place-items:center; background:#7d7568; color:#d9d0c1; font:900 2.4rem "Trebuchet MS"; }
+  #foto { position:absolute; inset:0; z-index:7; display:grid; place-items:center; padding:12px; background:rgba(4,3,20,.82); }
+  #foto .pol { width:min(92vw, 560px, calc((100vh - 170px) * 1.4)); cursor:default; padding:12px 12px 0; transform:rotate(-1.2deg); }
+  #foto .pol .pie { font-size:1.15rem; padding:12px 4px 16px; }
+  #foto .pol .pie small { font-size:.8rem; }
+  #foto .b { margin-top:14px; }
+  #nfoto { position:absolute; left:8px; bottom:8px; z-index:4; width:150px; transform:translateY(140%) rotate(-3deg); transition:transform .45s cubic-bezier(.2,1.3,.4,1); }
+  #nfoto.ver { transform:translateY(0) rotate(-3deg); }
+  #nfoto .pol { width:100%; } #nfoto .pie { font-size:.7rem; padding:5px 2px 7px; }
+  /* Tarjeta de monstruo */
+  #carta { position:absolute; inset:0; z-index:6; display:grid; place-items:center; padding:12px; background:rgba(4,3,20,.72); }
+  .carta-caja { width:min(92vw, 380px); max-height:100%; overflow:auto; background:linear-gradient(180deg,#241a66 0,#120d3c 100%); border:3px solid var(--linea); box-shadow:0 0 30px rgba(255,138,61,.35); padding:14px 16px 16px; text-align:center; }
+  .carta-caja .cn { font:900 1.15rem "Trebuchet MS"; letter-spacing:.06em; color:#ffd24a; text-transform:uppercase; }
+  .carta-caja .cp { font:700 .75rem "Trebuchet MS"; color:#b9a8ff; letter-spacing:.12em; margin-top:2px; }
+  .carta-dib { margin:10px auto; width:min(60vw, 220px); aspect-ratio:1; display:grid; place-items:center; background:radial-gradient(circle at 50% 60%, #3a2c8a 0, #1a1250 70%); border:2px solid #3a2c7a; }
+  .carta-dib .spr { max-width:100%; }
+  .carta-fr { font:700 1.02rem/1.35 "Trebuchet MS"; font-style:italic; min-height:4.2em; display:flex; align-items:center; justify-content:center; color:#fff3e0; }
+  .carta-bts { display:flex; gap:8px; justify-content:center; margin-top:10px; }
+  @media (max-height:520px) and (orientation:landscape) {
+    .carta-caja { width:min(94vw, 720px); display:grid; grid-template-columns:auto 1fr; column-gap:16px; align-items:center; padding:10px 14px; }
+    .carta-dib { grid-column:1; grid-row:1 / span 4; width:auto; margin:0; aspect-ratio:auto; padding:4px; }
+    .carta-fr { min-height:0; margin:6px 0; }
+  }
 </style>
 <link rel="stylesheet" href="../../marco-juego.css">
 <script src="../../pantalla-juego.js"></script>
+<script src="frases.js"></script>
 </head>
 <body>
 <nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
@@ -59,10 +97,13 @@
   <div id="hud"><div class="caja oro"><small>Oro</small><b id="h-oro">0</b></div><div class="caja"><small>Piso</small><b id="h-piso">1</b></div><div class="caja"><small>Récord</small><b id="h-rec">1</b></div></div>
   <div id="lado"><button class="b" id="b-tienda" type="button">Mejoras</button><button class="b" id="b-seguir" type="button">Seguir al grupo</button><button class="b" id="b-menu" type="button">≡</button></div>
   <div id="msg" role="status"></div>
+  <div id="carta" hidden><div class="carta-caja"><div class="cn" id="c-nom"></div><div class="cp" id="c-piso"></div><div class="carta-dib" id="c-dib"></div><div class="carta-fr" id="c-fr"></div><div class="carta-bts"><button class="b" id="c-otra" type="button">Otra frase</button><button class="b" id="c-x" type="button">Cerrar</button></div></div></div>
+  <div id="nfoto" aria-live="polite"></div>
+  <div id="foto" hidden></div>
   <div id="pag" hidden>
     <div class="pag-cab"><button class="b" id="p-volver" type="button">← Volver a la torre</button><div class="caja oro"><small>Oro</small><b id="p-oro">0</b></div></div>
-    <div class="pestanas"><button type="button" data-t="av" class="on">Aventureros</button><button type="button" data-t="co">Compañeros</button><button type="button" data-t="as">Aspectos</button></div>
-    <div id="p-cuerpo"><div id="t-av"></div><div id="t-co" hidden></div><div id="t-as" hidden></div></div>
+    <div class="pestanas"><button type="button" data-t="av" class="on">Aventureros</button><button type="button" data-t="co">Compañeros</button><button type="button" data-t="as">Aspectos</button><button type="button" data-t="al">Álbum</button></div>
+    <div id="p-cuerpo"><div id="t-av"></div><div id="t-co" hidden></div><div id="t-as" hidden></div><div id="t-al" hidden></div></div>
   </div>
 </div>
 
@@ -91,24 +132,25 @@ const MEJ_CO = [
 ];
 // ==== Datos: aspectos de los aventureros ====
 const ASPECTOS = [
-  { n: "Explorador", fr: null, c: 0 }, { n: "Minero", fr: 5, c: 150 }, { n: "Gorra roja", fr: 6, c: 600 },
-  { n: "Sombrero de paja", fr: 7, c: 2500 }, { n: "Sombrero azul", fr: 8, c: 10000 }
+  { n: "Explorador", fr: null, c: 0 }, { n: "Minero", fr: 5, c: 400 }, { n: "Gorra roja", fr: 6, c: 1500 },
+  { n: "Sombrero de paja", fr: 7, c: 6000 }, { n: "Sombrero azul", fr: 8, c: 25000 }
 ];                                                    // fr = fotograma de img/torre/exploradores.webp (null = ciclo de caminar)
 
-let niv = {}, oro = 0, maxPiso = 1, ganado = false;
-let cs = COMPS.map(() => ({ own: false, ata: 0, vid: 0, fre: 0 })), aspOwn = [true, false, false, false, false], aspSel = 0;
+let niv = {}, oro = 0, maxPiso = 1, ganado = false, fotos = {};   // fotos[piso] = true cuando se ha derrotado al jefe de ese piso
+let cs = COMPS.map(() => ({ own: false, ata: 0, vid: 0, fre: 0 })), aspOwn = [true, false, false, false, false], aspSlot = Array(16).fill(0), aspObj = -1;   // aspSlot[k] = aspecto del explorador k de la fila; aspObj = a quién se equipa (-1 = a todos)
 const lv = id => niv[id] || 0, costeAv = M => Math.round(M.base * Math.pow(M.crece, lv(M.id)));
 const ATA = () => 3 * Math.pow(1.17, lv("ata")), VID = () => 20 * Math.pow(1.17, lv("vid")), NFIL = () => 3 + lv("fil");
 const VEL = () => VBASE * (1 + .1 * lv("vel")), VEX = VBASE * .9;
 // compañero i: ataque, vida, intervalo entre salidas, coste de compra y de mejora
 const cAta = i => 2 * Math.pow(1.5, i) * Math.pow(1.17, cs[i].ata), cVid = i => 12 * Math.pow(1.5, i) * Math.pow(1.17, cs[i].vid);
-const cInt = i => Math.max(3, 10 * Math.pow(.9, cs[i].fre)), cCompra = i => Math.round(80 * Math.pow(3.2, i));
+const reembolso = i => Math.round(cCompra(i) / 2), vio = d => d.own || d.desb;
+const cInt = i => Math.max(3, 14 * Math.pow(.9, cs[i].fre)), cCompra = i => Math.round(80 * Math.pow(3.2, i));
 const cCoste = (i, M) => Math.round(25 * Math.pow(2.4, i) * M.f * Math.pow(1.4, cs[i][M.id]));
 const monHP = f => 10 * Math.pow(1.13, f - 1), monDano = f => 2 * Math.pow(1.105, f - 1), monOro = f => Math.ceil(6 * Math.pow(1.125, f - 1) * (1 + .2 * lv("oro")));
 
 // ==== Guardado (sin ganancias con la página cerrada) ====
-function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify({ niv, oro, maxPiso, ganado, cs, aspOwn, aspSel })); } catch (e) { /* nada */ } }
-try { const o = JSON.parse(localStorage.getItem(CLAVE) || "null"); if (o) { niv = o.niv || {}; oro = o.oro || 0; maxPiso = o.maxPiso || 1; ganado = !!o.ganado; if (Array.isArray(o.cs)) o.cs.forEach((x, i) => { if (cs[i]) Object.assign(cs[i], x); }); if (Array.isArray(o.aspOwn)) aspOwn = ASPECTOS.map((_, i) => !!o.aspOwn[i] || i === 0); aspSel = aspOwn[o.aspSel] ? o.aspSel : 0; } } catch (e) { /* nada */ }
+function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify({ niv, oro, maxPiso, ganado, cs, aspOwn, aspSlot, fotos })); } catch (e) { /* nada */ } }
+try { const o = JSON.parse(localStorage.getItem(CLAVE) || "null"); if (o) { niv = o.niv || {}; oro = o.oro || 0; maxPiso = o.maxPiso || 1; ganado = !!o.ganado; if (o.fotos && typeof o.fotos === "object") fotos = o.fotos; if (Array.isArray(o.cs)) o.cs.forEach((x, i) => { if (cs[i]) Object.assign(cs[i], x); }); if (Array.isArray(o.aspOwn)) aspOwn = ASPECTOS.map((_, i) => !!o.aspOwn[i] || i === 0); if (Array.isArray(o.aspSlot)) aspSlot = aspSlot.map((_, k) => (aspOwn[o.aspSlot[k]] ? o.aspSlot[k] : 0)); else if (aspOwn[o.aspSel]) aspSlot.fill(o.aspSel); } } catch (e) { /* nada */ }
 
 // ==== Posiciones: cada unidad tiene una coordenada s a lo largo del recorrido en zigzag ====
 const pisoDe = s => Math.max(1, Math.min(PISOS, Math.floor(s / PER) + 1));
@@ -124,14 +166,16 @@ for (let f = 1; f <= PISOS; f++) {
   for (let i = 0; i < n; i++) lista.push({ f, sm: (f - 1) * PER + LW * pos[i], modelo: 0, hp: 0, hpMax: 0, vivo: false, t: 0, jefe: f % 10 === 0 });
   monstruos.push(lista);
 }
-function aparecer(m) { m.modelo = m.jefe ? 9 : Math.floor(Math.random() * 9); m.hpMax = monHP(m.f) * (m.jefe ? 6 : 1); m.hp = m.hpMax; m.vivo = true; }
+// cada jefe es una versión grande de uno de los monstruos (pisos 10 a 90, uno distinto cada vez); el del piso 100 es el dragón morado
+const modeloJefe = f => f >= PISOS ? 9 : (f / 10 - 1) % 9, tamMon = m => m.jefe ? (m.f >= PISOS ? 108 : 96) : 56;
+function aparecer(m) { m.modelo = m.jefe ? modeloJefe(m.f) : Math.floor(Math.random() * 9); m.hpMax = monHP(m.f) * (m.jefe ? 6 : 1); m.hp = m.hpMax; m.vivo = true; }
 monstruos.forEach(l => l.forEach(aparecer));
 const mon = f => monstruos[f - 1] || [];
 
 // ==== Grupo y exploradores ====
 let grupo = [], liderS = 0, helpers = [], tmrC = COMPS.map((_, i) => 2 + i), textos = [], chispas = [], muertoT = 0;
-const nuevoAv = () => ({ hp: VID(), cd: 0 });
-function revivir(piso) { liderS = (Math.max(1, piso) - 1) * PER; grupo = Array.from({ length: NFIL() }, nuevoAv); muertoT = 0; }
+const nuevoAv = k => ({ hp: VID(), cd: 0, k });
+function revivir(piso) { liderS = (Math.max(1, piso) - 1) * PER; grupo = Array.from({ length: NFIL() }, (_, k) => nuevoAv(k)); muertoT = 0; }
 function bloqueo(s) {            // primer monstruo vivo por delante de s (en el mismo piso o el siguiente)
   const f = pisoDe(s); let mejor = null;
   for (const fl of [f, f + 1]) for (const m of mon(fl)) if (m.vivo && m.sm - CONTACTO >= s - 1 && (!mejor || m.sm < mejor.sm)) mejor = m;
@@ -140,7 +184,7 @@ function bloqueo(s) {            // primer monstruo vivo por delante de s (en el
 function golpear(u, m, dmgU, f) {   // u intercambia golpes con m
   m.hp -= dmgU; u.hp -= monDano(f);
   chispas.push({ x: m.sm, f, t: 0 }); 
-  if (m.hp <= 0 && m.vivo) { m.vivo = false; m.t = RESPAWN; const g = monOro(m.f) * (m.jefe ? 5 : 1); oro += g; textos.push({ s: m.sm, txt: "+" + g, t: 0 }); if (m.f === PISOS && !ganado) { ganado = true; setTimeout(victoria, 900); } }
+  if (m.hp <= 0 && m.vivo) { m.vivo = false; m.t = RESPAWN; const g = monOro(m.f) * (m.jefe ? 5 : 1); oro += g; textos.push({ s: m.sm, txt: "+" + g, t: 0 }); if (m.jefe && !fotos[m.f]) { fotos[m.f] = true; guardar(); setTimeout(() => avisoFoto(m.f), 700); } if (m.f === PISOS && !ganado) { ganado = true; setTimeout(victoria, 900); } }
 }
 function pasoMundo(dt) {
   for (const l of monstruos) for (const m of l) if (!m.vivo) { m.t -= dt; if (m.t <= 0) aparecer(m); }
@@ -186,28 +230,50 @@ function crearAv() {
   const cont = $("t-av"), lista = el("div", "lista"), car = el("div", "car");
   car.append(spr("exploradores.webp", 119, 156, 0, 64)); const inf = el("div", "inf"); inf.append(el("b", "", "Fila de aventureros"));
   P.av.st = el("div", "st"); inf.append(P.av.st); const bts = el("div", "bts"); P.av.btn = {};
-  for (const M of MEJ_AV) { const b = boton(M.n, "", () => { const c = costeAv(M); if (oro < c) return; oro -= c; niv[M.id] = lv(M.id) + 1; if (M.id === "fil" && grupo.length) grupo.push(nuevoAv()); guardar(); pintarPag(); }); b.title = M.d; P.av.btn[M.id] = b; bts.append(b); }
+  for (const M of MEJ_AV) { const b = boton(M.n, "", () => { const c = costeAv(M); if (oro < c) return; oro -= c; niv[M.id] = lv(M.id) + 1; if (M.id === "fil" && grupo.length) grupo.push(nuevoAv(NFIL() - 1)); guardar(); pintarPag(); }); b.title = M.d; P.av.btn[M.id] = b; bts.append(b); }
   inf.append(bts); car.append(inf); lista.append(car); cont.append(el("p", "nota", "Los aventureros suben la torre juntos y luchan en fila: pelea el primero, y si cae le sustituye el siguiente."), lista);
 }
 function crearCo() {
-  const cont = $("t-co"); cont.append(el("p", "nota", "Cada compañero sale solo desde el piso 1, cada cierto tiempo, y sube luchando. Las mejoras son solo para ese compañero. Al comprar uno, se desbloquea el siguiente."));
+  const cont = $("t-co"); cont.append(el("p", "nota", "Cada compañero sale solo desde el piso 1, cada cierto tiempo, y sube luchando. Las mejoras son solo para ese compañero. Al comprar uno, se desbloquea el siguiente. Si prefieres centrarte en unos pocos, puedes jubilar a un compañero: recibes la mitad de lo que costó y, si lo vuelves a llamar, conserva sus mejoras."));
   const lista = el("div", "lista"); cont.append(lista);
   COMPS.forEach((C, i) => {
     const car = el("div", "car"), inf = el("div", "inf"), bts = el("div", "bts"), o = { car, btn: {} }; car.append(spr("companeros.webp", 160, 160, C.c, 64));
     o.nom = el("b", "", C.n); o.st = el("div", "st"); inf.append(o.nom, o.st);
     o.compra = boton("Comprar", "", () => { const c = cCompra(i); if (oro < c) return; oro -= c; cs[i].own = true; tmrC[i] = 1; guardar(); pintarPag(); }); bts.append(o.compra);
+    o.jub = boton("Jubilar", "", () => { if (!o.jubConf) { o.jubConf = true; clearTimeout(o.jubT); o.jubT = setTimeout(() => { o.jubConf = false; pintarPag(); }, 3000); pintarPag(); return; } clearTimeout(o.jubT); o.jubConf = false; oro += reembolso(i); cs[i].own = false; cs[i].desb = true; guardar(); pintarPag(); }); o.jub.title = "El compañero se jubila (conserva sus mejoras) y recibes la mitad de lo que costó"; o.jub.classList.add("jub");
     for (const M of MEJ_CO) { const b = boton(M.n, "", () => { const c = cCoste(i, M); if (oro < c) return; oro -= c; cs[i][M.id]++; guardar(); pintarPag(); }); o.btn[M.id] = b; bts.append(b); }
-    inf.append(bts); car.append(inf); lista.append(car); P.co.push(o);
+    bts.append(o.jub); inf.append(bts); car.append(inf); lista.append(car); P.co.push(o);
   });
   P.mas = el("p", "nota", "Más compañeros por descubrir…"); cont.append(P.mas);
 }
+// ---- Álbum: una foto por cada jefe derrotado (pisos 10, 20 … 100). Marco y texto los dibuja el código; la imagen es img/torre/boss-<piso>.webp
+const nomJefe = f => { const D = (typeof FRASES_MONSTRUOS !== "undefined") && FRASES_MONSTRUOS[modeloJefe(f)]; return D ? D.n.replace(/^Jefe /, "").replace(/^./, c => c.toUpperCase()) : "Jefe"; };
+function polaroid(f, vacia) {
+  const b = el("button", "pol" + (vacia ? " vacia" : "")); b.type = "button"; b.style.setProperty("--rot", ((f / 10 * 37) % 7 - 3) * .7 + "deg");
+  if (vacia) { const v = el("span", "ven", "?"); b.append(v); } else { const im = el("img", "ven"); im.src = "../../img/torre/boss-" + f + ".webp"; im.alt = "Foto del jefe del piso " + f; im.draggable = false; b.append(im); }
+  const pie = el("span", "pie", vacia ? "???" : nomJefe(f)); pie.prepend(el("small", "", "PISO " + f)); b.append(pie); return b;
+}
+function verFoto(f) {
+  const v = $("foto"); v.textContent = ""; const p = polaroid(f, false); p.disabled = true; v.append(p);
+  const c = el("button", "b", "Cerrar"); c.type = "button"; c.addEventListener("click", e => { e.stopPropagation(); v.hidden = true; }); v.append(c); v.onclick = () => { v.hidden = true; }; v.hidden = false; c.focus();
+}
+function avisoFoto(f) {
+  const n = $("nfoto"); n.textContent = ""; const p = polaroid(f, false); p.addEventListener("click", () => { n.classList.remove("ver"); verFoto(f); }); n.append(p);
+  msg("¡Foto nueva en el álbum! Piso " + f); n.classList.add("ver"); clearTimeout(avisoFoto.t); avisoFoto.t = setTimeout(() => n.classList.remove("ver"), 6500);
+}
+function pintarAl() {
+  const n = Object.keys(fotos).length, c = $("t-al"); if (pintarAl.n === n) return; pintarAl.n = n; c.textContent = "";
+  c.append(el("p", "nota", "Cada vez que derrotas a un jefe, los exploradores se hacen una foto con él. Fotos: " + n + " de " + PISOS / 10 + ". Toca una para verla más grande."));
+  const g = el("div", "album"); for (let f = 10; f <= PISOS; f += 10) { const p = polaroid(f, !fotos[f]); if (fotos[f]) p.addEventListener("click", () => verFoto(f)); g.append(p); } c.append(g);
+}
 function crearAs() {
-  const cont = $("t-as"); cont.append(el("p", "nota", "Cambia el aspecto de toda la fila de aventureros."));
+  const cont = $("t-as"); cont.append(el("p", "nota", "Elige a quién vistes —a toda la fila o a un explorador concreto— y después equipa un aspecto. Cada aspecto se compra una sola vez y puedes usarlo en varios exploradores."));
+  P.dest = el("div", "dest"); cont.append(P.dest);
   const lista = el("div", "lista"); cont.append(lista);
   ASPECTOS.forEach((A, i) => {
     const car = el("div", "car"), inf = el("div", "inf"), bts = el("div", "bts"), o = { car };
     car.append(spr("exploradores.webp", 119, 156, A.fr === null ? 0 : A.fr, 64)); inf.append(el("b", "", A.n));
-    o.btn = boton("", null, () => { if (!aspOwn[i]) { if (oro < A.c) return; oro -= A.c; aspOwn[i] = true; } aspSel = i; guardar(); pintarPag(); }); bts.append(o.btn);
+    o.btn = boton("", null, () => { if (!aspOwn[i]) { if (oro < A.c) return; oro -= A.c; aspOwn[i] = true; } if (aspObj < 0) aspSlot.fill(i); else aspSlot[aspObj] = i; guardar(); pintarPag(); }); bts.append(o.btn);
     inf.append(bts); car.append(inf); lista.append(car); P.as.push(o);
   });
 }
@@ -217,22 +283,28 @@ function pintarPag() {
   P.av.st.innerHTML = "Ataque <i>" + num(ATA()) + "</i> · Vida <i>" + num(VID()) + "</i> · Fila <i>" + NFIL() + "</i>";
   for (const M of MEJ_AV) { const b = P.av.btn[M.id], n = lv(M.id), tope = M.max !== undefined && n >= M.max, c = costeAv(M); b.firstChild.textContent = M.n + " · nv " + n; b.sub.textContent = tope ? "Máximo" : fmt(c) + " ●"; activar(b, oro >= c, tope); }
   // compañeros: se ven los comprados y el siguiente por comprar
-  let sig = cs.findIndex(x => !x.own); if (sig < 0) sig = COMPS.length;
+  let sig = cs.findIndex(x => !vio(x)); if (sig < 0) sig = COMPS.length;
   COMPS.forEach((C, i) => {
     const o = P.co[i], d = cs[i]; o.car.hidden = i > sig; o.car.classList.toggle("bloq", !d.own);
-    if (!d.own) { o.nom.textContent = C.n; o.st.innerHTML = "Ataque <i>" + num(cAta(i)) + "</i> · Vida <i>" + num(cVid(i)) + "</i>"; o.compra.hidden = false; o.compra.firstChild.textContent = "Comprar · " + fmt(cCompra(i)) + " ●"; activar(o.compra, oro >= cCompra(i), false); for (const M of MEJ_CO) o.btn[M.id].hidden = true; return; }
-    o.compra.hidden = true; o.nom.textContent = C.n; o.st.innerHTML = "Ataque <i>" + num(cAta(i)) + "</i> · Vida <i>" + num(cVid(i)) + "</i> · Sale cada <i>" + num(cInt(i)) + " s</i>";
+    if (!d.own) { o.nom.textContent = C.n; o.st.innerHTML = "Ataque <i>" + num(cAta(i)) + "</i> · Vida <i>" + num(cVid(i)) + "</i>"; o.compra.hidden = false; o.compra.firstChild.textContent = (d.desb ? "Volver a llamar · " : "Comprar · ") + fmt(cCompra(i)) + " ●"; o.jub.hidden = true; activar(o.compra, oro >= cCompra(i), false); for (const M of MEJ_CO) o.btn[M.id].hidden = true; return; }
+    o.compra.hidden = true; o.jub.hidden = false; o.jub.firstChild.textContent = o.jubConf ? "¿Seguro? Toca otra vez" : "Jubilar"; o.jub.sub.textContent = "+" + fmt(reembolso(i)) + " ●"; o.jub.classList.toggle("ok", !!o.jubConf); o.jub.disabled = false; o.nom.textContent = C.n; o.st.innerHTML = "Ataque <i>" + num(cAta(i)) + "</i> · Vida <i>" + num(cVid(i)) + "</i> · Sale cada <i>" + num(cInt(i)) + " s</i>";
     for (const M of MEJ_CO) { const b = o.btn[M.id], n = d[M.id], tope = M.max !== undefined && n >= M.max, c = cCoste(i, M); b.hidden = false; b.firstChild.textContent = M.n + " · nv " + n; b.sub.textContent = tope ? "Máximo" : fmt(c) + " ●"; activar(b, oro >= c, tope); }
   });
-  P.mas.hidden = sig >= COMPS.length;
+  P.mas.hidden = sig >= COMPS.length; pintarAl();
   // aspectos
-  ASPECTOS.forEach((A, i) => { const b = P.as[i].btn, tengo = aspOwn[i], sel = aspSel === i; b.textContent = sel ? "Equipado" : tengo ? "Equipar" : "Comprar · " + fmt(A.c) + " ●"; b.classList.toggle("eq", sel); b.disabled = sel || (!tengo && oro < A.c); b.classList.toggle("ok", !tengo && oro >= A.c); P.as[i].car.classList.toggle("bloq", !tengo); });
+  // selector de explorador (se rehace porque el tamaño de la fila cambia)
+  if (aspObj >= NFIL()) aspObj = -1;
+  P.dest.textContent = "";
+  const chip = (k, txt, fr) => { const b = el("button", "chip" + (aspObj === k ? " on" : "")); b.type = "button"; if (fr !== null) b.append(spr("exploradores.webp", 119, 156, fr, 30)); b.append(el("span", "", txt)); b.addEventListener("click", () => { aspObj = k; pintarPag(); }); P.dest.append(b); };
+  chip(-1, "Todos", null);
+  for (let k = 0; k < NFIL(); k++) { const A0 = ASPECTOS[aspSlot[k]]; chip(k, "" + (k + 1), A0.fr === null ? 0 : A0.fr); }
+  ASPECTOS.forEach((A, i) => { const b = P.as[i].btn, tengo = aspOwn[i], sel = aspObj < 0 ? aspSlot.slice(0, NFIL()).every(v => v === i) : aspSlot[aspObj] === i; b.textContent = sel ? "Equipado" : tengo ? "Equipar" : "Comprar · " + fmt(A.c) + " ●"; b.classList.toggle("eq", sel); b.disabled = sel || (!tengo && oro < A.c); b.classList.toggle("ok", !tengo && oro >= A.c); P.as[i].car.classList.toggle("bloq", !tengo); });
 }
 let pagAbierta = false;
 function abrirPag(v) { pagAbierta = v; $("pag").hidden = !v; if (v) pintarPag(); }
 $("b-tienda").addEventListener("click", () => abrirPag(true));
 $("p-volver").addEventListener("click", () => abrirPag(false));
-document.querySelectorAll(".pestanas button").forEach(b => b.addEventListener("click", () => { document.querySelectorAll(".pestanas button").forEach(x => x.classList.toggle("on", x === b)); for (const t of ["av", "co", "as"]) $("t-" + t).hidden = t !== b.dataset.t; }));
+document.querySelectorAll(".pestanas button").forEach(b => b.addEventListener("click", () => { document.querySelectorAll(".pestanas button").forEach(x => x.classList.toggle("on", x === b)); for (const t of ["av", "co", "as", "al"]) $("t-" + t).hidden = t !== b.dataset.t; }));
 $("b-seguir").addEventListener("click", () => { seguir = true; $("b-seguir").classList.remove("on"); });
 $("b-menu").addEventListener("click", () => { if (confirm("¿Empezar de nuevo desde cero?")) { try { localStorage.removeItem(CLAVE); } catch (e) { /* nada */ } location.reload(); } });
 crearAv(); crearCo(); crearAs();
@@ -242,10 +314,29 @@ const cv = $("c"), g = cv.getContext("2d"); let CW = 0, CH = 0, DPR = 1, K = 1;
 function ajustar() { DPR = Math.min(2, window.devicePixelRatio || 1); CW = cv.clientWidth; CH = cv.clientHeight; cv.width = CW * DPR; cv.height = CH * DPR; K = Math.max(.5, Math.min(1.5, CW / (LW + 120))); }
 addEventListener("resize", ajustar);
 let camY = 0, seguir = true, arrastre = null;
-cv.addEventListener("pointerdown", e => { arrastre = { y: e.clientY, cam: camY }; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener("pointermove", e => { if (!arrastre) return; const d = (e.clientY - arrastre.y) / K; if (Math.abs(d) > 4) { seguir = false; $("b-seguir").classList.add("on"); } if (!seguir) camY = Math.max(-(PISOS - 1) * FH - 200, Math.min(200, arrastre.cam + d)); });
-cv.addEventListener("pointerup", () => { arrastre = null; }); cv.addEventListener("pointercancel", () => { arrastre = null; });
-cv.addEventListener("wheel", e => { e.preventDefault(); seguir = false; $("b-seguir").classList.add("on"); camY = Math.max(-(PISOS - 1) * FH - 200, Math.min(200, camY - e.deltaY / K)); }, { passive: false });
+cv.addEventListener("pointerdown", e => { arrastre = { x: e.clientX, y: e.clientY, cam: camY }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => { if (!arrastre) return; const d = (e.clientY - arrastre.y) / K; if (Math.abs(d) > 4) { seguir = false; $("b-seguir").classList.add("on"); } if (!seguir) camY = Math.max(-(PISOS - 1) * FH - 200, Math.min(200, arrastre.cam - d)); });
+cv.addEventListener("pointerup", e => { const a = arrastre; arrastre = null; if (a && a.tap !== false && Math.abs(e.clientY - a.y) < 6 && Math.abs(e.clientX - a.x) < 6) tocarMonstruo(e); }); cv.addEventListener("pointercancel", () => { arrastre = null; });
+cv.addEventListener("wheel", e => { e.preventDefault(); seguir = false; $("b-seguir").classList.add("on"); camY = Math.max(-(PISOS - 1) * FH - 200, Math.min(200, camY + e.deltaY / K)); }, { passive: false });
+
+// ==== Tarjetas de monstruos: al tocar un monstruo se abre su tarjeta (dibujo grande y una frase); no afecta a la partida ====
+let cartaMon = null, ultimaFrase = -1;
+function tocarMonstruo(e) {
+  const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; let mejor = null, md = 1e9;
+  for (let f = 1; f <= PISOS; f++) { if (sy(-(f - 1) * FH) < -20 || sy(-(f - 1) * FH) - FH * K > CH + 20) continue;
+    for (const m of mon(f)) { if (!m.vivo) continue; const p = posDe(m.sm), x = sx(p.x), y = sy(p.y), sz = tamMon(m) * K, mg = 8;
+      if (px >= x - sz / 2 - mg && px <= x + sz / 2 + mg && py >= y - sz - mg && py <= y + mg) { const d = Math.hypot(px - x, py - (y - sz / 2)); if (d < md) { md = d; mejor = m; } } } }
+  if (mejor) abrirCarta(mejor);
+}
+function abrirCarta(m) {
+  cartaMon = m; const D = FRASES_MONSTRUOS[m.modelo] || { n: "Monstruo", f: ["..."] };
+  $("c-nom").textContent = (m.jefe && m.modelo < 9 ? "Jefe: " : "") + D.n; $("c-piso").textContent = "PISO " + m.f;
+  const dib = $("c-dib"); dib.innerHTML = ""; const w = innerHeight < 520 && innerWidth > innerHeight ? Math.floor(Math.min(190, innerHeight * .55)) : Math.floor(Math.min(220, innerWidth * .6)); dib.append(spr("monstruos.webp", 160, 160, m.modelo, w));
+  otraFrase(); $("carta").hidden = false;
+}
+function otraFrase() { const L = (FRASES_MONSTRUOS[cartaMon.modelo] || { f: ["..."] }).f; let i; do { i = Math.floor(Math.random() * L.length); } while (L.length > 1 && i === ultimaFrase); ultimaFrase = i; $("c-fr").textContent = "«" + L[i] + "»"; }
+$("c-otra").addEventListener("click", otraFrase); $("c-x").addEventListener("click", () => { $("carta").hidden = true; });
+$("carta").addEventListener("click", e => { if (e.target === $("carta")) $("carta").hidden = true; });
 
 const cargar = u => { const i = new Image(); i.src = "../../img/torre/" + u; return i; };
 const atlasMon = cargar("monstruos.webp"), atlasComp = cargar("companeros.webp"), atlasViga = cargar("vigas.webp"), VIGA_H = 81, VIGA_W = 800, CELDA = 160;
@@ -254,8 +345,8 @@ const atlas = new Image(); atlas.src = "../../img/torre/exploradores.webp"; cons
 const ZONAS = [["#36a0ff", "#0a1a3a"], ["#a04bff", "#1a0f3a"], ["#3fdc3f", "#0a2a1a"], ["#ff4040", "#2a0a12"]];   // mismo orden que las vigas: azul, violeta, verde, rojo
 const COLM = ["#ff9a3d", "#3dff8a", "#3fb6ff", "#ffe14a", "#ff5fd0", "#a06bff", "#ff5a5a", "#7fe8ff"];
 const sx = x => (CW - LW * K) / 2 + x * K, sy = y => CH * .62 + (y - camY) * K;
-function dibujarAv(s, hp, hpMax, marcha, i) {
-  const p = posDe(s), x = sx(p.x), y = sy(p.y), h = 46 * K, w = h * AW / AH, A = ASPECTOS[aspSel], fr = A.fr === null ? Math.floor(marcha * 7 + i) % 4 : A.fr, bob = A.fr === null ? 0 : Math.abs(Math.sin(marcha * 10 - i)) * 3 * K;
+function dibujarAv(s, hp, hpMax, marcha, i, k) {
+  const p = posDe(s), x = sx(p.x), y = sy(p.y), h = 46 * K, w = h * AW / AH, A = ASPECTOS[aspSlot[k] || 0], fr = A.fr === null ? Math.floor(marcha * 7 + i) % 4 : A.fr, bob = A.fr === null ? 0 : Math.abs(Math.sin(marcha * 10 - i)) * 3 * K;
   if (listo(atlas)) { g.save(); g.translate(x, y - bob); if (p.dir < 0 && !p.sube) g.scale(-1, 1); g.drawImage(atlas, fr * AW, 0, AW, AH, -w / 2, -h, w, h); g.restore(); }
   else { g.fillStyle = "#ffd24a"; g.fillRect(x - 6 * K, y - 22 * K, 12 * K, 22 * K); }
   if (hp !== null) barra(x, y - h - 6 * K, 30 * K, hp / hpMax, "#4dff7a");
@@ -267,10 +358,11 @@ function dibujarComp(h, marcha) {   // compañeros (animalitos)
   barra(x, y - sz - 5 * K, 22 * K, h.hp / h.hpMax, "#4dff7a");
 }
 function dibujarMon(m) {
-  const p = posDe(m.sm), x = sx(p.x), y = sy(p.y), sz = (m.jefe ? 80 : 56) * K;
+  const p = posDe(m.sm), x = sx(p.x), y = sy(p.y), sz = tamMon(m) * K;
   if (listo(atlasMon)) { g.save(); g.translate(x, y + 1); if (p.dir > 0) g.scale(-1, 1); g.drawImage(atlasMon, m.modelo * CELDA, 0, CELDA, CELDA, -sz / 2, -sz, sz, sz); g.restore(); }   // el sprite mira a la derecha: se gira hacia el grupo
-  barra(x, y - sz - 4 * K, (m.jefe ? 52 : 32) * K, m.hp / m.hpMax, "#ff5a5a");
+  barrasMon.push([x, y - sz - 4 * K, (m.jefe ? 64 : 32) * K, m.hp / m.hpMax]);   // se pintan al final para que la viga del piso de arriba no las tape
 }
+const barrasMon = [];
 function dibujarPiso(f, t) {
   const z = ZONAS[Math.floor((f - 1) / 10) % ZONAS.length], y = sy(-(f - 1) * FH), x0 = sx(0), x1 = sx(LW), impar = f % 2 === 1;
   g.fillStyle = z[1]; g.fillRect(0, y - FH * K, CW, FH * K);                         // pared del piso
@@ -289,7 +381,8 @@ function dibujar(t, marcha) {
   g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = "#08061a"; g.fillRect(0, 0, CW, CH);
   const fMin = Math.max(1, Math.floor((camY - CH * .38 / K) / -FH) - 1), fMax = Math.min(PISOS, Math.ceil((camY + CH * .62 / K) / -FH * -1) + 3);
   for (let f = 1; f <= PISOS; f++) { const y = sy(-(f - 1) * FH); if (y < -20 * K || y - FH * K > CH + 20) continue; dibujarPiso(f, t); for (const m of mon(f)) if (m.vivo) dibujarMon(m); }
-  for (let i = grupo.length - 1; i >= 0; i--) dibujarAv(liderS - i * GAP, i === 0 ? grupo[0].hp : null, VID(), marcha, i);
+  for (const q of barrasMon) barra(q[0], q[1], q[2], q[3], "#ff5a5a"); barrasMon.length = 0;
+  for (let i = grupo.length - 1; i >= 0; i--) dibujarAv(liderS - i * GAP, i === 0 ? grupo[0].hp : null, VID(), marcha, i, grupo[i].k);
   for (const h of helpers) dibujarComp(h, marcha);
   g.fillStyle = "#fff"; g.strokeStyle = "#3b1a00"; g.lineWidth = 3; g.font = "900 " + Math.round(12 * K + 4) + "px 'Trebuchet MS'"; g.textAlign = "center";
   for (const c of chispas) { const p = posDe(c.f === 0 ? 0 : (c.f - 1) * PER + 0); }
@@ -309,8 +402,8 @@ function bucle(ahora) {
 addEventListener("pagehide", guardar); document.addEventListener("visibilitychange", () => { if (document.hidden) guardar(); });
 ajustar(); revivir(Math.max(1, maxPiso - 3)); requestAnimationFrame(bucle);
 window.__torre = { paso: pasoMundo, get s() { return { oro, maxPiso, grupo: grupo.length, helpers: helpers.length, piso: pisoDe(liderS), niv, comp: cs.map(c => c.own ? [c.ata, c.vid, c.fre] : null) }; },
-  opciones() { const o = []; for (const M of MEJ_AV) if (!(M.max !== undefined && lv(M.id) >= M.max)) o.push({ c: costeAv(M), f: () => { niv[M.id] = lv(M.id) + 1; if (M.id === "fil" && grupo.length) grupo.push(nuevoAv()); } });
-    const sig = cs.findIndex(x => !x.own); if (sig >= 0) o.push({ c: cCompra(sig), f: () => { cs[sig].own = true; tmrC[sig] = 1; } });
+  opciones() { const o = []; for (const M of MEJ_AV) if (!(M.max !== undefined && lv(M.id) >= M.max)) o.push({ c: costeAv(M), f: () => { niv[M.id] = lv(M.id) + 1; if (M.id === "fil" && grupo.length) grupo.push(nuevoAv(NFIL() - 1)); } });
+    const sig = cs.findIndex(x => !x.own && !x.desb); if (sig >= 0) o.push({ c: cCompra(sig), f: () => { cs[sig].own = true; tmrC[sig] = 1; } });
     cs.forEach((d, i) => { if (d.own) for (const M of MEJ_CO) if (!(M.max !== undefined && d[M.id] >= M.max)) o.push({ c: cCoste(i, M), f: () => { d[M.id]++; } }); });
     ASPECTOS.forEach((A, i) => { if (!aspOwn[i]) o.push({ c: A.c, f: () => { aspOwn[i] = true; } }); }); return o; },
   comprarBarato() { const o = this.opciones().sort((a, b) => a.c - b.c)[0]; if (o && oro >= o.c) { oro -= o.c; o.f(); return true; } return false; } };

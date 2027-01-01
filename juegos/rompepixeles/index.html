@@ -68,38 +68,93 @@
   </div>
   <div id="msg" role="status"></div>
   <div class="capa" id="tienda" hidden><div class="ventana"><h2>Poderes · <span id="t-est">0</span> ★</h2><div id="t-lista"></div><button class="cerrar" id="t-x" type="button">Cerrar</button></div></div>
-  <div class="capa" id="menu" hidden><div class="ventana"><h2>Menú</h2>
+  <div class="capa" id="menu" hidden><div class="ventana"><h2>Menú · <span id="m-map"></span></h2>
     <p style="font-size:.9rem;line-height:1.4;margin:0 0 6px">Elige una bola a la izquierda y arrastra hacia atrás desde la zona despejada: saldrá en sentido contrario. Para mover el mapa, arrastra desde una zona sin despejar o usa dos dedos (ratón: botón derecho). Zoom: pellizco o rueda.</p>
-    <button class="acc" id="m-son" type="button">Sonido: sí</button><button class="acc" id="m-rei" type="button">Empezar de nuevo</button><button class="cerrar" id="m-x" type="button">Cerrar</button></div></div>
+    <button class="acc" id="m-sig" type="button" hidden>Siguiente mapa ▶</button><button class="acc" id="m-son" type="button">Sonido: sí</button><button class="acc" id="m-rei" type="button">Empezar de nuevo</button><button class="cerrar" id="m-x" type="button">Cerrar</button></div></div>
 </div>
 
 <script>
-// ==== Mapa: 120 × 70 píxeles, generado con una semilla (siempre el mismo dibujo) ====
-const W = 120, H = 70, SEMILLA = 20261229, INI = { x: 60, y: 41 };
-const BLANCO = 255;
+// ==== Mapas: cada uno se genera con una semilla (siempre el mismo dibujo) ====
+const BLANCO = 255, CLAVE = "rompepixeles-v2", PROF = 3;
+const FONDO = "#010305", ZONA = "#0a2230";      // la zona despejada se distingue del fondo con un leve tono azulado
+const COL = ["", "#97a0af", "#7fe8ff", "#3f8cff", "#a06bff", "#ff5fd0", "#ff9a3d", "#ffe14a", "#ff6b6b", "#c9ff6b"];
 function mulberry(a) { return function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-function generar() {
-  const A = mulberry(SEMILLA), blanco = new Uint8Array(W * H);
-  const set = (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) blanco[y * W + x] = 1; };
-  const rect = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y); };
-  const anillo = (cx, cy, r, ang, hueco) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const dx = x + .5 - cx, dy = y + .5 - cy, d = Math.hypot(dx, dy); if (d < r - 1 || d >= r + 1) continue;
-    let da = Math.abs(Math.atan2(dy, dx) - ang); if (da > Math.PI) da = 2 * Math.PI - da; if (da * r < hueco) continue; set(x, y); } };
-  const linea = (x0, y0, x1, y1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); set(x, y); set(x + 1, y); } };
-  // Un casete: lo que queda en blanco al despejar el mapa es su dibujo
-  rect(0, 0, W - 1, 1); rect(0, H - 2, W - 1, H - 1); rect(0, 0, 1, H - 1); rect(W - 2, 0, W - 1, H - 1);   // carcasa
-  for (const [x, y] of [[5, 5], [113, 5], [5, 63], [113, 63]]) rect(x, y, x + 2, y + 2);                       // tornillos
-  // etiqueta (arriba): marco con un hueco, y dos líneas de «texto»
-  rect(10, 7, 109, 8); rect(10, 28, 93, 29); rect(99, 28, 109, 29); rect(10, 7, 11, 29); rect(108, 7, 109, 29);
-  rect(16, 14, 88, 15); rect(30, 21, 102, 22); rect(88, 10, 103, 11);
-  // ventanilla de la cinta, con dos huecos: izquierdo abajo y derecho arriba
-  rect(14, 32, 105, 33); rect(14, 50, 105, 51); rect(14, 32, 15, 44); rect(14, 48, 15, 51); rect(104, 32, 105, 36); rect(104, 40, 105, 51);
-  anillo(36, 41.5, 6.5, 0, 3.2); anillo(84, 41.5, 6.5, Math.PI, 3.2);                                          // carretes
-  for (const cx of [36, 84]) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.hypot(x + .5 - cx, y + .5 - 41.5) < 2.4) set(x, y);   // ejes
-  rect(55, 38, 64, 38); rect(55, 45, 64, 45);                                                                   // guía de la cinta
-  // parte baja: trapecio con dos agujeros y dos ranuras
-  rect(26, 54, 57, 55); rect(63, 54, 93, 55); linea(26, 55, 31, 64); linea(92, 55, 87, 64); rect(32, 64, 85, 65);
-  rect(38, 59, 41, 62); rect(78, 59, 81, 62); rect(52, 58, 53, 61); rect(66, 58, 67, 61);
+function Lienzo(W, H) {                          // herramientas de dibujo: lo que queda en blanco es el dibujo
+  const b = new Uint8Array(W * H), dentro = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+  const L = {
+    b,
+    set(x, y, v = 1) { if (dentro(x, y)) b[y * W + x] = v; },
+    rect(x0, y0, x1, y1, v = 1) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) L.set(x, y, v); },
+    crect(x0, y0, x1, y1) { L.rect(x0, y0, x1, y1, 0); },
+    disco(cx, cy, r, v = 1) { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.hypot(x + .5 - cx, y + .5 - cy) < r) b[y * W + x] = v; },
+    anillo(cx, cy, r, ang, hueco) { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const dx = x + .5 - cx, dy = y + .5 - cy, d = Math.hypot(dx, dy); if (d < r - 1 || d >= r + 1) continue;
+      let da = Math.abs(Math.atan2(dy, dx) - ang); if (da > Math.PI) da = 2 * Math.PI - da; if (da * r < hueco) continue; L.set(x, y); } },
+    linea(x0, y0, x1, y1, v = 1, gr = 2) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); for (let a = 0; a < gr; a++) L.set(x + a, y, v); } },
+    poli(pts, v = 1) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; pts.forEach(p => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+      for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) for (let x = Math.floor(x0); x <= Math.ceil(x1); x++) { const px = x + .5, py = y + .5; let dentroP = false;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], c = pts[j]; if ((a[1] > py) !== (c[1] > py) && px < (c[0] - a[0]) * (py - a[1]) / (c[1] - a[1]) + a[0]) dentroP = !dentroP; }
+        if (dentroP) L.set(x, y, v); } },
+    marco() { L.rect(0, 0, W - 1, 1); L.rect(0, H - 2, W - 1, H - 1); L.rect(0, 0, 1, H - 1); L.rect(W - 2, 0, W - 1, H - 1); },
+    mas(x, y) { L.set(x, y); L.set(x - 1, y); L.set(x + 1, y); L.set(x, y - 1); L.set(x, y + 1); }       // una estrellita en cruz
+  };
+  return L;
+}
+const MAPAS = [
+  { n: "Casete", W: 120, H: 70, sem: 20261229, ini: { x: 60, y: 41 }, estN: 60, extra: 0, dibujo(L) {
+    const { rect, anillo, linea, disco } = L, W = 120;
+    // Un casete: lo que queda en blanco al despejar el mapa es su dibujo
+    rect(0, 0, W - 1, 1); rect(0, 68, W - 1, 69); rect(0, 0, 1, 69); rect(W - 2, 0, W - 1, 69);   // carcasa
+    for (const [x, y] of [[5, 5], [113, 5], [5, 63], [113, 63]]) rect(x, y, x + 2, y + 2);         // tornillos
+    // etiqueta (arriba): marco con un hueco, y dos líneas de «texto»
+    rect(10, 7, 109, 8); rect(10, 28, 93, 29); rect(99, 28, 109, 29); rect(10, 7, 11, 29); rect(108, 7, 109, 29);
+    rect(16, 14, 88, 15); rect(30, 21, 102, 22); rect(88, 10, 103, 11);
+    // ventanilla de la cinta, con dos huecos: izquierdo abajo y derecho arriba
+    rect(14, 32, 105, 33); rect(14, 50, 105, 51); rect(14, 32, 15, 44); rect(14, 48, 15, 51); rect(104, 32, 105, 36); rect(104, 40, 105, 51);
+    anillo(36, 41.5, 6.5, 0, 3.2); anillo(84, 41.5, 6.5, Math.PI, 3.2);                              // carretes
+    disco(36, 41.5, 2.4); disco(84, 41.5, 2.4);                                                      // ejes
+    rect(55, 38, 64, 38); rect(55, 45, 64, 45);                                                      // guía de la cinta
+    // parte baja: trapecio con dos agujeros y dos ranuras
+    rect(26, 54, 57, 55); rect(63, 54, 93, 55); linea(26, 55, 31, 64); linea(92, 55, 87, 64); rect(32, 64, 85, 65);
+    rect(38, 59, 41, 62); rect(78, 59, 81, 62); rect(52, 58, 53, 61); rect(66, 58, 67, 61);
+  } },
+  { n: "Cohete", W: 124, H: 80, sem: 20261231, ini: { x: 18, y: 40 }, estN: 70, extra: 1, dibujo(L) {
+    const { rect, crect, anillo, disco, poli, mas } = L, cx = 62;
+    L.marco();
+    const P = (lista, esp) => lista.map(([dx, dy]) => [cx + (esp ? -dx : dx), dy]);
+    // cuerpo, aletas, tobera y llama (la llama queda separada por una rendija)
+    poli(P([[0, 6], [6, 10], [10, 16], [13, 24], [14, 34], [14, 58], [-14, 58], [-14, 34], [-13, 24], [-10, 16], [-6, 10]]));
+    poli(P([[14, 40], [27, 56], [27, 68], [14, 60]])); poli(P([[14, 40], [27, 56], [27, 68], [14, 60]], true));
+    poli(P([[-5, 58], [5, 58], [7, 65], [-7, 65]]));
+    poli(P([[-5, 68], [5, 68], [3, 73], [0, 77], [-3, 73]]));
+    // ventanillas: huecos redondos a los que solo se llega por un canal estrecho
+    disco(cx, 22, 4, 0); crect(cx - 14, 21, cx - 3, 22);
+    disco(cx, 34, 4, 0); crect(cx + 3, 33, cx + 15, 34);
+    disco(cx, 46, 4, 0); crect(cx - 15, 45, cx - 3, 46);
+    crect(cx + 19, 61, cx + 28, 62); crect(cx - 28, 61, cx - 19, 62);                          // ranuras en las aletas
+    // planeta con anillo y luna
+    disco(106, 20, 5); anillo(106, 20, 10, Math.PI, 3.4); disco(14, 16, 3);
+    // estrellitas
+    for (const [x, y] of [[30, 10], [40, 28], [10, 30], [28, 60], [12, 66], [46, 70], [88, 12], [112, 44], [100, 62], [84, 70], [96, 38], [24, 48], [76, 4], [118, 8]]) if (!(x < 24 && y > 34 && y < 46)) mas(x, y);
+  } },
+  { n: "Corazón", W: 140, H: 86, sem: 20261232, ini: { x: 16, y: 60 }, estN: 80, extra: 2, dibujo(L) {
+    const { crect, anillo, disco, mas } = L, cx = 70, cy = 47, s = 32, W = 140, H = 86;
+    L.marco();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const X = (x + .5 - cx) / s, Y = -(y + .5 - cy) / s, a = X * X + Y * Y - 1; if (a * a * a - X * X * Y * Y * Y <= 0) L.set(x, y); }
+    // grieta en zigzag desde la punta hasta un hueco central, y dos huecos en los lóbulos con entrada por arriba
+    const zig = [[70, 83], [67, 72], [74, 64], [66, 56], [73, 48], [67, 42]];
+    for (let i = 0; i < zig.length - 1; i++) L.linea(zig[i][0], zig[i][1], zig[i + 1][0], zig[i + 1][1], 0, 2);
+    disco(67, 40, 3.2, 0);
+    disco(51, 26, 4.2, 0); crect(50, 2, 51, 26); disco(89, 26, 4.2, 0); crect(88, 2, 89, 26);
+    // burbujas con una abertura
+    anillo(20, 24, 8, 0, 3.4); anillo(120, 62, 8, Math.PI, 3.4); disco(20, 24, 2); disco(120, 62, 2);
+    for (const [x, y] of [[12, 10], [34, 8], [108, 10], [128, 28], [10, 44], [128, 78], [108, 78], [30, 78], [60, 5], [82, 5], [130, 46], [8, 78]]) mas(x, y);
+  } }
+];
+let W, H, INI, hp, hpMax, est, total, dv, mapaIdx = 0;
+function generar(M) {
+  const A = mulberry(M.sem), L = Lienzo(M.W, M.H), W = M.W, H = M.H, INI = M.ini, blanco = L.b;
+  M.dibujo(L);
   // ¿qué se puede alcanzar desde el punto de partida? Lo demás queda sellado (blanco)
   const d = new Int32Array(W * H).fill(-1), cola = [INI.y * W + INI.x]; d[cola[0]] = 0; let maxD = 0;
   for (let i = 0; i < cola.length; i++) { const k = cola[i], x = k % W, y = (k / W) | 0;
@@ -107,19 +162,23 @@ function generar() {
   const hp = new Uint8Array(W * H), est = new Uint8Array(W * H); let total = 0;
   for (let k = 0; k < W * H; k++) {
     if (d[k] < 0) { hp[k] = BLANCO; continue; }
-    let h = 1 + Math.floor(d[k] / maxD * 6.99); const r = A(); if (r < .1) h++; else if (r < .2) h--; hp[k] = Math.max(1, Math.min(7, h)); total++;
+    let h = 1 + Math.floor(d[k] / maxD * (6.99 + M.extra)); const r = A(); if (r < .1) h++; else if (r < .2) h--; hp[k] = Math.max(1, Math.min(7 + M.extra, h)); total++;
   }
   for (let y = INI.y - 1; y <= INI.y + 1; y++) for (let x = INI.x - 1; x <= INI.x + 1; x++) { hp[y * W + x] = 0; total--; }
   const est0 = []; let intentos = 0;
-  while (est0.length < 60 && intentos++ < 20000) {
+  while (est0.length < M.estN && intentos++ < 20000) {
     const x = 3 + (A() * (W - 6) | 0), y = 3 + (A() * (H - 6) | 0), k = y * W + x;
     if (hp[k] === 0 || hp[k] === BLANCO || d[k] < 14 || est0.some(([a, b]) => Math.hypot(a - x, b - y) < 6)) continue;
     est0.push([x, y]); est[k] = 1; hp[k] = Math.max(hp[k], 2);
   }
   return { hp, est, total, maxD };
 }
-let hp, hpMax, est, total;
-{ const g = generar(); hp = g.hp; est = g.est; total = g.total; hpMax = Uint8Array.from(hp); }
+function prepararMapa(i) {
+  mapaIdx = i; const M = MAPAS[i]; W = M.W; H = M.H; INI = M.ini;
+  const g = generar(M); hp = g.hp; est = g.est; total = g.total; hpMax = Uint8Array.from(hp); dv = new Uint8Array(W * H).fill(99);
+}
+let guardado = null; try { guardado = JSON.parse(localStorage.getItem(CLAVE) || "null"); } catch (e) { /* sin guardado */ }
+prepararMapa(guardado && guardado.mapa > 0 && guardado.mapa < MAPAS.length ? guardado.mapa | 0 : 0);
 
 // ==== Bolas y poderes ====
 const TIPOS = [
@@ -132,19 +191,18 @@ const PODERES = [
   { id: "dano", n: "Daño", d: "+1 de daño en cada golpe", coste: [2, 3, 4, 6, 8] },
   { id: "vel",  n: "Velocidad", d: "+12 % de velocidad", coste: [1, 1, 2, 3, 4] },
   { id: "ing",  n: "Ingresos", d: "+25 % de dinero por píxel", coste: [1, 2, 3, 4, 5] },
-  { id: "rec",  n: "Recoger bolas", d: "Aparece un recuadro para recuperar bolas del mapa y volver a lanzarlas donde quieras", coste: [2] },
+  { id: "rec",  n: "Recoger bolas", d: "Aparece un recuadro para recuperar del mapa las bolas del tipo elegido y volver a lanzarlas donde quieras", coste: [2] },
   { id: "recn", n: "Recoger más", d: "+1 bola en cada recogida", coste: [2, 3, 4, 5], req: "rec" }
 ];
 const R = 0.32;                                    // radio de una bola (en píxeles del mapa)
-const CLAVE = "rompepixeles-v2";
-let dinero = 10, estrellas = 0, rotos = 0, nivelP = {}, compradas = [0, 0, 0, 0], libres = [0, 0, 0, 0], bolas = [], parts = [], rayos = [], sel = 0;
+let desb = [true, false, false, false], dinero = 10, estrellas = 0, rotos = 0, nivelP = {}, compradas = [0, 0, 0, 0], libres = [0, 0, 0, 0], bolas = [], parts = [], rayos = [], sel = 0;
 let vista = { x: INI.x + .5, y: INI.y + .5, z: 46 }, sonidoOn = true;
 
 // ==== Guardado ====
 function guardar() {
   try {
     let s = ""; for (let i = 0; i < hp.length; i += 8192) s += String.fromCharCode.apply(null, hp.subarray(i, i + 8192));
-    localStorage.setItem(CLAVE, JSON.stringify({ hp: btoa(s), dinero, estrellas, rotos, nivelP, compradas, libres, sel, sonidoOn, vista,
+    localStorage.setItem(CLAVE, JSON.stringify({ mapa: mapaIdx, desb, hp: btoa(s), dinero, estrellas, rotos, nivelP, compradas, libres, sel, sonidoOn, vista,
       bolas: bolas.map(b => [+b.x.toFixed(2), +b.y.toFixed(2), +b.vx.toFixed(2), +b.vy.toFixed(2), b.t]) }));
   } catch (e) { /* sin almacenamiento */ }
 }
@@ -153,7 +211,7 @@ function cargar() {
     const o = JSON.parse(localStorage.getItem(CLAVE) || "null"); if (!o) return;
     const s = atob(o.hp); if (s.length !== hp.length) return;
     for (let i = 0; i < s.length; i++) hp[i] = s.charCodeAt(i);
-    dinero = o.dinero; estrellas = o.estrellas; rotos = o.rotos; nivelP = o.nivelP || {}; compradas = o.compradas || compradas; libres = o.libres || libres; sel = o.sel || 0; sonidoOn = o.sonidoOn !== false;
+    desb = Array.isArray(o.desb) ? o.desb : desb; dinero = o.dinero; estrellas = o.estrellas; rotos = o.rotos; nivelP = o.nivelP || {}; compradas = o.compradas || compradas; libres = o.libres || libres; sel = o.sel || 0; sonidoOn = o.sonidoOn !== false;
     if (o.vista) vista = o.vista; bolas = (o.bolas || []).map(a => ({ x: a[0], y: a[1], vx: a[2], vy: a[3], t: a[4], idle: 0, n: 0 }));
   } catch (e) { /* partida estropeada: se empieza de cero */ }
 }
@@ -185,7 +243,6 @@ const precio = t => Math.round(TIPOS[t].base * Math.pow(TIPOS[t].crece, comprada
 function msg(t) { const m = document.getElementById("msg"); m.textContent = t; m.classList.add("ver"); clearTimeout(msg.t); msg.t = setTimeout(() => m.classList.remove("ver"), 2600); }
 
 // Profundidad visible: de cada hueco se ven el píxel que toca romper y dos filas más detrás (cada vez más tenues)
-const PROF = 3, dv = new Uint8Array(W * H).fill(99);
 function propagar(k) { dv[k] = 0; const q = [k]; for (let i = 0; i < q.length; i++) { const c = q[i], d = dv[c]; if (d >= PROF) continue; const x = c % W, y = (c / W) | 0;
   for (const n of [x > 0 ? c - 1 : -1, x < W - 1 ? c + 1 : -1, y > 0 ? c - W : -1, y < H - 1 ? c + W : -1]) if (n >= 0 && dv[n] > d + 1) { dv[n] = d + 1; q.push(n); } } }
 function recalcularVista() { dv.fill(99); for (let k = 0; k < W * H; k++) if (hp[k] === 0) propagar(k); }
@@ -229,7 +286,7 @@ function disparar(b) {
 }
 function pasoBola(b, dt) {
   const T = TIPOS[b.t], v = velDe(b.t), l = Math.hypot(b.vx, b.vy) || 1; b.vx = b.vx / l * v; b.vy = b.vy / l * v; b.idle += dt;
-  const n = Math.max(1, Math.ceil(v * dt / .12)), h = dt / n;
+  const n = Math.min(6, Math.max(1, Math.ceil(v * dt / .12))), h = dt / n;
   for (let i = 0; i < n; i++) { b.x += b.vx * h; b.y += b.vy * h; resolver(b); }
 }
 function paso(dt) {
@@ -248,14 +305,23 @@ function intentarLanzar(x, y, dx, dy) {
   else { const p = precio(sel); if (dinero < p) { Sonido.mal(); return msg("Te falta dinero para esta bola (" + p + ")."); } dinero -= p; compradas[sel]++; Sonido.compra(); }
   lanzar(sel, x, y, dx, dy); pintarBolas(); guardar();
 }
-const nivelDesbloqueado = t => rotos >= TIPOS[t].des;
+const nivelDesbloqueado = t => desb[t] || (rotos >= TIPOS[t].des && (desb[t] = true));
 function recoger() {
-  if (!nivel("rec")) return; let n = 1 + nivel("recn");
-  while (n-- > 0 && bolas.length) { let m = 0; for (let i = 1; i < bolas.length; i++) if (bolas[i].idle > bolas[m].idle) m = i; libres[bolas[m].t]++; bolas.splice(m, 1); }
+  if (!nivel("rec")) return; let n = 1 + nivel("recn"), c = 0;
+  while (n-- > 0) { let m = -1; for (let i = 0; i < bolas.length; i++) if (bolas[i].t === sel && (m < 0 || bolas[i].idle > bolas[m].idle)) m = i; if (m < 0) break; libres[sel]++; bolas.splice(m, 1); c++; }
+  if (!c) { Sonido.mal(); return msg("No hay bolas " + TIPOS[sel].n.toLowerCase() + "s en el mapa."); }
   Sonido.compra(); pintarBolas(); guardar();
 }
 function victoria() {
-  guardar(); PantallaJuego.mostrar({ tipo: "fin", titulo: "¡Mapa despejado!", texto: ["Has roto todos los píxeles que se podían romper y el dibujo ha quedado a la vista.", "Dinero: " + Math.round(dinero) + " · Estrellas: " + estrellas], boton: "Seguir mirando", boton2: "Empezar de nuevo", alCerrar2: reiniciar });
+  guardar(); const ult = mapaIdx >= MAPAS.length - 1;
+  if (!ult) PantallaJuego.mostrar({ tipo: "fin", titulo: "¡Mapa despejado!", texto: ["Has roto todos los píxeles que se podían romper y el dibujo «" + MAPAS[mapaIdx].n + "» ha quedado a la vista.", "Dinero: " + Math.round(dinero) + " · Estrellas: " + estrellas, "Te espera un mapa nuevo: " + MAPAS[mapaIdx + 1].n + ". Conservas tus poderes y tu dinero."], boton: "Siguiente mapa", alCerrar: siguienteMapa, boton2: "Seguir mirando" });
+  else PantallaJuego.mostrar({ tipo: "fin", titulo: "¡Todos los mapas despejados!", texto: ["Has completado los " + MAPAS.length + " mapas de Rompepíxeles.", "Dinero: " + Math.round(dinero) + " · Estrellas: " + estrellas], boton: "Seguir mirando", boton2: "Empezar de nuevo", alCerrar2: reiniciar });
+}
+function siguienteMapa() {
+  if (mapaIdx >= MAPAS.length - 1) return;
+  prepararMapa(mapaIdx + 1); rotos = 0; bolas = []; parts = []; rayos = []; resetEntrada();
+  vista.x = INI.x + .5; vista.y = INI.y + .5; vista.z = Math.min(46, zMax); limitar(); recalcularVista(); pintarBolas(); pintarEstrellas(); pintarHud(); guardar();
+  msg("Mapa nuevo: " + MAPAS[mapaIdx].n);
 }
 function reiniciar() { try { localStorage.removeItem(CLAVE); } catch (e) { /* nada */ } location.reload(); }
 
@@ -290,9 +356,10 @@ function pintarTienda() {
     d.appendChild(b); l.appendChild(d);
   }
 }
-$("b-est").addEventListener("click", () => { Sonido.iniciar(); pintarTienda(); $("tienda").hidden = false; });
+$("b-est").addEventListener("click", () => { Sonido.iniciar(); resetEntrada(); pintarTienda(); $("tienda").hidden = false; });
 $("t-x").addEventListener("click", () => { $("tienda").hidden = true; });
-$("b-menu").addEventListener("click", () => { Sonido.iniciar(); $("m-son").textContent = "Sonido: " + (sonidoOn ? "sí" : "no"); $("menu").hidden = false; });
+$("b-menu").addEventListener("click", () => { Sonido.iniciar(); resetEntrada(); $("m-map").textContent = "Mapa " + (mapaIdx + 1) + ": " + MAPAS[mapaIdx].n; $("m-sig").hidden = !(rotos >= total && mapaIdx < MAPAS.length - 1); $("m-son").textContent = "Sonido: " + (sonidoOn ? "sí" : "no"); $("menu").hidden = false; });
+$("m-sig").addEventListener("click", () => { $("menu").hidden = true; siguienteMapa(); });
 $("m-x").addEventListener("click", () => { $("menu").hidden = true; });
 $("m-son").addEventListener("click", () => { sonidoOn = !sonidoOn; $("m-son").textContent = "Sonido: " + (sonidoOn ? "sí" : "no"); guardar(); });
 $("m-rei").addEventListener("click", () => { if (confirm("¿Empezar de nuevo? Se perderá todo el progreso.")) reiniciar(); });
@@ -302,7 +369,7 @@ $("b-cen").addEventListener("click", () => { let sx = 0, sy = 0; for (const b of
 
 // ==== Vista (zoom y desplazamiento) ====
 const cv = $("c"), g = cv.getContext("2d"); let CW = 0, CH = 0, DPR = 1;
-function ajustar() { DPR = Math.min(2, window.devicePixelRatio || 1); CW = cv.clientWidth; CH = cv.clientHeight; cv.width = CW * DPR; cv.height = CH * DPR; limitar(); }
+function ajustar() { DPR = Math.min(1.5, window.devicePixelRatio || 1); CW = cv.clientWidth; CH = cv.clientHeight; cv.width = Math.round(CW * DPR); cv.height = Math.round(CH * DPR); limitar(); }
 addEventListener("resize", ajustar);
 const zMin = () => Math.max(3, Math.min(CW / W, CH / H) * .98), zMax = 56;
 function limitar() { vista.z = Math.max(zMin(), Math.min(zMax, vista.z)); vista.x = Math.max(0, Math.min(W, vista.x)); vista.y = Math.max(0, Math.min(H, vista.y)); }
@@ -316,8 +383,9 @@ const pantallaAMapa = (sx, sy) => ({ x: vista.x + (sx - CW / 2) / vista.z, y: vi
 const punt = new Map(); let modo = null, ancla = null, aim = null, prevC = null, prevD = 0;
 function posEv(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 cv.addEventListener("contextmenu", e => e.preventDefault());
+function resetEntrada() { punt.clear(); modo = null; aim = null; ancla = null; }
 cv.addEventListener("pointerdown", e => {
-  Sonido.iniciar(); cv.setPointerCapture(e.pointerId); const p = posEv(e); punt.set(e.pointerId, p);
+  Sonido.iniciar(); if (e.isPrimary) resetEntrada(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* nada */ } const p = posEv(e); punt.set(e.pointerId, p);
   if (punt.size >= 2) { modo = "dos"; aim = null; const [a, b] = [...punt.values()]; prevC = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; prevD = Math.hypot(a.x - b.x, a.y - b.y); return; }
   if (e.button === 2 || e.button === 1) { modo = "mover"; prevC = p; return; }
   const m = pantallaAMapa(p.x, p.y), cx = Math.floor(m.x), cy = Math.floor(m.y);
@@ -337,26 +405,36 @@ function soltar(e) {
   if (modo === "apuntar" && aim && e.type === "pointerup") intentarLanzar(ancla.mx, ancla.my, aim.dx, aim.dy);
   if (!punt.size) { modo = null; aim = null; } else if (punt.size === 1 && modo === "dos") { modo = "mover"; prevC = [...punt.values()][0]; }
 }
-cv.addEventListener("pointerup", soltar); cv.addEventListener("pointercancel", soltar);
+cv.addEventListener("pointerup", soltar); cv.addEventListener("pointercancel", soltar); cv.addEventListener("lostpointercapture", soltar);
+addEventListener("blur", resetEntrada);
 cv.addEventListener("wheel", e => { e.preventDefault(); const p = posEv(e); zoomA(e.deltaY < 0 ? 1.15 : 1 / 1.15, p.x, p.y); }, { passive: false });
 
 // ==== Dibujo ====
-const COL = ["", "#97a0af", "#7fe8ff", "#3f8cff", "#a06bff", "#ff5fd0", "#ff9a3d", "#ffe14a"];
-const FONDO = "#010305", ZONA = "#0a2230";      // la zona despejada se distingue del fondo con un leve tono azulado
-const bola = (t, x, y, r) => { g.fillStyle = TIPOS[t].col; g.shadowColor = TIPOS[t].col; g.shadowBlur = Math.min(14, r * 1.6); g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); g.shadowBlur = 0; g.fillStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.arc(x - r * .3, y - r * .3, r * .35, 0, 6.3); g.fill(); };
+// Las bolas se dibujan con un sprite ya preparado (con su brillo), mucho más ligero que un desenfoque por bola
+const SPR = TIPOS.map(T => { const c = document.createElement("canvas"); c.width = c.height = 48; const q = c.getContext("2d"); q.fillStyle = T.col; q.shadowColor = T.col; q.shadowBlur = 8; q.beginPath(); q.arc(24, 24, 14, 0, 6.3); q.fill(); q.shadowBlur = 0; q.fillStyle = "rgba(255,255,255,.55)"; q.beginPath(); q.arc(24 - 4.5, 24 - 4.5, 5, 0, 6.3); q.fill(); return c; });
+const bola = (t, x, y, r) => { const s = r * 48 / 14; g.drawImage(SPR[t], x - s / 2, y - s / 2, s, s); };
 function dibujar(t) {
-  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = FONDO; g.fillRect(0, 0, CW, CH);
-  const z = vista.z, ox = CW / 2 - vista.x * z, oy = CH / 2 - vista.y * z;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = FONDO; g.fillRect(0, 0, cv.width, cv.height);
+  const z = vista.z, ox = CW / 2 - vista.x * z, oy = CH / 2 - vista.y * z, D = DPR;
   const x0 = Math.max(0, Math.floor((0 - ox) / z)), x1 = Math.min(W - 1, Math.ceil((CW - ox) / z)), y0 = Math.max(0, Math.floor((0 - oy) / z)), y1 = Math.min(H - 1, Math.ceil((CH - oy) / z));
-  const m = z > 9 ? 1 : 0;
+  const gap = z > 9 ? Math.max(1, Math.round(D)) : 0, ex = i => Math.round((ox + i * z) * D), ey = j => Math.round((oy + j * z) * D);   // bordes en píxeles reales: sin costuras ni rayas
+  g.fillStyle = ZONA;
+  for (let y = y0; y <= y1; y++) {              // zona despejada: tramos horizontales, sin huecos entre celdas
+    let ini = -1; const ya = ey(y), al = ey(y + 1) - ya;
+    for (let x = x0; x <= x1 + 1; x++) {
+      const vacio = x <= x1 && hp[y * W + x] === 0;
+      if (vacio && ini < 0) ini = x; else if (!vacio && ini >= 0) { const xa = ex(ini); g.fillRect(xa, ya, ex(x) - xa, al); ini = -1; }
+    }
+  }
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const k = y * W + x, h = hp[k]; if (h === 0) { g.fillStyle = ZONA; g.fillRect(ox + x * z, oy + y * z, z + .6, z + .6); continue; }
+    const k = y * W + x, h = hp[k]; if (h === 0) continue;
     const dd = dv[k]; if (dd > PROF && !est[k]) continue;                    // las estrellas se ven siempre, aunque estén lejos
     g.globalAlpha = dd === 1 ? 1 : dd === 2 ? .62 : dd === 3 ? .34 : .95;
-    if (h === BLANCO) g.fillStyle = "#f2f8ff"; else if (est[k]) g.fillStyle = "#2bff6a"; else g.fillStyle = COL[Math.min(7, h)];
-    g.fillRect(ox + x * z + m * .5, oy + y * z + m * .5, z - m, z - m);
-    if (est[k]) { g.globalAlpha = 1; const pu = .55 + .45 * Math.sin(t * 3 + x * .7 + y * .5); g.fillStyle = "rgba(255,255,255," + (.45 + .4 * pu).toFixed(2) + ")"; const q = Math.max(1, z * .4); g.fillRect(ox + x * z + (z - q) / 2, oy + y * z + (z - q) / 2, q, q); }
+    if (h === BLANCO) g.fillStyle = "#f2f8ff"; else if (est[k]) g.fillStyle = "#2bff6a"; else g.fillStyle = COL[Math.min(9, h)];
+    const xa = ex(x), ya = ey(y); g.fillRect(xa, ya, ex(x + 1) - xa - gap, ey(y + 1) - ya - gap);
+    if (est[k]) { g.globalAlpha = 1; const pu = .55 + .45 * Math.sin(t * 3 + x * .7 + y * .5); g.fillStyle = "rgba(255,255,255," + (.45 + .4 * pu).toFixed(2) + ")"; const q = Math.max(1, z * .4 * D), cxp = (xa + ex(x + 1) - gap) / 2, cyp = (ya + ey(y + 1) - gap) / 2; g.fillRect(Math.round(cxp - q / 2), Math.round(cyp - q / 2), Math.round(q), Math.round(q)); }
   }
+  g.setTransform(D, 0, 0, D, 0, 0);
   g.globalAlpha = 1;
   for (const r of rayos) { g.globalAlpha = 1 - r.t / .2; g.strokeStyle = "#fff6a8"; g.lineWidth = Math.max(2, z * .25); g.shadowColor = "#ffe14a"; g.shadowBlur = 12; g.beginPath(); g.moveTo(ox + r.a[0] * z, oy + r.a[1] * z); g.lineTo(ox + r.b[0] * z, oy + r.b[1] * z); g.stroke(); g.shadowBlur = 0; g.globalAlpha = 1; }
   for (const b of bolas) bola(b.t, ox + b.x * z, oy + b.y * z, Math.max(2.5, R * z));
@@ -377,9 +455,9 @@ function bucle(ahora) {
   tg += dt; if (tg > 6) { tg = 0; guardar(); }
   requestAnimationFrame(bucle);
 }
-addEventListener("pagehide", guardar); document.addEventListener("visibilitychange", () => { if (document.hidden) guardar(); });
+addEventListener("pagehide", guardar); document.addEventListener("visibilitychange", () => { if (document.hidden) { guardar(); resetEntrada(); } });
 recalcularVista(); ajustar(); pintarBolas(); pintarEstrellas(); pintarHud(); requestAnimationFrame(bucle);
-window.__px = { recalc: recalcularVista, vista, paso, lanzar, intentarLanzar, get s() { return { dinero, estrellas, rotos, total, bolas: bolas.length, compradas, libres }; }, hp, set sel(v) { sel = v; }, comprar: (id) => { }, nivelP, hpMax, est };
+window.__px = { recalc: recalcularVista, vista, paso, lanzar, intentarLanzar, get s() { return { mapa: mapaIdx, dinero, estrellas, rotos, total, bolas: bolas.length, compradas, libres }; }, hp, set sel(v) { sel = v; }, comprar: (id) => { }, nivelP, hpMax, est };
 if (!rotos && !bolas.length) PantallaJuego.mostrar({ titulo: "Rompepíxeles", texto: ["Estás en un pequeño hueco de un mapa enorme y oscuro.", "Elige una bola a la izquierda, arrastra hacia atrás desde la zona despejada y suéltala: al rebotar romperá píxeles y el espacio se irá agrandando.", "Los blancos no se rompen. Los verdes dan estrellas ★ para comprar poderes."], boton: "Jugar", alCerrar: () => Sonido.iniciar() });
 </script>
 </body>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Mi perrita (prototipo)</title>
+<title>Cuida a Candy</title>
 <style>
   * { box-sizing:border-box; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
   body { margin:0; background:#2a1f26; color:#6b4a3a; font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; overflow:hidden; }
@@ -91,7 +91,7 @@
 <nav class="marco" aria-label="Navegación de la web"><a href="../../">⌂ Portada</a><a href="../">‹ Juegos</a><span class="m-sello">JUEGOS Y MATES</span></nav>
 <div class="marco-hueco" aria-hidden="true"></div>
 <div id="caja"><div id="escena">
-  <canvas id="hab" width="1672" height="941" aria-label="Habitación de la perrita"></canvas>
+  <canvas id="hab" width="1672" height="941" aria-label="Habitación de Candy"></canvas>
   <div id="bolsa"><i class="moneda"></i><span id="n-mon">0</span></div>
   <button class="cajon" id="c-tienda"  style="top:242px"><span class="chip">Tienda</span></button>
   <button class="cajon" id="c-juegos"  style="top:333px"><span class="chip">Minijuegos</span></button>
@@ -150,45 +150,39 @@ document.head.appendChild(Object.assign(document.createElement("style"), { textC
 const COLOC = { alfombra: { x: 840, yb: 932, w: 580 }, cama: { x: 295, yb: 772, w: 410 }, comedero: { x: 1130, yb: 800, w: 300 } };
 // Ropa: medidas en coordenadas de la imagen de la perrita (443×576): w = ancho, x = centro, y = borde superior, yb = borde inferior.
 const CAT = [
-  { id: "b-cama-a", slot: "cama", n: "Camita rosa", p: 0 },
-  { id: "b-cama-b", slot: "cama", n: "Camita azul", p: 25 },
+  { id: "b-cama-a", slot: "cama", n: "Camita rosa", p: 20 },
+  { id: "b-cama-b", slot: "cama", n: "Camita azul", p: 30 },
   { id: "e-cama-a", slot: "cama", n: "Camita de corazones con lazo", p: 70, k: 1.0 },
   { id: "e-cama-b", slot: "cama", n: "Camita redonda de pana", p: 70, k: 1.0 },
-  { id: "b-alf-a", slot: "alfombra", n: "Alfombra rosa", p: 0 },
+  { id: "b-alf-a", slot: "alfombra", n: "Alfombra rosa", p: 15 },
   { id: "b-alf-b", slot: "alfombra", n: "Alfombra gris", p: 25 },
   { id: "e-alf-a", slot: "alfombra", n: "Alfombra con forma de huella", p: 60, k: .8 },
   { id: "e-alf-b", slot: "alfombra", n: "Alfombra de cuadros y huesito", p: 60, k: 1.0 },
-  { id: "b-com-a", slot: "comedero", n: "Comedero rosa", p: 0 },
-  { id: "b-com-b", slot: "comedero", n: "Comedero azul", p: 25 },
+  { id: "b-com-a", slot: "comedero", n: "Comedero rosa", p: 12 },
+  { id: "b-com-b", slot: "comedero", n: "Comedero azul", p: 22 },
   { id: "e-com-a", slot: "comedero", n: "Comedero sobre bandeja de madera", p: 55, k: 1.0 },
   { id: "e-com-b", slot: "comedero", n: "Comedero con huesito", p: 55, k: 1.0 },
 
-  { id: "collar-rosa", slot: "collar", n: "Collar rosa", p: 15, c: { w: 165, x: 268, y: 234 } },
-  { id: "collar-azul", slot: "collar", n: "Collar azul", p: 15, c: { w: 165, x: 268, y: 234 } },
-  { id: "collar-flores", slot: "collar", n: "Collar de flores", p: 25, c: { w: 168, x: 268, y: 234 } },
-  { id: "collar-lazo", slot: "collar", n: "Collar con lazo", p: 30, c: { w: 178, x: 268, y: 232 } },
-  { id: "panuelo-rosa", slot: "panuelo", n: "Pañuelo rosa", p: 20, c: { w: 215, x: 266, y: 248 } },
-  { id: "panuelo-azul", slot: "panuelo", n: "Pañuelo azul", p: 20, c: { w: 215, x: 266, y: 248 } },
-  { id: "panuelo-corazones", slot: "panuelo", n: "Pañuelo de corazones", p: 25, c: { w: 215, x: 266, y: 248 } },
-  { id: "panuelo-estrellas", slot: "panuelo", n: "Pañuelo de estrellas", p: 25, c: { w: 215, x: 266, y: 248 } },
-  { id: "gorro-rosa", slot: "gorro", n: "Gorro rosa", p: 25, c: { w: 200, x: 276, yb: 84 } },
-  { id: "gorro-crema", slot: "gorro", n: "Gorro crema", p: 25, c: { w: 200, x: 276, yb: 84 } },
-  { id: "gorro-azul", slot: "gorro", n: "Gorro azul", p: 25, c: { w: 200, x: 276, yb: 84 } },
-  { id: "boina-rosa", slot: "gorro", n: "Boina rosa", p: 35, c: { w: 215, x: 280, yb: 70 } },
-  { id: "jersey-rosa", slot: "jersey", n: "Jersey rosa de punto", p: 35, c: { w: 245, x: 268, y: 238 } },
-  { id: "jersey-rayas", slot: "jersey", n: "Jersey de rayas", p: 40, c: { w: 245, x: 268, y: 238 } },
-  { id: "jersey-azul", slot: "jersey", n: "Jersey azul de flores", p: 40, c: { w: 245, x: 268, y: 238 } },
-  { id: "botas-rosa", slot: "botas", n: "Botitas rosas", p: 40, botas: true },
-  { id: "botas-azul", slot: "botas", n: "Botitas azules", p: 40, botas: true }
+  { id: "juguete-osito", slot: "juguete", n: "Osito de peluche", p: 35, j: { x: 640, yb: 892, w: 150 } },
+  { id: "juguete-hueso-cuerda", slot: "juguete", n: "Hueso de cuerda", p: 12, j: { x: 1010, yb: 920, w: 150 } },
+  { id: "juguete-pelota", slot: "juguete", n: "Pelota rosa", p: 10, j: { x: 735, yb: 926, w: 82 } },
+  { id: "juguete-bola-cuerda", slot: "juguete", n: "Bola de cuerda", p: 15, j: { x: 1090, yb: 884, w: 96 } },
+  { id: "juguete-estrella", slot: "juguete", n: "Estrella de peluche", p: 20, j: { x: 700, yb: 842, w: 112 } },
+  { id: "juguete-hueso", slot: "juguete", n: "Hueso de peluche", p: 15, j: { x: 965, yb: 852, w: 150 } },
+  { id: "conj-invierno", slot: "conjunto", n: "Conjunto de invierno", d: "Gorro de lana y botitas", p: 60, set: "inv" },
+  { id: "conj-margaritas", slot: "conjunto", n: "Conjunto de margaritas", d: "Boina y jersey de flores", p: 70, set: "mar" },
+  { id: "conj-deportivo", slot: "conjunto", n: "Conjunto deportivo", d: "Chaqueta y calcetines", p: 80, set: "dep" },
+  { id: "conj-elegante", slot: "conjunto", n: "Conjunto elegante", d: "Boina, capita y botitas", p: 90, set: "ele" }
 ];
 const ITEM = {}; CAT.forEach(i => { ITEM[i.id] = i; });
-const BOTAS_PUNTOS = [{ x: 232, yb: 574, i: 1 }, { x: 372, yb: 561, i: 2 }, { x: 82, yb: 546, i: 1 }];
-const TABS = [["cama", "Camitas"], ["alfombra", "Alfombras"], ["comedero", "Comederos"], ["collar", "Collares"], ["panuelo", "Pañuelos"], ["gorro", "Gorros"], ["jersey", "Jerseis"], ["botas", "Botitas"]];
-const ORDEN_ROPA = ["botas", "jersey", "panuelo", "collar", "gorro"];
+// Conjuntos de ropa: una imagen de la perrita vestida por cada pose [desplazamiento x, y, ancho, alto], en píxeles de la imagen de la pose sin ropa
+const CONJ = {"mar": [[-31.2, -33.8, 505, 605], [27.0, -5.0, 431, 459], [-0.6, -4.3, 563, 256], [1.0, -19.0, 334, 463], [94.0, -10.0, 492, 420], [-22.0, 78.0, 405, 454]], "inv": [[-66.5, -29.0, 576, 600], [7.0, -33.0, 448, 553], [-31.6, -76.4, 625, 328], [9.0, -39.0, 372, 545], [10.0, -10.0, 579, 490], [-18.0, 6.0, 352, 537]], "dep": [[-14.0, -10.0, 464, 580], [25.0, 2.0, 454, 507], [64.0, -11.0, 384, 255], [7.0, 0.0, 280, 477], [62.0, -18.0, 508, 472], [-30.0, 54.0, 335, 492]], "ele": [[-23.0, 8.0, 449, 518], [29.0, -36.0, 439, 553], [16.0, -22.0, 441, 276], [15.0, -11.0, 296, 508], [63.0, -33.0, 521, 485], [-24.0, 29.0, 322, 512]]};
+const TABS = [["cama", "Camitas"], ["alfombra", "Alfombras"], ["comedero", "Comederos"], ["juguete", "Juguetes"], ["conjunto", "Conjuntos de ropa"]];
+const ORDEN_ROPA = ["conjunto"];
 
 // ======================= ESTADO Y GUARDADO =======================
-const CLAVE = "perrita-v1";
-let S = { monedas: 30, tengo: { "b-cama-a": 1, "b-alf-a": 1, "b-com-a": 1 }, puesto: { cama: "b-cama-a", alfombra: "b-alf-a", comedero: "b-com-a", collar: null, panuelo: null, gorro: null, jersey: null, botas: null }, meta: null, nivelFlechas: 1, mejorLineas: 0 };
+const CLAVE = "candy-v1";
+let S = { monedas: 30, tengo: {}, jug: {}, puesto: { cama: null, alfombra: null, comedero: null, conjunto: null }, meta: null, nivelFlechas: 1, mejorLineas: 0 };
 try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g && g.tengo) S = Object.assign(S, g); } catch (e) { /* sin guardado */ }
 function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch (e) { /* nada */ } }
 function ponerMonedas(n) { S.monedas = Math.max(0, S.monedas + n); guardar(); $("n-mon").textContent = S.monedas; $("t-mon").textContent = S.monedas; }
@@ -196,43 +190,62 @@ function ponerMonedas(n) { S.monedas = Math.max(0, S.monedas + n); guardar(); $(
 // ======================= IMÁGENES =======================
 const IM = {}; let faltan = 0, listo = false;
 function cargar(clave, ruta) { faltan++; const i = new Image(); i.onload = () => { faltan--; }; i.onerror = () => { faltan--; console.warn("no cargó", ruta); }; i.src = RUTA + ruta; IM[clave] = i; }
-cargar("hab", "habitacion.webp"); cargar("perrita", "perrita.webp");
-CAT.forEach(i => { if (i.botas) { cargar(i.id + "-1", i.id + "-1.webp"); cargar(i.id + "-2", i.id + "-2.webp"); } else cargar(i.id, i.id + ".webp"); });
+cargar("hab", "habitacion.webp"); cargar("perrita", "perrita.webp"); for (let i = 1; i <= 5; i++) cargar("pose" + i, "pose-" + i + ".webp");
+CAT.forEach(i => cargar(i.id, i.id + ".webp"));
+Object.keys(CONJ).forEach(s => CONJ[s].forEach((_, k) => cargar("c-" + s + "-" + k, "c-" + s + "-" + k + ".webp")));
 
 // ======================= DIBUJO DE LA HABITACIÓN =======================
-function sprite(g, img, ox, oy, s, w, cx, y, yb) {
-  const h = img.height * w / img.width, top = (yb !== undefined) ? yb - h : y;
-  g.drawImage(img, ox + (cx - w / 2) * s, oy + top * s, w * s, h * s);
-}
-function dibujarPerrita(g, ox, oy, s) {
-  g.drawImage(IM.perrita, ox, oy, IM.perrita.width * s, IM.perrita.height * s);
-  for (const slot of ORDEN_ROPA) {
-    const id = S.puesto[slot]; if (!id) continue; const it = ITEM[id];
-    if (it.botas) { BOTAS_PUNTOS.forEach(b => sprite(g, IM[id + "-" + b.i], ox, oy, s, 70, b.x, 0, b.yb)); continue; }
-    sprite(g, IM[id], ox, oy, s, it.c.w, it.c.x, it.c.y, it.c.yb);
-  }
+// Dibuja la pose k con su esquina superior izquierda (de la imagen sin ropa) en x0, y0 y a escala s; si lleva conjunto, usa la imagen vestida
+function dibujarPoseEn(g, k, x0, y0, s) {
+  const set = S.puesto.conjunto && ITEM[S.puesto.conjunto] && ITEM[S.puesto.conjunto].set;
+  if (set) { const c = CONJ[set][k], img = IM["c-" + set + "-" + k]; g.drawImage(img, x0 + c[0] * s, y0 + c[1] * s, c[2] * s, c[3] * s); }
+  else { const img = IM[POSES[k].im]; g.drawImage(img, x0, y0, img.width * s, img.height * s); }
 }
 const DOG_S = 0.68;
+// Poses de la perrita: cada vez que se vuelve a la habitación se elige una distinta (h = alto en pantalla; la de la cama es la que duerme)
+const POSES = [
+  { im: "perrita", h: 392, foto: { w: 96, dy: 4 } },
+  { im: "pose1", h: 382, foto: { w: 96, dy: 4 } },
+  { im: "pose2", h: 190, dormida: true, foto: { w: 138, dy: 4 } },
+  { im: "pose3", h: 400, foto: { w: 74, dy: 4 } },
+  { im: "pose4", h: 330, foto: { w: 118, dy: 2 } },
+  { im: "pose5", h: 400, foto: { w: 74, dy: 4 } }
+];
+let pose = { k: 0, x: 840, yb: 888 };
+function elegirPose() {
+  let k; do { k = Math.floor(Math.random() * POSES.length); } while (k === pose.k && POSES.length > 1);
+  const P = POSES[k]; pose = { k, x: 700 + Math.round(Math.random() * 280), yb: 888 };
+  if (P.dormida && S.puesto.cama) pose = { k, x: COLOC.cama.x + 4, yb: COLOC.cama.yb - 38, cama: true };   // si tiene camita, se echa en ella
+}
+function dibujarPose(g, k, cx, yb, h) {
+  const img = IM[POSES[k].im], s = h / img.height;
+  dibujarPoseEn(g, k, cx - img.width * s / 2, yb - h, s);
+}
 function dibujarFoto(g) {
   // el marco apoyado sobre la cajonera muestra una «foto» de la perrita
   const x = 1410, y = 68, w = 158, h = 94;
   g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
   const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, "#fde7ee"); gr.addColorStop(1, "#f6d4c4"); g.fillStyle = gr; g.fillRect(x, y, w, h);
-  const s = 0.255; dibujarPerrita(g, x + w / 2 - 275 * s, y + 6 - (-48) * s, s);
+  const P = POSES[pose.k], img = IM[P.im], fw = P.foto.w; dibujarPoseEn(g, pose.k, x + w / 2 - fw / 2, y + P.foto.dy + (P.dormida ? 28 : 0) + 10, fw / img.width);
   const br = g.createLinearGradient(x, y, x + w, y + h); br.addColorStop(0, "rgba(255,255,255,.35)"); br.addColorStop(.4, "rgba(255,255,255,0)"); g.fillStyle = br; g.fillRect(x, y, w, h);
   g.restore();
 }
 function dibujarHabitacion(g, foto) {
   g.drawImage(IM.hab, 0, 0);
   for (const slot of ["alfombra", "cama", "comedero"]) {
-    const id = S.puesto[slot], it = ITEM[id], c = COLOC[slot], img = IM[id];
+    const id = S.puesto[slot]; if (!id) continue; const it = ITEM[id], c = COLOC[slot], img = IM[id];
     const w = c.w * (it.k || 1), h = img.height * w / img.width;
     g.drawImage(img, c.x - w / 2, c.yb - h, w, h);
   }
-  const ox = 840 - IM.perrita.width * DOG_S / 2, oy = 888 - IM.perrita.height * DOG_S;
-  // sombra suave bajo la perrita
-  g.save(); g.fillStyle = "rgba(90,50,40,.20)"; g.beginPath(); g.ellipse(840, 884, 150, 22, 0, 0, 7); g.fill(); g.restore();
-  dibujarPerrita(g, ox, oy, DOG_S);
+  // juguetes y perrita, de atrás hacia delante según lo cerca que estén del borde inferior (van sobre la alfombra si la hay, o sobre el suelo)
+  const cosas = [];
+  CAT.forEach(it => { if (it.slot === "juguete" && S.jug[it.id]) cosas.push({ yb: it.j.yb, f: () => { const img = IM[it.id], w = it.j.w, hh = img.height * w / img.width; g.drawImage(img, it.j.x - w / 2, it.j.yb - hh, w, hh); } }); });
+  cosas.push({ yb: pose.yb + (pose.cama ? 60 : 0), f: () => {
+    const P = POSES[pose.k], w = IM[P.im].width * P.h / IM[P.im].height;
+    if (!pose.cama) { g.save(); g.fillStyle = "rgba(90,50,40,.20)"; g.beginPath(); g.ellipse(pose.x, pose.yb - 4, w * .42, 22, 0, 0, 7); g.fill(); g.restore(); }
+    dibujarPose(g, pose.k, pose.x, pose.yb, P.h);
+  } });
+  cosas.sort((a, b) => a.yb - b.yb).forEach(c => c.f());
   if (foto !== false) dibujarFoto(g);
 }
 const hab = $("hab"), gh = hab.getContext("2d");
@@ -241,13 +254,13 @@ function repintar() { if (!listo) return; dibujarHabitacion(gh); if ($("tienda")
 // ======================= PANTALLAS =======================
 function ver(id) { ["tienda", "menu", "juego", "fin"].forEach(p => $(p).classList.toggle("ver", p === id)); }
 function aviso(texto) { const t = $("toast"); t.textContent = texto; t.style.display = "block"; clearTimeout(aviso.h); aviso.h = setTimeout(() => { t.style.display = "none"; }, 1800); }
-function irHabitacion() { cerrarJuego(); ver(null); repintar(); }
+function irHabitacion() { cerrarJuego(); ver(null); elegirPose(); repintar(); }
 
 // ======================= TIENDA =======================
 let tModo = "tienda", tTab = "cama";
 function abrirTienda(modo) {
   tModo = modo; $("t-titulo").textContent = modo === "tienda" ? "Tienda" : "Mis cosas";
-  if (!TABS.some(t => t[0] === tTab)) tTab = "cama";
+  if (!TABS.some(t => t[0] === tTab)) tTab = "cama"; 
   ver("tienda"); montarTabs(); montarTienda(); dibujarVistaTienda();
 }
 function montarTabs() {
@@ -260,12 +273,11 @@ function montarTienda() {
   const lista = CAT.filter(i => i.slot === tTab && (tModo === "tienda" || S.tengo[i.id]));
   if (!lista.length) { g.innerHTML = '<div style="grid-column:1/3;font-size:34px;text-align:center;padding-top:80px;color:#8a5a4a">Aquí aún no tienes nada.<br>¡Compra algo en la tienda!</div>'; }
   lista.forEach(it => {
-    const tengo = !!S.tengo[it.id], puesto = S.puesto[it.slot] === it.id;
+    const jug = it.slot === "juguete", tengo = !!S.tengo[it.id], puesto = jug ? !!S.jug[it.id] : S.puesto[it.slot] === it.id;
     const d = document.createElement("div"); d.className = "it" + (puesto ? " puesto" : "");
-    const ruta = it.botas ? it.id + "-1" : it.id;
-    d.innerHTML = '<div class="foto"><img src="' + RUTA + (it.botas ? it.id + "-1" : it.id) + '.webp" alt=""></div><div class="nom"></div><div class="pre"></div><div class="acc"></div>';
-    d.querySelector(".nom").textContent = it.n;
-    d.querySelector(".pre").innerHTML = tengo ? '<span style="color:#3d7d63">' + (puesto ? "¡Puesto!" : "Es tuyo") + "</span>" : '<i class="moneda"></i> ' + (it.p || "Gratis");
+        d.innerHTML = '<div class="foto"><img src="' + RUTA + it.id + '.webp" alt=""></div><div class="nom"></div><div class="pre"></div><div class="acc"></div>';
+    d.querySelector(".nom").innerHTML = ''; d.querySelector(".nom").textContent = it.n + (it.d ? " · " + it.d : "");
+    d.querySelector(".pre").innerHTML = tengo ? '<span style="color:#3d7d63">' + (puesto ? (jug ? "¡En la habitación!" : "¡Puesto!") : "Es tuyo") + "</span>" : '<i class="moneda"></i> ' + (it.p || "Gratis");
     const acc = d.querySelector(".acc");
     if (!tengo) {
       const b = document.createElement("button"); b.className = "btn peq"; b.textContent = "Comprar"; b.disabled = S.monedas < it.p;
@@ -273,10 +285,10 @@ function montarTienda() {
       const m = document.createElement("button"); m.className = "meta"; m.textContent = S.meta === it.id ? "★" : "☆"; m.title = "Marcar como objetivo";
       m.onclick = () => { S.meta = (S.meta === it.id) ? null : it.id; guardar(); montarTienda(); }; d.appendChild(m);
     } else {
-      const esRopa = !!ORDEN_ROPA.includes(it.slot);
+      const esRopa = !!ORDEN_ROPA.includes(it.slot) || jug;
       const b = document.createElement("button"); b.className = "btn peq" + (puesto ? " sec" : "");
-      b.textContent = puesto ? (esRopa ? "Quitar" : "En uso") : "Poner"; b.disabled = puesto && !esRopa;
-      b.onclick = () => { S.puesto[it.slot] = (puesto && esRopa) ? null : it.id; guardar(); montarTienda(); repintar(); };
+      b.textContent = puesto ? (jug ? "Guardar" : esRopa ? "Quitar" : "En uso") : (jug ? "Sacar" : "Poner"); b.disabled = puesto && !esRopa;
+      b.onclick = () => { if (jug) S.jug[it.id] = puesto ? 0 : 1; else S.puesto[it.slot] = (puesto && esRopa) ? null : it.id; guardar(); montarTienda(); repintar(); };
       acc.appendChild(b);
     }
     g.appendChild(d);
@@ -286,7 +298,7 @@ function montarTienda() {
 }
 function comprar(it) {
   if (S.monedas < it.p || S.tengo[it.id]) return;
-  ponerMonedas(-it.p); S.tengo[it.id] = 1; S.puesto[it.slot] = it.id; if (S.meta === it.id) S.meta = null; guardar();
+  ponerMonedas(-it.p); S.tengo[it.id] = 1; if (it.slot === "juguete") S.jug[it.id] = 1; else S.puesto[it.slot] = it.id; if (S.meta === it.id) S.meta = null; guardar();
   montarTienda(); repintar(); aviso("¡Comprado! " + it.n);
 }
 function dibujarVistaTienda() { const c = $("t-lienzo").getContext("2d"); dibujarHabitacion(c); }
@@ -294,7 +306,7 @@ function dibujarVistaTienda() { const c = $("t-lienzo").getContext("2d"); dibuja
 // ======================= FOTO =======================
 function sacarFoto() {
   const c = document.createElement("canvas"); c.width = AN; c.height = AL; dibujarHabitacion(c.getContext("2d"));
-  c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "mi-perrita.png"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); aviso("¡Foto guardada!"); }, "image/png");
+  c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "candy.png"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); aviso("¡Foto guardada!"); }, "image/png");
 }
 
 // ======================= PANTALLA FINAL COMÚN =======================
@@ -404,6 +416,12 @@ function jugarFlechas() {
     return mejor;
   }
   function libre(f) { let q = f.q + DIRS[f.d][0], r = f.r + DIRS[f.d][1]; while (F.celdas.has(q + "," + r)) { if (F.fichas.some(o => o !== f && o.est === "quieta" && o.q === q && o.r === r)) return false; q += DIRS[f.d][0]; r += DIRS[f.d][1]; } return true; }
+  // Recorrido de una ficha en línea recta: si choca con otra (bloq = casillas hasta ella, quien = esa ficha) o dónde termina (hueco = sale por un agujero del tablero)
+  function camino(f) {
+    let q = f.q + DIRS[f.d][0], r = f.r + DIRS[f.d][1], n = 0;
+    while (F.celdas.has(q + "," + r)) { n++; const o = F.fichas.find(o => o !== f && o.est === "quieta" && o.q === q && o.r === r); if (o) return { bloq: n, quien: o }; q += DIRS[f.d][0]; r += DIRS[f.d][1]; }
+    return { bloq: 0, hueco: F.huecos.has(q + "," + r), pasos: n };
+  }
   function pixel(f) { const p = axPix(f.q, f.r, F.S); return [F.cx + p[0], F.cy + p[1]]; }
   function nuevo(n) { F = crear(n); estado = "juega"; msg = null; ganadas = 0; $("j-extra").textContent = "↻ Reiniciar nivel"; $("j-extra").style.display = ""; }
   $("j-extra").onclick = () => { if (estado === "juega") nuevo(niv); };
@@ -423,8 +441,9 @@ function jugarFlechas() {
       if (estado !== "juega") return;
       let el = null, dm = 1e9; F.fichas.forEach(f => { if (f.est !== "quieta") return; const p = pixel(f), d = Math.hypot(p[0] - x, p[1] - y); if (d < F.S * .95 && d < dm) { dm = d; el = f; } });
       if (!el) return;
-      if (libre(el)) { el.est = "sale"; el.t = 0; F.mov--; }
-      else { el.sacud = .45; el.rojo = .6; F.mov--; msg = { t: 1.0, x: pixel(el)[0], y: pixel(el)[1] - F.S }; }
+      const c = camino(el);
+      if (!c.bloq) { el.est = "sale"; el.t = 0; el.tc = undefined; el.hueco = c.hueco ? c.pasos + 1 : 0; F.mov--; }
+      else { el.bump = { t: 0, n: c.bloq }; el.rojo = .6; c.quien.rojo = .6; F.mov--; msg = { t: 1.0, x: pixel(el)[0], y: pixel(el)[1] - F.S }; }
       if (F.fichas.every(f => f.est !== "quieta")) { estado = "casi"; setTimeout(() => { if (J && estado === "casi") terminarNivel(true); }, 650); }
       else if (F.mov <= 0) { estado = "casi"; setTimeout(() => { if (J && estado === "casi") terminarNivel(false); }, 800); }
     },
@@ -435,18 +454,30 @@ function jugarFlechas() {
       // tablero: casillas
       F.celdas.forEach(k => { const [q, r] = k.split(",").map(Number); const p = axPix(q, r, F.S); trazoHex(g, F.cx + p[0], F.cy + p[1] + 5, F.S * .95); g.fillStyle = "rgba(190,130,150,.35)"; g.fill(); });
       F.celdas.forEach(k => { const [q, r] = k.split(",").map(Number); const p = axPix(q, r, F.S); trazoHex(g, F.cx + p[0], F.cy + p[1], F.S * .95); g.fillStyle = "#fff6f0"; g.fill(); g.lineWidth = 3; g.strokeStyle = "#ecc3cf"; g.stroke(); g.fillStyle = "#e3b8c5"; g.beginPath(); g.arc(F.cx + p[0], F.cy + p[1], 5, 0, 7); g.fill(); });
+      // agujeros del tablero: por ahí salen las fichas que apuntan hacia ellos
+      F.huecos.forEach(k => { const [q, r] = k.split(",").map(Number); const p = axPix(q, r, F.S), hx = F.cx + p[0], hy = F.cy + p[1];
+        trazoHex(g, hx, hy, F.S * .95); g.fillStyle = "#d9a9b8"; g.fill();
+        trazoHex(g, hx, hy + 3, F.S * .8); const gh = g.createLinearGradient(hx, hy - F.S, hx, hy + F.S); gh.addColorStop(0, "#3d2433"); gh.addColorStop(1, "#6b4258"); g.fillStyle = gh; g.fill(); });
       // fichas
       F.fichas.forEach(f => {
         if (f.sacud > 0) f.sacud -= dt; if (f.rojo > 0) f.rojo -= dt;
         let [x, y] = pixel(f); const pal = PAL[f.col];
         const dv = DIRS[f.d], vx = F.S * R3 * (dv[0] + dv[1] / 2), vy = F.S * 1.5 * dv[1], vl = Math.hypot(vx, vy);
-        if (f.est === "sale") { f.t += dt; const dis = 2400 * f.t * f.t + 200 * f.t; x += vx / vl * dis; y += vy / vl * dis; if (f.t > .8) f.est = "fuera"; }
+        let esc = 1, alfa = 1;
+        if (f.est === "sale") {
+          f.t += dt; let dis = 2400 * f.t * f.t + 200 * f.t;
+          if (f.hueco) { const tope = f.hueco * F.S * R3; if (dis >= tope) { dis = tope; if (f.tc === undefined) f.tc = f.t; const u = Math.min(1, (f.t - f.tc) / .4); esc = 1 - u * .9; alfa = 1 - u; if (u >= 1) f.est = "fuera"; } }
+          else if (f.t > .8) f.est = "fuera";
+          x += vx / vl * dis; y += vy / vl * dis;
+        }
         if (f.est === "fuera") return;
-        if (f.sacud > 0) x += Math.sin(f.sacud * 70) * 9 * (f.sacud / .45);
+        if (f.bump) { f.bump.t += dt; const b = f.bump, tot = .42, rec = (b.n - 1 + .22) * F.S * R3; const u = b.t / tot; if (u >= 1) f.bump = null; else { const d = u < .38 ? rec * Math.pow(u / .38, 2) : rec * Math.pow(1 - (u - .38) / .62, 2); x += vx / vl * d; y += vy / vl * d; } }
+        g.save(); if (esc !== 1 || alfa !== 1) { g.globalAlpha = alfa; g.translate(x, y); g.scale(esc, esc); g.rotate(esc * 0 + (1 - esc) * 3); g.translate(-x, -y); }
         hexBonito(g, x, y, F.S, pal[0], pal[1], pal[2]);
         g.save(); g.translate(x, y); g.rotate(DIR_ANG[f.d] * Math.PI / 180); g.strokeStyle = "#fff"; g.lineWidth = F.S * .17; g.lineCap = "round"; g.lineJoin = "round";
         g.beginPath(); g.moveTo(-F.S * .42, 0); g.lineTo(F.S * .38, 0); g.moveTo(F.S * .08, -F.S * .32); g.lineTo(F.S * .4, 0); g.lineTo(F.S * .08, F.S * .32); g.stroke(); g.restore();
         if (f.rojo > 0) { g.save(); g.globalAlpha = Math.min(1, f.rojo * 2); trazoHex(g, x, y, F.S * .98); g.lineWidth = 8; g.strokeStyle = "#e8384f"; g.stroke(); g.restore(); }
+        g.restore();
       });
       if (msg && msg.t > 0) { msg.t -= dt; g.save(); g.globalAlpha = Math.min(1, msg.t * 2.5); pastilla(g, msg.x - 110, msg.y - 78 - (1 - msg.t) * 20, 220, 56, "#fff"); texto(g, "¡Bloqueo!", msg.x, msg.y - 50 - (1 - msg.t) * 20, 34, "#d9435f", "center"); g.restore(); }
       // monedero
@@ -566,7 +597,7 @@ function jugarLineas() {
 let ult = performance.now();
 function bucle(t) {
   const dt = Math.min(.05, (t - ult) / 1000); ult = t;
-  if (!listo && faltan <= 0) { listo = true; ponerMonedas(0); repintar(); }
+  if (!listo && faltan <= 0) { listo = true; ponerMonedas(0); elegirPose(); repintar(); }
   if (listo && J && $("juego").classList.contains("ver")) J.dibujar(gm, dt);
   requestAnimationFrame(bucle);
 }
@@ -586,7 +617,7 @@ function ajustar() {
   $("escena").style.transform = "scale(" + s + ")";
 }
 addEventListener("resize", ajustar); ajustar();
-window.__per = { S, CAT, ITEM, abrirTienda, abrirMenu, empezar, irHabitacion, repintar, comprar, finJuego, get J() { return J; }, get listo() { return listo; }, ponerMonedas };
+window.__per = { S, POSES, get pose() { return pose; }, elegirPose, CAT, ITEM, abrirTienda, abrirMenu, empezar, irHabitacion, repintar, comprar, finJuego, get J() { return J; }, get listo() { return listo; }, ponerMonedas };
 </script>
 </body>
 </html>
