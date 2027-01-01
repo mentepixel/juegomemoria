@@ -482,6 +482,7 @@ function terminar() {
   const nuevo = puntos > datos.rec; if (nuevo) { datos.rec = puntos; guardar(); } terminar.nuevo = nuevo; pintarPuntos(true);
 }
 function mostrarFin() {
+  if (PantallaJuego.enCandy) { PantallaJuego.avisarCandy({ juego: "gominolas", puntos, nombre: NOMBRES[nivelMax].toLowerCase() }); return; }
   PantallaJuego.mostrar({ titulo: terminar.nuevo ? "¡Nuevo récord!" : "¡Se llenó el tarro!",
     texto: ["Has conseguido " + puntos.toLocaleString("es-ES") + " puntos y has llegado a la gominola de " + NOMBRES[nivelMax].toLowerCase() + ".", terminar.nuevo ? "Es tu mejor marca. ¿Puedes superarla?" : "Tu récord es de " + datos.rec.toLocaleString("es-ES") + " puntos."],
     boton: "Jugar otra vez", alCerrar: reiniciar, boton2: "Ver el tarro", alCerrar2: () => {} });

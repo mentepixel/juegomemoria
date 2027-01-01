@@ -13,6 +13,9 @@
 .marco .m-sello::after { content:"_"; animation:m-parpadeo 1s steps(1) infinite; }
 @keyframes m-parpadeo { 50% { opacity:0; } }
 .marco-hueco { height:44px; width:100%; flex:none; }
+html.en-candy .marco, html.en-candy .marco-hueco { display:none; }
+html.en-candy .pj-capa { top:0; }
+html.en-candy #juego { height:100%; }
 @media (max-width:520px) { .marco .m-sello { display:none; } .marco { padding:0 6px; } }
 @media (prefers-reduced-motion:reduce) { .marco a, .marco .m-sello::after { transition:none; animation:none; } }
 

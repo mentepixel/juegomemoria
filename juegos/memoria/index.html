@@ -128,7 +128,7 @@ function pulsar(b, numero) {
     txtRecord.textContent = record;
     boton.textContent = "Jugar de nuevo";
     boton.hidden = false;
-    setTimeout(() => PantallaJuego.mostrar({ tipo: "fin", titulo: "Fin de la partida", texto: ["Llegaste al nivel " + nivel + ".", "Récord: " + record + "."],
+    setTimeout(() => PantallaJuego.enCandy ? PantallaJuego.avisarCandy({ juego: "memoria", completados: nivel - 1 }) : PantallaJuego.mostrar({ tipo: "fin", titulo: "Fin de la partida", texto: ["Llegaste al nivel " + nivel + ".", "Récord: " + record + "."],
       boton: "Jugar de nuevo", alCerrar: () => boton.click(), boton2: "Ver los números" }), 1600);
   }
 }

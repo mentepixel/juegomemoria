@@ -5,6 +5,9 @@
    - boton2 / alCerrar2: botón secundario opcional (por ejemplo «Ver el tablero»). */
 (function () {
   "use strict";
+  // Dentro de «Cuida a Candy» los juegos se abren con ?candy=1: sin barra de la web y avisando a Candy al terminar.
+  var EN_CANDY = /[?&]candy=1/.test(location.search);
+  if (EN_CANDY) document.documentElement.classList.add("en-candy");
   var capa = null, anterior = null;
   function cerrar() {
     if (!capa) return;
@@ -33,6 +36,9 @@
   }
   var PantallaJuego = {
     abierta: false,
+    enCandy: EN_CANDY,
+    // Avisa a Candy de que ha acabado una partida (datos = resultado del juego)
+    avisarCandy: function (datos) { try { datos.candy = "fin"; parent.postMessage(datos, location.origin); } catch (e) { /* nada */ } },
     cerrar: cerrar,
     mostrar: function (o) {
       cerrar();
